@@ -858,8 +858,11 @@ class Arranging(unittest.TestCase):
         box.lock, box.state, box.save = contextlib.nullcontext(), {}, lambda: None
         box.op_board({"boxes": [{"id": "apps", "x": 0, "y": 0, "w": 8, "h": 0}], "away": ["first"], "order": [], "quiet": ["1a2b", "<b>", "x" * 99], "side": "right"})
         self.assertEqual((box.state["board"]["quiet"], box.state["board"]["side"], box.state["board"]["away"]), (["1a2b"], "right", ["first"]))
+        box.op_board({"deleted": {"1a2b": 0, "x3": 1, "y4": 1798669000, "<b>": 0, "no": "1", "neg": -1, "yes": True}})
+        self.assertEqual(box.state["board"]["deleted"], {"1a2b": 0, "x3": 1, "y4": 1798669000})
+        box.op_board({"deleted": {}})
         box.op_board({"boxes": [], "away": [], "order": []})  # starting over, or another open page: the rest stays
-        self.assertEqual(box.state["board"], {"boxes": [], "away": [], "also": [], "order": [], "quiet": ["1a2b"], "side": "right", "whole": False})
+        self.assertEqual(box.state["board"], {"boxes": [], "away": [], "also": [], "order": [], "quiet": ["1a2b"], "deleted": {}, "side": "right", "whole": False})
         box.op_board({"whole": True})
         box.op_board({"side": "right"})
         self.assertTrue(box.state["board"]["whole"])
@@ -1001,6 +1004,80 @@ class Unharmed(unittest.TestCase):
         self.assertEqual(self.sh(fake + 'RULES="100: from 172.30.0.0/16 lookup 7"; own_nets').stdout, "172.29.0.0/16,172.28.0.0/16\n")
 
 
+class OwnVersion(unittest.TestCase):
+    """A new version of OneClickarr: what is new in it, and putting it in tonight"""
+
+    def desk(self, releases=(), status=200):
+        from oneclickarr import more
+
+        class Desk(more.More):
+            own_way, saving = "", False
+
+            def __init__(self):
+                self.lock, self.state, self.done, self.at, self.hour = threading.RLock(), {}, [], datetime.datetime(2026, 5, 1, 22, 30, tzinfo=datetime.UTC), 5
+
+            def save(self):
+                pass
+
+            def care(self, _):
+                return {"on": True, "hour": self.hour}
+
+            def clock(self):
+                return self.at
+
+            def busy_now(self):
+                return False
+            active = busy_now
+
+            def queue(self, title, work, **_):
+                self.done.append(title)
+        d = Desk()
+        for name, value in (("VERSION", "1.0.0"), ("REPO", "a/b")):
+            self.enterContext(mock.patch.object(more, name, value))
+        self.enterContext(mock.patch.object(more, "ask", lambda *a, **k: types.SimpleNamespace(status=status, json=lambda: list(releases))))
+        d.look_for_new()
+        return d
+
+    @staticmethod
+    def one(version, **more):
+        return {"tag_name": f"v{version}", "body": f"- **New in {version}**", "tarball_url": f"https://x/{version}", **more}
+
+    def test_what_is_new_in_all_versions_since(self):
+        new = self.desk([self.one("0.9.0"), self.one("1.0.0"), self.one("1.0.9"), self.one("1.0.10"), self.one("2.0.0", prerelease=True), self.one("3.0.0", draft=True), self.one("nightly")]).self_view()["new"]
+        self.assertEqual((new["version"], new["from"]), ("1.0.10", "https://x/1.0.10"))
+        self.assertEqual([v["version"] for v in new["all"]], ["1.0.10", "1.0.9"])
+        self.assertIsNone(self.desk([self.one("1.0.0")]).self_view()["new"])
+        self.assertIsNone(self.desk([]).self_view()["new"])
+        self.assertIsNone(self.desk([], 403).self_view()["new"])
+
+    def test_tonight(self):
+        d = self.desk([self.one("1.1.0")])
+        d.self_by_night()
+        d.op_self({"what": "tonight"})
+        self.assertEqual(d.state["self_night"]["at"], datetime.datetime(2026, 5, 2, 5, tzinfo=datetime.UTC).timestamp())
+        d.self_by_night()
+        d.at = datetime.datetime(2026, 5, 2, 12, tzinfo=datetime.UTC)  # the computer was off in the night
+        d.self_by_night()
+        self.assertEqual(d.done, [])
+        d.at = datetime.datetime(2026, 5, 3, 5, 1, tzinfo=datetime.UTC)
+        d.self_by_night(), d.self_by_night()
+        self.assertEqual(d.done, ["Updating OneClickarr to 1.1.0"])  # once, also when it does not work
+
+    def test_not_tonight(self):
+        d = self.desk([self.one("1.1.0")])
+        d.op_self({"what": "tonight"})
+        d.op_self({"what": "stay"})
+        d.at = datetime.datetime(2026, 5, 2, 5, 1, tzinfo=datetime.UTC)
+        d.self_by_night()
+        self.assertEqual(d.done, [])
+        d.state["newest"]["version"] = "1.0.0"  # it was put in by hand
+        d.state["self_night"] = {"at": 0}
+        d.self_by_night()
+        self.assertNotIn("self_night", d.state)
+        with self.assertRaises(drives.No):
+            d.op_self({"what": "tonight"})
+
+
 class Aftercare(unittest.TestCase):
     """The first hour after Look only is switched off."""
 
@@ -1021,7 +1098,8 @@ class Aftercare(unittest.TestCase):
             def container(self, a):
                 return a
         self.found = found
-        self.enterContext(mock.patch.object(aftercare.engine, "containers", lambda: [{"Names": [f"/{n}"], "State": s, "Status": "", "Labels": {}} for n, s in self.found.items()]))
+        self.enterContext(mock.patch.object(aftercare.engine, "containers", lambda: [{"Id": n, "Names": [f"/{n}"], "State": s, "Status": "Exited (0) 1 minute ago" if s == "exited" else "", "Labels": {}} for n, s in self.found.items()]))
+        self.enterContext(mock.patch.object(aftercare, "up_since", lambda: 1e6))
         d = Desk()
         d.aftercare_begins()
         return d
@@ -1035,6 +1113,26 @@ class Aftercare(unittest.TestCase):
         self.assertTrue(d.state["look_only"])
         self.assertEqual(d.state["harmed"]["names"], ["web"])
         self.assertEqual(len(d.told), 2)
+
+    def test_a_job_that_ended_and_a_restart_of_the_computer_are_fine(self):
+        from oneclickarr import aftercare
+        policy = {"job": {"RestartPolicy": {"Name": "no"}}, "copy": {"AutoRemove": True}, "web": {"RestartPolicy": {"Name": "always"}}}
+        self.enterContext(mock.patch.object(aftercare.engine, "inspect", lambda i: {"HostConfig": policy.get(i, {})}))
+        d = self.desk({"job": "running", "copy": "running", "web": "running"})
+        self.assertEqual(d.state["aftercare"]["were"], ["job", "web"])  # a copy that Docker removes afterwards says nothing
+        self.found.pop("copy")
+        self.found["job"] = "exited"
+        for _ in range(4):
+            d.aftercare()
+        self.assertNotIn("look_only", d.state)
+        self.found["web"] = "exited"
+        with mock.patch.object(aftercare, "up_since", lambda: 60):  # the computer has just started
+            for _ in range(5):
+                d.aftercare()
+            self.assertNotIn("look_only", d.state)
+        for _ in range(3):
+            d.aftercare()
+        self.assertEqual(d.state["harmed"]["names"], ["web"])
 
     def test_a_short_stop_and_a_stop_on_purpose_are_fine(self):
         d = self.desk({"db": "running", "web": "running"})

@@ -244,10 +244,12 @@ class Care:
         """The topic in ntfy: a new one, one that the person has already, or the word that the phone follows it."""
         what, own = ask_.get("what"), self.state["apps"].get("ntfy")
         first = what == "set" and own and own.get("there") and not self.channel()  # a phone follows this one already, OneClickarr only learns its name
-        if what not in ("followed", "theirs") and not first and ask_.get("sure") is not True:
+        if what not in ("followed", "theirs", "here") and not first and ask_.get("sure") is not True:
             raise No("Type your OneClickarr password to change the topic.")
         if what == "set" and own and not own.get("there"):
             raise No("OneClickarr makes the topic itself, so that nobody can guess it.")
+        if what == "here":
+            return self.send_here()
         if what == "theirs":  # one at ntfy.sh that the person's own apps write to
             if ask_.get("topic") not in [o["topic"] for o in (self.ntfy_theirs or {}).get("online", [])]:
                 raise No("This topic is not there any more.")
@@ -377,6 +379,8 @@ class Care:
             name, state = self.apps[a]["name"], self.health.get(a, {}).get("state")
             if own.get("off"):
                 wrong = False
+            elif own.get("there"):
+                wrong = self.one_from_before(a, state)
             elif state in (None, "starting"):
                 wrong = None
             elif self.behind_vpn(a) and tunnel != "running" and state != "running":
@@ -430,7 +434,7 @@ class Care:
             found.update(self.checked)
         for key, (wrong, kind, title, text, over) in found.items():
             said = self.sure.look(key, wrong, now)
-            if said:
+            if said and not self.told_already(key, said == "bad"):
                 self.tell_owner(title if said == "bad" else over, text if said == "bad" else "There is nothing left to do.", kind, ("ntfy",) if key[0] == "app" and self.kuma_tells(key[1], said == "bad") else ())
         self.sure.forget(found)
         rooms = {("disk", d["path"]): d for d in self.disks()}
@@ -689,10 +693,10 @@ class Care:
         while True:
             time.sleep(10)
             now = time.time()
-            if not self.state["settings"] or self.state.get("look_only"):
+            if not self.state["settings"]:
                 continue
-            for name, every, work in (("already", 60, self.look_at_already), ("own names", 600, self.keep_names_checked), ("trouble", 60, lambda: self.look_for_trouble(now - last.get("smart", 0) > 1800)), ("brake", 60, self.brake), ("pace", 60, self.pace), ("night", 60, self.night), ("morning", 60, self.morning), ("trash", 3600, self.empty_old), ("mine", 3600, self.tidy_mine), ("mapped", 300, self.look_mapped), ("trial", 3600, self.trial_due), ("new", 6 * 3600, self.look_for_new), ("seal", 60, self.keep_seal), ("single", 60, self.keep_single), ("names", 60, self.keep_names), ("named", 20, self.look_named), ("own list", 60, self.keep_own_list), ("dns", 60, self.watch_dns), ("owner", 900, self.keep_owner), ("home", 60, self.keep_home), ("locks", 60, self.keep_locks), ("last words", 60, self.last_words)):
-                if now - last.get(name, 0) < every:
+            for name, every, work in (("already", 60, self.look_at_already), ("own names", 600, self.keep_names_checked), ("trouble", 60, lambda: self.look_for_trouble(now - last.get("smart", 0) > 1800)), ("brake", 60, self.brake), ("pace", 60, self.pace), ("night", 60, self.night), ("morning", 60, self.morning), ("trash", 3600, self.empty_old), ("mine", 3600, self.tidy_mine), ("mapped", 300, self.look_mapped), ("trial", 3600, self.trial_due), ("new", 6 * 3600, self.look_for_new), ("own version", 60, self.self_by_night), ("seal", 60, self.keep_seal), ("single", 60, self.keep_single), ("names", 60, self.keep_names), ("named", 20, self.look_named), ("own list", 60, self.keep_own_list), ("dns", 60, self.watch_dns), ("owner", 900, self.keep_owner), ("home", 60, self.keep_home), ("locks", 60, self.keep_locks), ("last words", 60, self.last_words)):
+                if now - last.get(name, 0) < every or self.state.get("look_only") and name not in ("new", "own version"):
                     continue
                 if name == "trouble" and now - last.get("smart", 0) > 1800:
                     last["smart"] = now

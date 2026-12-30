@@ -70,6 +70,10 @@ If this computer already watches a UPS with NUT or apcupsd, the battery is on th
 
 If you had ntfy before, OneClickarr reads which topics your apps write to, and which ones have messages. It takes the one most of them use, so its own messages arrive where the others do, and the bell on the Status page shows all of them. If your ntfy asks for a login, it uses the access token that your apps have for it. It sends nothing for this and changes nothing, in ntfy or in your apps.
 
+Some people let their apps write to ntfy without a login, but only let themselves read. OneClickarr understands that as well. It sends like your other apps do, and reads the messages for the bell from the file of ntfy.
+
+**An app sends to ntfy.sh by mistake.** This happens when only the topic was typed in the app, and not the address of your ntfy. The messages then go to the internet, and your phone never gets them. OneClickarr shows this as a notice. Press **Send them to my ntfy** under [Messages](#/settings/alerts), and it corrects the address in the app after saving a copy of its settings.
+
 Is it the wrong topic? Pick another one under [Messages](#/settings/alerts/phone). The switch **Use the topics of your own ntfy** is under [Already on this computer](#/settings/already/own_ntfy).
 ## Your own DNS
 

@@ -2,7 +2,6 @@
 // A box has x and w in columns, y and h in rows. h = 0 means as tall as what is in it, up to a limit.
 import { ask, h, icon, logo, morph, sure, toast } from "/ui.js";
 import { desk } from "/app.js";
-import { turnSide } from "/notices.js";
 import { widgetsAsleep, widgetsToGet } from "/widgets.js";
 import { widgetLook } from "/looks.js";
 import { editWidget } from "/custom.js";
@@ -40,7 +39,15 @@ export function fit(placed, w, tall) {
   for (let y = 0; ; y++) for (let x = 0; x + w <= COLUMNS; x++) if (!placed.some((b) => x < b.x + b.w && x + w > b.x && y < b.y + b.tall && y + tall > b.y)) return { x, y };
 }
 
-// items(): [{ id, title, w, el, extra, long }]. long: its own limit, in rows. extra: only shown when the person adds it
+// The notices stood beside the grid before they were a widget. Whoever arranged the page then keeps the same picture: the others move closer together and leave them their place
+export function withNotices(boxes, right, narrow) {
+  if (narrow) return [{ id: "notices", x: 0, y: 0, w: COLUMNS, h: 0 }, ...boxes];
+  const rest = COLUMNS - LEAST, from = right ? 0 : LEAST, at = (x) => Math.round((x * rest) / COLUMNS);
+  return [{ id: "notices", x: right ? rest : 0, y: 0, w: LEAST, h: 0 }, ...boxes.map((b) => { const x = at(b.x), w = Math.max(LEAST, at(b.x + b.w) - x); return { ...b, x: from + Math.min(x, rest - w), w }; })];
+}
+
+// items(): [{ id, title, w, el, extra, long, tall, off }]. long: its own limit, in rows. extra: only shown when the person adds it.
+// tall(w): always this many rows, until somebody drags it. off: switched off in the settings, and wake() switches it on
 export function board(items) {
   const area = h("div", { class: "board" }), shells = new Map();
   let boxes = [], arranging = false, held = null, wide = 0, was = "";
@@ -51,12 +58,17 @@ export function board(items) {
   const pitch = () => (area.clientWidth + GAP) / COLUMNS;
 
   const save = async (more = {}) => {
+    if (one()) {  // a phone knows no places, so it leaves those of the large page alone
+      desk.state.board = { ...saved(), ...more };
+      try { await ask("board", { boxes: saved().boxes || [], away: away(), also: saved().also || [], order: saved().order || [], ...more }); } catch (e) { toast(e.message); }
+      return;
+    }
     const seen = new Set(boxes.map((b) => b.id)), kept = (saved().boxes || []).filter((b) => !seen.has(b.id));  // those of apps that are off just now
     const next = { boxes: [...boxes.map(({ id, x, y, w, h: tall }) => ({ id, x, y, w, h: tall })), ...kept], away: away(), also: saved().also || [], order: saved().order || [], ...more };
     desk.state.board = { ...saved(), ...next };
     try { await ask("board", next); } catch (e) { toast(e.message); }
   };
-  const wanted = () => { const placed = new Set((saved().boxes || []).map((b) => b.id)); return items().filter((i) => !away().includes(i.id) && (!i.extra || placed.has(i.id) || (saved().also || []).includes(i.id))); };
+  const wanted = () => { const placed = new Set((saved().boxes || []).map((b) => b.id)); return items().filter((i) => !i.off && !away().includes(i.id) && (!i.extra || placed.has(i.id) || (saved().also || []).includes(i.id))); };
 
   const place = (el, b) => { const p = pitch(), tall = b.h || (b.long ? b.tall : 0); el.style.width = `${b.w * p - GAP}px`; el.style.transform = `translate(${b.x * p}px, ${b.y * ROW}px)`; el.style.height = tall ? `${tall * ROW - GAP}px` : ""; el.classList.toggle("fixed", tall > 0); };
   const lay = (list = boxes, but) => {
@@ -65,7 +77,7 @@ export function board(items) {
   };
   const limit = (id) => (saved().whole ? Infinity : shells.get(id).long);
   const rows = (id) => { const { inner } = shells.get(id); return Math.ceil(((inner.firstElementChild?.offsetHeight || 0) + GAP) / ROW); };
-  const measure = (b) => { const all = rows(b.id), most = limit(b.id); b.tall = b.h || Math.min(most, all); b.long = !b.h && all > most; };
+  const measure = (b) => { const { tall } = shells.get(b.id); if (tall && !b.h) { b.tall = tall(b.w); b.long = true; return; } const all = rows(b.id), most = limit(b.id); b.tall = b.h || Math.min(most, all); b.long = !b.h && all > most; };
 
   function shell(item) {
     const inner = h("div", { class: "inside" });
@@ -76,7 +88,7 @@ export function board(items) {
     el.addEventListener("pointerdown", (e) => { if (arranging && !one() && !e.target.closest(".corner, .tools, .grab")) drag(e, item.id, false); });
     el.addEventListener("click", (e) => { if (arranging && !e.target.closest(".tools, .grab, .corner")) { e.preventDefault(); e.stopPropagation(); } }, true);
     area.append(el);
-    return { el, inner, long: item.long || LONG };
+    return { el, inner, long: item.long || LONG, tall: item.tall };
   }
   const find = (id) => boxes.find((b) => b.id === id);
   const hide = async (id) => { boxes = boxes.filter((b) => b.id !== id); const kept = (saved().boxes || []).filter((b) => b.id !== id); desk.state.board = { ...saved(), boxes: kept }; await save({ away: [...new Set([...away(), id])], also: (saved().also || []).filter((a) => a !== id) }); draw(); };
@@ -167,7 +179,8 @@ export function board(items) {
     commit(settle(boxes, now, b));
   }
   // On a phone the boxes have an order of their own
-  const inOrder = () => { const order = saved().order || []; const at = (b) => (order.includes(b.id) ? order.indexOf(b.id) : 1e6 + b.y * 100 + b.x); return [...boxes].sort((a, b) => at(a) - at(b)); };
+  const inOrder = () => { const order = saved().order || []; const at = (b) => (order.includes(b.id) ? order.indexOf(b.id) : b.id === "notices" ? -1 : 1e6 + b.y * 100 + b.x); return [...boxes].sort((a, b) => at(a) - at(b)); };
+  const phoneLimit = (id) => (shells.get(id).tall ? 20 : limit(id));
   function step(id, way) {
     const order = inOrder().map((b) => b.id), at = order.indexOf(id), to = at + way;
     if (to < 0 || to >= order.length) return;
@@ -176,10 +189,12 @@ export function board(items) {
     stack();
     shells.get(id).el.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-  const stack = () => { for (const [n, b] of inOrder().entries()) { const { el } = shells.get(b.id); const long = rows(b.id) > limit(b.id); Object.assign(el.style, { width: "", transform: "", order: n, height: long ? `${limit(b.id) * ROW - GAP}px` : "" }); el.classList.toggle("fixed", long); } area.style.height = ""; };
+  const stack = () => { for (const [n, b] of inOrder().entries()) { const { el } = shells.get(b.id); const most = phoneLimit(b.id), long = rows(b.id) > most; Object.assign(el.style, { width: "", transform: "", order: n, height: long ? `${most * ROW - GAP}px` : "" }); el.classList.toggle("fixed", long); } area.style.height = ""; };
 
   function draw() {
     if (held) return;
+    const had = saved().boxes || [];
+    if (!one() && had.length && !had.some((b) => b.id === "notices") && !away().includes("notices")) desk.state.board = { ...saved(), boxes: withNotices(had, saved().side === "right", innerWidth <= 1100) };
     const list = wanted(), ids = new Set(list.map((i) => i.id)), { boxes: places, away: gone, order, whole } = saved(), now = JSON.stringify([[...ids], places, gone, order, whole, one(), area.clientWidth]);
     if (now === was) return again(list.filter((i) => fill(shells.get(i.id), i.el(), i.id)).map((i) => i.id));  // only what is in the boxes changed
     was = now;
@@ -199,6 +214,7 @@ export function board(items) {
     if (one()) { boxes.push(...fresh); stack(); return; }
     for (const b of fresh) {
       measure(b);
+      if (b.id === "notices" && saved().side === "right" && !boxes.length) { boxes.push(Object.assign(b, { x: COLUMNS - b.w, y: 0 })); continue; }
       let at = fit(boxes, b.w, b.tall);
       if (b.w === 6) {  // a gap a third of the page wide is filled too, when that brings the widget clearly higher
         const slim = { ...b, w: 4 };
@@ -217,7 +233,7 @@ export function board(items) {
   function adding() {
     const shown = new Set(boxes.map((b) => b.id)), every = items(), more = every.filter((i) => !shown.has(i.id)), asleep = widgetsAsleep(every.map((i) => i.id));
     const close = () => { box.close(); box.remove(); };
-    const add = async (i) => { close(); const y = Math.max(0, ...boxes.map((b) => b.y + b.tall)); desk.state.board = { ...saved(), boxes: [...(saved().boxes || []), { id: i.id, x: 0, y, w: i.w, h: 0 }] }; boxes = boxes.filter((b) => b.id !== i.id); await save({ away: away().filter((a) => a !== i.id) }); draw(); shells.get(i.id)?.el.scrollIntoView({ block: "center", behavior: "smooth" }); };
+    const add = async (i) => { close(); const y = Math.max(0, ...boxes.map((b) => b.y + b.tall)); if (i.off) await i.wake(); desk.state.board = { ...saved(), boxes: [...(saved().boxes || []).filter((b) => b.id !== i.id), { id: i.id, x: 0, y, w: i.w, h: 0 }] }; boxes = boxes.filter((b) => b.id !== i.id); await save({ away: away().filter((a) => a !== i.id) }); draw(); shells.get(i.id)?.el.scrollIntoView({ block: "center", behavior: "smooth" }); };
     const wake = async (i) => { close(); await save({ away: away().filter((a) => a !== i.id) }); toast(`${i.title} comes to your page as soon as it has something to tell`); };
     const small = more.filter((i) => i.extra), full = [...more.filter((i) => !i.extra), ...asleep], get = widgetsToGet();
     const list = (some) => h("div", { class: "browse tall" }, some.map((i) => h("button", { onclick: () => (asleep.includes(i) ? wake(i) : add(i)) }, logo(i.look), h("span", { class: "tight" }, i.title, i.text && h("span", { class: "dim small" }, i.text)))));
@@ -232,7 +248,7 @@ export function board(items) {
   const bar = h("div", { class: "row wrap" });
   const lengths = async () => { await save({ whole: !saved().whole }); draw(); tools(); };
   const tools = () => bar.replaceChildren(...[...(arranging
-    ? [h("button", { "aria-pressed": String(!saved().whole), title: "On: a long widget keeps its length and you scroll inside it. Off: it grows with what is in it.", onclick: lengths }, icon(saved().whole ? "square" : "check"), "Scroll inside long widgets"), h("button", { onclick: adding }, icon("plus"), "Add a widget"), h("a", { class: "button", href: "#/settings/look" }, icon("palette"), "Look"), !one() && h("button", { class: "side-turn", onclick: turnSide }, icon("arrow-right-left"), "Notices left or right"), h("button", { onclick: async () => { if (await sure("Start over?", "Every widget goes back to its first place and size, and the ones you removed come back.", "Start over")) { boxes = []; desk.state.board = {}; await save({ boxes: [], away: [], also: [], order: [], whole: false }); draw(); } } }, icon("undo-2"), "Start over"), !one() && boxes.some((b) => b.h) && h("button", { title: "Takes back every length you dragged", onclick: () => { for (const b of boxes) b.h = 0; commit(boxes); tools(); } }, icon("refresh-cw"), "Fit all to content"), h("button", { class: "main", onclick: () => mode(false) }, "Done")]
+    ? [h("button", { "aria-pressed": String(!saved().whole), title: "On: a long widget keeps its length and you scroll inside it. Off: it grows with what is in it.", onclick: lengths }, icon(saved().whole ? "square" : "check"), "Scroll inside long widgets"), h("button", { onclick: adding }, icon("plus"), "Add a widget"), h("a", { class: "button", href: "#/settings/look" }, icon("palette"), "Look"), h("button", { onclick: async () => { if (await sure("Start over?", "Every widget goes back to its first place and size, and the ones you removed come back.", "Start over")) { boxes = []; desk.state.board = {}; await save({ boxes: [], away: [], also: [], order: [], whole: false }); draw(); } } }, icon("undo-2"), "Start over"), !one() && boxes.some((b) => b.h) && h("button", { title: "Takes back every length you dragged", onclick: () => { for (const b of boxes) b.h = 0; commit(boxes); tools(); } }, icon("refresh-cw"), "Fit all to content"), h("button", { class: "main", onclick: () => mode(false) }, "Done")]
     : [h("button", { onclick: () => mode(true) }, icon("layout-grid"), "Edit & Arrange")])].filter(Boolean));
   const mode = (on) => { arranging = on; area.classList.toggle("arranging", on); tools(); };
   tools();

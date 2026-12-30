@@ -3,6 +3,7 @@ watches a UPS, and the settings inside the apps from before.
 
 It is read from their own files, so no login is needed and nothing is asked twice. Nothing in here writes into any of them."""
 import contextlib
+import glob
 import json
 import logging
 import os
@@ -21,6 +22,7 @@ FRESH = {"https://dns10.quad9.net/dns-query"}
 WATCHERS = {"usbhid-ups": "NUT", "nutdrv_qx": "NUT", "blazer_usb": "NUT", "blazer_ser": "NUT", "apcsmart": "NUT", "upsd": "NUT", "upsmon": "NUT", "apcupsd": "apcupsd", "pwrstatd": "PowerPanel", "ppbed": "PowerPanel"}
 ENDERS = {"upsmon", "apcupsd", "pwrstatd", "ppbed"}  # those that also shut the computer down
 TOPIC = re.compile(r"[A-Za-z0-9_-]{1,64}")
+AT_HOME = re.compile(r"(10|100|192\.168|172\.(1[6-9]|2\d|3[01]))\.[\d.]+$|[^.]+$|.*\.(local|lan|home|internal|home\.arpa|ts\.net)$")
 TOKEN = re.compile(r"tk_[A-Za-z0-9_]{8,100}")
 PHONES = re.compile(r"up[A-Za-z0-9]{12}")  # topics that other apps on a phone make for themselves (UnifiedPush)
 # Links in which the first app also changes something in the second one. Others only look, or do what somebody asks for in them
@@ -80,11 +82,11 @@ def ntfy_in_files(app, folder):
         out.extend((str(server or ""), str(t), str(token or "")) for t in topics or [] if t)
     with contextlib.suppress(OSError, ValueError, TypeError, AttributeError):
         if app in ("sonarr", "radarr", "lidarr", "prowlarr"):
-            for (text,) in rows(f"{folder}/{app}.db", "select Settings from Notifications where Implementation = 'Ntfy'"):
+            for (text,) in rows(f"{folder}/{app}.db", "select Settings from Notifications where Implementation = 'Ntfy'", fresh=True):
                 s = json.loads(text)
                 take(s.get("serverUrl") or "https://ntfy.sh", s.get("topics"), s.get("accessToken"))
         elif app == "uptime-kuma":
-            for (text,) in rows(f"{folder}/kuma.db", "select config from notification where active = 1"):
+            for (text,) in rows(f"{folder}/kuma.db", "select config from notification where active = 1", fresh=True):
                 s = json.loads(text)
                 if s.get("type") == "ntfy":
                     take(s.get("ntfyserverurl"), [s.get("ntfytopic")], s.get("ntfyaccesstoken"))
@@ -106,7 +108,7 @@ def best_topic(used, counts):
 class Intact:
     """The part of the helper that looks after this."""
 
-    dns_theirs, ntfy_theirs, ups_theirs, ntfy_tried = None, None, None, 0
+    dns_theirs, ntfy_theirs, ups_theirs, ntfy_tried, ntfy_locked, ntfy_store = None, None, None, 0, False, None
 
     # ---- DNS ----
 
@@ -197,6 +199,15 @@ class Intact:
 
     # ---- ntfy ----
 
+    @staticmethod
+    def all_addresses():
+        """Every address that leads to this computer: at home, through a VPN, from its own containers"""
+        try:
+            with open(f"{HOST}/proc/1/net/fib_trie", encoding="ascii") as f:
+                return set(re.findall(r"\|-- ([\d.]+)\n\s+/32 host LOCAL", f.read()))
+        except OSError:
+            return set()
+
     def find_ntfy(self, found):
         """The topics that the ntfy from before knows, and those at ntfy.sh that somebody's apps write to: {topics: [{topic, by, count}],
         online: [{topic, by}], tokens}. tokens never leaves the helper."""
@@ -204,10 +215,11 @@ class Intact:
         from .imports import rows
         own = self.state["apps"].get("ntfy")
         theirs = bool(own and own.get("there"))
-        names, used, online, tokens, counts = self.sorts_of(found), {}, {}, {}, {}
+        names, used, online, tokens, counts, plain = self.sorts_of(found), {}, {}, {}, {}, set()
         me = theirs and next((c for c in found if (c.get("Names") or ["/"])[0].lstrip("/") == own["there"]["name"]), None)
-        mine = {"localhost", "127.0.0.1", "host.docker.internal", *self.home_addresses(), *(self.names_of("ntfy") if theirs else ())}
+        mine, doors = {"localhost", "127.0.0.1", "host.docker.internal", *self.home_addresses(), *self.all_addresses(), *(self.names_of("ntfy") if theirs else ())}, set()
         if me:
+            doors = {p.get("PublicPort") for p in me.get("Ports") or []} - {None}
             mine |= {n.lstrip("/").lower() for n in me["Names"]} | {(me.get("Labels") or {}).get("com.docker.compose.service", "").lower()}
             for net in ((me.get("NetworkSettings") or {}).get("Networks") or {}).values():
                 mine |= {net.get("IPAddress"), net.get("Gateway"), *(a.lower() for a in net.get("Aliases") or [])}
@@ -227,22 +239,35 @@ class Intact:
                 continue
             who = self.apps[app]["name"] if app else name
             for server, topic, token in said:
-                host = host_of(server)[0]
+                host, port = host_of(server)
                 if not TOPIC.fullmatch(topic) or short_image(c["Image"]) == "ntfy":
                     continue
                 if host in ("ntfy.sh", ""):
-                    online.setdefault(topic, set()).add(who)
-                elif theirs and host in mine:
+                    online.setdefault(topic, {})[who] = app
+                elif theirs and (host in mine or port in doors and AT_HOME.match(host)):  # a computer with more than one way out has addresses that are not easy to find
                     used.setdefault(topic, set()).add(who)
                     if TOKEN.fullmatch(token):
                         tokens.setdefault(topic, token)
+                    elif not token:
+                        plain.add(topic)
+        rights, store = {}, None  # what anybody may do without a login: {topic, or a pattern: may send}
         for m in engine.inspect(me["Id"])["Mounts"] if me else ():
             if str(m.get("Source", "")).startswith("/"):
                 top = HOST + self.real(m["Source"])
-                for f in [top] if top.endswith(".db") else [f"{top}/{n}" for n in ("cache.db", "cache/cache.db", "ntfy/cache.db", "lib/cache.db", "var/cache.db")]:
-                    if os.path.isfile(f):
-                        counts.update({t: n for t, n in rows(f, "select topic, count(*) from messages group by topic") if TOPIC.fullmatch(str(t)) and not PHONES.fullmatch(t)})
-        return {"topics": [{"topic": t, "by": sorted(used.get(t, ())), "count": counts.get(t, 0)} for t in best_topic(used, counts)[:12]], "online": [{"topic": t, "by": sorted(b)} for t, b in sorted(online.items())][:5], "tokens": tokens}
+                for f in [top] if top.endswith(".db") else [*glob.glob(f"{glob.escape(top)}/*.db"), *glob.glob(f"{glob.escape(top)}/*/*.db")][:20]:
+                    said = rows(f, "select topic, count(*) from messages group by topic", fresh=True)
+                    if said:
+                        store = f
+                        counts.update({t: n for t, n in said if TOPIC.fullmatch(str(t)) and not PHONES.fullmatch(t)})
+                    else:
+                        rights.update(rows(f, "select a.topic, a.write from user_access a join user u on u.id = a.user_id where u.user = '*'", fresh=True))
+        self.ntfy_store = store
+
+        def lets_in(t):
+            """May everybody send to it? Many people let their apps send without a login, and only let themselves read"""
+            told = [w for pattern, w in rights.items() if re.fullmatch(re.escape(pattern.replace("\\_", "_")).replace("%", ".*"), t)]
+            return bool(told[0]) if len(told) == 1 else counts.get(t, 0) > 0 and t in plain
+        return {"topics": [{"topic": t, "by": sorted(used.get(t, ())), "count": counts.get(t, 0), "open": lets_in(t)} for t in best_topic(used, counts)[:12]], "online": [{"topic": t, "by": sorted(b), "apps": sorted(a for a in b.values() if a in ("sonarr", "radarr", "lidarr", "prowlarr") and self.brought(a))} for t, b in sorted(online.items())][:5], "tokens": tokens}
 
     def sorts_of(self, found):
         """{name of a container: which app it is}"""
@@ -252,10 +277,17 @@ class Intact:
     def take_ntfy(self):
         """Uses the topics of the ntfy from before, so nobody has to type them. It only asks ntfy whether it may read them, and sends nothing."""
         own, got = self.state["apps"].get("ntfy"), self.ntfy_theirs
-        if not own or not own.get("there") or not self.care("own_ntfy")["on"] or not got or not got["topics"] or (own.get("channel") or {}).get("topic"):
+        if not own or not own.get("there") or not self.care("own_ntfy")["on"] or not got or (own.get("channel") or {}).get("topic"):
             return
         self.ntfy_tried = time.time() + 600
         url, good, token = self.box().url("ntfy"), [], ""
+        if not got["topics"]:  # an app without a server writes to ntfy.sh. Does somebody else write to the same topic here?
+            for one in got["online"]:
+                with contextlib.suppress(Refused, OSError):
+                    if ask(f"{url}/{one['topic']}/json?poll=1&since=all").body.strip():
+                        got["topics"].append({"topic": one["topic"], "by": [], "count": 1, "open": False})
+            if not got["topics"]:
+                return
         for one in got["topics"]:
             for key in dict.fromkeys([got["tokens"].get(one["topic"], token), "", *got["tokens"].values()]):
                 try:
@@ -265,6 +297,10 @@ class Intact:
                     break
                 except (Refused, OSError):
                     continue
+            else:
+                if one.get("open"):  # it may be sent to, and what comes there is read from the file of ntfy, see bell.py
+                    good.append((one, ""))
+        self.ntfy_locked = not good
         if not good:
             return
         first, key = good[0]
@@ -334,6 +370,47 @@ class Intact:
             with contextlib.suppress(Exception):
                 self.take_ntfy()
 
+    def ntfy_server(self):
+        """Where an app on this computer finds the ntfy from before"""
+        own = self.state["apps"].get("ntfy")
+        try:
+            return self.box().url("ntfy") if own and own.get("there") else None
+        except Exception:  # it is being set up
+            return None
+
+    def send_here(self):
+        """Apps that write to the person's topic, but at ntfy.sh, where the phone does not look. Only after the person said yes"""
+        c = self.channel()
+        apps = [a for o in (self.ntfy_theirs or {}).get("online", []) if c and o["topic"] == c["topic"] for a in o["apps"] if a in self.state["apps"]]
+        if not apps:
+            raise No("They write to your ntfy already.")
+        names = " and ".join(self.apps[a]["name"] for a in apps)
+        return {"job": self.queue(f"Sending the messages of {names} to your ntfy", lambda job: self.do_send_here(job, apps, c), apps)}
+
+    def do_send_here(self, job, apps, c):
+        from . import connect
+        box = self.box()
+        for a in apps:
+            self.step(job, f"Keeping the settings of {self.apps[a]['name']}")
+            copy, server, changed = self.keep_before(a), box.url("ntfy", a), 0
+            self.step(job, f"Telling {self.apps[a]['name']} where your ntfy is")
+            for old in connect.arr(a, box, "notification"):
+                now = {f["name"]: f.get("value") for f in old["fields"]}
+                if old["implementation"] == "Ntfy" and c["topic"] in (now.get("topics") or []) and host_of(now.get("serverUrl") or "ntfy.sh")[0] == "ntfy.sh":
+                    connect.arr(a, box, f"notification/{old['id']}?forceSave=true", "PUT", connect.fields(old, {"serverUrl": server}), timeout=60)
+                    changed += 1
+            if changed:
+                self.note(f"The messages of your {self.apps[a]['name']} go to your own ntfy now", {"kind": "before", "app": a, "copy": copy} if copy else None)
+        self.already_at = 0
+
+    def heard_in_file(self, topics, since):
+        """The messages of these topics from the file of the ntfy from before, for one that lets nobody read without a login"""
+        from .imports import rows
+        if not self.ntfy_store:
+            return None
+        keys = ("id", "time", "event", "topic", "message", "title", "priority", "click")
+        return [dict(zip(keys, r)) for r in rows(self.ntfy_store, f"select mid, time, 'message', topic, message, title, priority, click from messages where topic in ({','.join('?' * len(topics))}) and time >= ? and encoding = '' order by time desc limit 200", (*topics, since), fresh=True)]
+
     def ntfy_found_view(self):
         got = self.ntfy_theirs
-        return got and {"topics": got["topics"], "online": got["online"]}
+        return got and {"topics": got["topics"], "online": got["online"], "server": self.ntfy_server(), "locked": self.ntfy_locked}

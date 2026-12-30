@@ -87,10 +87,10 @@ class Bring:
 
     def folders_in(self, a):
         """The folders of an app's container, as they are now."""
-        at, found = getattr(self, "_mounts", {}).get(a, (0, None))
-        if time.time() - at > 60:
-            found = engine.inspect(self.container(a)).get("Mounts", [])
-            self._mounts = {**getattr(self, "_mounts", {}), a: (time.time(), found)}
+        at, news, found = getattr(self, "_mounts", {}).get(a, (0, 0, None))
+        if time.time() - at > 60 and (news != engine.news() or time.time() - at > 900):  # they only change with a new container, and Docker tells about that
+            news, found = engine.news(), engine.inspect(self.container(a)).get("Mounts", [])
+            self._mounts = {**getattr(self, "_mounts", {}), a: (time.time(), news, found)}
         return found
 
     def file_of(self, a, path):

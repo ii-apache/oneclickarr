@@ -148,7 +148,7 @@ class Able:
 
     def able_mark(self):
         """Changes when there is a reason to try again: another kernel, Docker or OneClickarr, a drive, a graphics chip or a USB device"""
-        seen = [os.uname().release, engine.image_id(IMAGE) or ""]
+        seen = [os.uname().release, engine.known_id(IMAGE) or ""]
         with contextlib.suppress(engine.EngineError):
             seen.append(engine.call("GET", "/version")["Version"])
         for at in ("/sys/block/sd*", "/sys/block/nvme*", "/dev/dri/*", "/etc/os-release"):

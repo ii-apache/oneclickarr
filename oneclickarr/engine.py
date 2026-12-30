@@ -65,9 +65,18 @@ def call(method, path, query=None, timeout=20, data=None):
 _last = {"at": 0, "list": None, "news": 0, "told": False}  # the last list, how often something happened since the start, and whether Docker tells
 
 
+_ids = {}  # {image: (its id, when it was asked)}
+
+
 def happened():
     """Something changed, so the list from before is not used again."""
     _last.update(at=0, news=_last["news"] + 1)
+    _ids.clear()
+
+
+def news():
+    """A number that is another one after something happened"""
+    return _last["news"] if _last["told"] else time.time()
 
 
 def containers():
@@ -78,9 +87,13 @@ def containers():
     return found
 
 
-def recent(age=60):
-    """The list of containers, but without asking when nothing happened since the last time. With many containers it is work for Docker."""
-    return _last["list"] if time.time() - _last["at"] < (age if _last["told"] else 3) else containers()
+def recent(age=300):
+    """The list of containers, but without asking when nothing happened since the last time. It is the most work Docker has with OneClickarr:
+    with twenty containers it computes for a sixth of a second. One that is starting is looked at again sooner."""
+    list_ = _last["list"]
+    if _last["told"] and age > 60 and any("starting" in c.get("Status", "") for c in list_ or []):
+        age = 60
+    return list_ if time.time() - _last["at"] < (age if _last["told"] else 3) else containers()
 
 
 def halves(off):
@@ -218,6 +231,16 @@ def image_id(image):
         return call("GET", f"/images/{urllib.parse.quote(image, safe='/:@')}/json")["Id"]
     except EngineError:
         return None
+
+
+def known_id(image):
+    """The same for something that looks every minute. Docker works as long for this answer as for a whole list."""
+    found, at = _ids.get(image, (None, 0))
+    if not found or time.time() - at > 900:
+        found = image_id(image)
+        if found:
+            _ids[image] = found, time.time()
+    return found
 
 
 def logs(cid, lines=300, times=False, since=0):

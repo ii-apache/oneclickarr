@@ -1,5 +1,6 @@
 """Look only, several computers on one page, easy addresses, and new versions of OneClickarr itself."""
 import contextlib
+import datetime
 import hashlib
 import hmac
 import io
@@ -15,7 +16,7 @@ import urllib.parse
 import urllib.request
 
 from . import REPO, VERSION, connect, drives, engine, outside, proxy, seal
-from .care import low
+from .care import low, within
 from .drives import No
 from .net import Refused, ask
 
@@ -25,7 +26,7 @@ IMAGE = os.environ.get("ONECLICKARR_IMAGE", "oneclickarr:local")
 RELEASES = os.environ.get("ONECLICKARR_RELEASES", "https://api.github.com/repos")
 NAMES = f"{HOME}/names"
 # What may be asked while OneClickarr only looks. "what" words that change something are left out.
-LOOKING = {"state": None, "beat": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look", "settings"), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look", "update"), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",), "place": None, "shelf": None, "fast": ("look",)}
+LOOKING = {"state": None, "beat": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look", "settings"), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look", "update", "tonight", "stay"), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",), "place": None, "shelf": None, "fast": ("look",)}
 # Settings that only change this page, not the computer or an app
 OWN_PAGE = {"live", "bell", "fits", "widgets", "whole", "self", "history", "shown", "strangers"}
 OFF = "Look only is switched on, so OneClickarr changes nothing on this computer. Switch it off in Settings first."
@@ -39,8 +40,11 @@ def allowed(ask_):
     return op in LOOKING and (LOOKING[op] is None or ask_.get("what") in LOOKING[op])
 
 
+def number(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+
+
 def newer(one, other):
-    number = lambda v: tuple(int(x) for x in re.findall(r"\d+", v)[:3])  # noqa: E731
     return number(one) > number(other)
 
 
@@ -444,13 +448,44 @@ class More(proxy.Proxy):
     def look_for_new(self):
         if not REPO or not self.care("self")["on"]:
             return None
-        got = ask(f"{RELEASES}/{REPO}/releases/latest", headers={"User-Agent": "OneClickarr", "Accept": "application/vnd.github+json"}, ok=False, sure=RELEASES.startswith("https"))
-        if got.status == 200:
-            new = got.json()
-            with self.lock:
-                self.state["newest"] = {"version": new["tag_name"].lstrip("v"), "notes": str(new.get("body") or "")[:4000], "from": new["tarball_url"], "looked": int(time.time())}
-                self.save()
-        return got.status
+        got = ask(f"{RELEASES}/{REPO}/releases?per_page=15", headers={"User-Agent": "OneClickarr", "Accept": "application/vnd.github+json"}, ok=False, sure=RELEASES.startswith("https"))
+        if got.status != 200:
+            return got.status
+        out = sorted((r for r in got.json() if not r.get("draft") and not r.get("prerelease") and re.fullmatch(r"v?\d+(\.\d+){1,3}", r["tag_name"])), key=lambda r: number(r["tag_name"]), reverse=True)
+        if not out:
+            return 404
+        told = [{"version": r["tag_name"].lstrip("v"), "notes": str(r.get("body") or "")[:4000]} for r in out]
+        with self.lock:  # all: what is new since the version that runs here, also in those that were skipped
+            self.state["newest"] = {**told[0], "from": out[0]["tarball_url"], "looked": int(time.time()), "all": [t for t in told if newer(t["version"], VERSION)][:6]}
+            self.save()
+        return 200
+
+    def self_tonight(self, now=None):
+        """When a new version that was put off until the night is due: the next time the clock shows the hour for updates."""
+        now = now or self.clock()
+        at = now.replace(hour=self.care("updates")["hour"], minute=0, second=0, microsecond=0)
+        return int((at if at > now else at + datetime.timedelta(days=1)).timestamp())
+
+    def self_by_night(self):
+        """Once a minute, also with Look only: puts in the version that somebody chose for tonight."""
+        night, new = self.state.get("self_night"), self.self_view()["new"]
+        if not night:
+            return
+        if not new or self.way_to_update():
+            self.self_put_off(None)
+            return
+        now, hour = self.clock(), self.care("updates")["hour"]
+        if now.timestamp() < night["at"] or not within(now.hour, hour, (hour + 4) % 24) or self.busy_now() or self.saving:
+            return  # a computer that is off at night does it in the next one
+        self.self_put_off(None)  # once. When it does not work, a notice says so
+        self.queue(f"Updating OneClickarr to {new['version']}", lambda job: self.do_self(job, new), itself=True)
+
+    def self_put_off(self, at):
+        with self.lock:
+            self.state.pop("self_night", None)
+            if at:
+                self.state["self_night"] = {"at": at}
+            self.save()
 
     own_way = None
 
@@ -470,8 +505,8 @@ class More(proxy.Proxy):
         return self.own_way or ""
 
     def self_view(self):
-        new = self.state.get("newest") or {}
-        return {"way": self.way_to_update(), "repo": REPO, "can": bool(REPO), "version": VERSION, "new": new if new and newer(new["version"], VERSION) else None, "looked": new.get("looked"), "last": self.state.get("self_said")}
+        new, night = self.state.get("newest") or {}, self.state.get("self_night")
+        return {"way": self.way_to_update(), "repo": REPO, "can": bool(REPO), "version": VERSION, "new": new if new and newer(new["version"], VERSION) else None, "night": night and night["at"], "tonight": self.self_tonight() if new else None, "looked": new.get("looked"), "last": self.state.get("self_said")}
 
     def op_self(self, ask_):
         if not REPO:
@@ -484,10 +519,16 @@ class More(proxy.Proxy):
                 raise No("The website does not answer. Is this computer online?") from None
             return self.self_view()
         new = self.self_view()["new"]
-        if ask_.get("what") != "update" or not new:
+        if ask_.get("what") == "stay":  # not tonight
+            self.self_put_off(None)
+            return self.self_view()
+        if ask_.get("what") not in ("update", "tonight") or not new:
             raise No("There is no newer version.")
         if self.way_to_update():
             raise No(self.way_to_update())
+        if ask_["what"] == "tonight":
+            self.self_put_off(self.self_tonight())
+            return self.self_view()
         if self.active() or self.saving:
             raise No("OneClickarr is busy just now. Try it again when that is done.")
         return {"job": self.queue(f"Updating OneClickarr to {new['version']}", lambda job: self.do_self(job, new), itself=True)}
@@ -518,7 +559,8 @@ class More(proxy.Proxy):
         shutil.copy(env, f"{place}/new/.env")
         os.chmod(f"{place}/new/.env", 0o600)
         with self.lock:
-            self.state["self_said"] = {"to": new["version"], "when": int(time.time()), "ok": None}
+            self.state["self_said"] = {"to": new["version"], "when": int(time.time()), "ok": None, "all": new.get("all") or []}
+            self.state.pop("self_night", None)
             self.save()
         shutil.copy(self.file, f"{place}/state.json")
         with open(f"{place}/go.sh", "w", encoding="utf-8") as f:

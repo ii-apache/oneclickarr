@@ -26,18 +26,19 @@ LOADERS = {"sabnzbd", "nzbget", "qbittorrent", "transmission"}
 MOST = 400 << 20
 
 
-def rows(path, question):
-    """Answers of a SQLite file of another app. Its newest changes can still be in a second file next to it, so then both are copied."""
+def rows(path, question, given=(), fresh=False):
+    """Answers of a SQLite file of another app. Its newest changes can still be in a second file next to it, so then both are copied. fresh: those matter"""
     def read(at, how):
         link = sqlite3.connect(f"file:{urllib.parse.quote(at)}?{how}", uri=True, timeout=5)
         try:
-            return link.execute(question).fetchall()
+            return link.execute(question, given).fetchall()
         finally:
             link.close()
-    got = []
-    with contextlib.suppress(sqlite3.Error):
-        got = read(path, "mode=ro&immutable=1")
-    if not got and os.path.exists(path + "-wal") and os.path.getsize(path + "-wal") and os.path.getsize(path) < MOST:
+    got, more = [], os.path.exists(path + "-wal") and os.path.getsize(path + "-wal") > 0
+    if not (fresh and more):
+        with contextlib.suppress(sqlite3.Error):
+            got = read(path, "mode=ro&immutable=1")
+    if not got and more and os.path.getsize(path) < MOST:
         with tempfile.TemporaryDirectory() as d, contextlib.suppress(sqlite3.Error, OSError):
             for end in ("", "-wal"):
                 shutil.copyfile(path + end, f"{d}/copy{end}")
@@ -176,7 +177,7 @@ class Imports:
 
     def folder_votes(self):
         """({kind: {folder: names of the apps that use it}}, {user name: how often}, how many apps were read, what the download apps do)"""
-        found = engine.containers()
+        found = engine.recent()
         sorts = {o["name"]: o["app"] for o in others.find(self.apps, found)}
         for a, own in self.state["apps"].items():
             if own.get("there"):
@@ -202,7 +203,7 @@ class Imports:
 
     def their_ids(self):
         """[(user, group)] the media apps from before work as, the most used pair first. Their files belong to those"""
-        found, count = engine.containers(), {}
+        found, count = engine.recent(), {}
         sorts = {**{o["name"]: o["app"] for o in others.find(self.apps, found)}, **engine.THERE}
         for name in [n for n, a in sorts.items() if a in MEDIA | LOADERS]:
             with contextlib.suppress(engine.EngineError, KeyError, TypeError, ValueError):

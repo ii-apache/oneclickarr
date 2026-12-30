@@ -47,10 +47,14 @@ class Bell:
             if place != self.rung_for:
                 self.rung, self.rung_for = {}, place
             newest = max(self.rung.values(), key=lambda m: m["time"])["time"] - 1 if self.rung else f"{DAYS * 24}h"  # by time, because of an id that ntfy has forgotten it would send everything
-            got = ask(f"{place[0]}/{','.join(topics)}/json?poll=1&since={newest}", headers={"Authorization": f"Bearer {c['token']}"} if c["token"] else {}).body
-            for line in got.splitlines():
-                if line.strip():
-                    self.ring(json.loads(line))
+            try:
+                got = [json.loads(line) for line in ask(f"{place[0]}/{','.join(topics)}/json?poll=1&since={newest}", headers={"Authorization": f"Bearer {c['token']}"} if c["token"] else {}).body.splitlines() if line.strip()]
+            except Refused as e:
+                got = self.heard_in_file(topics, newest if isinstance(newest, int) else int(time.time()) - DAYS * 86400) if e.status in (401, 403) else None
+                if got is None:
+                    raise
+            for m in got:
+                self.ring(m)
             old = time.time() - DAYS * 86400
             self.rung = dict(sorted(((k, m) for k, m in self.rung.items() if m["time"] > old), key=lambda i: i[1]["time"])[-MOST:])
 
@@ -115,6 +119,8 @@ class Bell:
             try:
                 ask(f"{self.box().url('ntfy')}/{n}/json?poll=1&since=1s", headers={"Authorization": f"Bearer {c['token']}"} if c["token"] else {})
             except (Refused, connect.Snag) as e:
+                if getattr(e, "status", 0) in (401, 403) and self.ntfy_store:
+                    continue  # then it is read from the file of ntfy
                 raise No(f"ntfy does not let OneClickarr read {n}: {connect.plain(e)[:160]}") from None
         with self.lock:
             own.setdefault("channel", {})["also"] = names

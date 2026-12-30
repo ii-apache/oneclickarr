@@ -1,7 +1,8 @@
 """The first hour in which OneClickarr may change something on a computer that was in use before.
 
 It remembers which containers of the person ran when "Only look" was switched off. When one of them stops running, OneClickarr goes back to
-only looking, so that nothing can get worse, and says which one it is. Containers that the person stops with OneClickarr do not count."""
+only looking, so that nothing can get worse, and says which one it is. Containers that the person stops with OneClickarr do not count, and
+neither does a job that did its work and ended, or the first minutes after a restart of the computer."""
 import logging
 import time
 
@@ -14,6 +15,15 @@ LOOKS = 3  # so many looks in a row, a minute apart, before it says that somethi
 
 def name_of(c):
     return min((n.lstrip("/") for n in c.get("Names") or ["?"]), key=lambda n: n.count("/"))
+
+
+def up_since():
+    """How long this computer runs, in seconds"""
+    try:
+        with open("/proc/uptime", encoding="ascii") as f:
+            return float(f.read().split()[0])
+    except (OSError, ValueError):
+        return 1e9
 
 
 def theirs(found):
@@ -31,11 +41,31 @@ class Aftercare:
     """The part of the helper that watches over them."""
 
     def aftercare_begins(self):
-        were = sorted(n for n, well in theirs(engine.containers()).items() if well)
+        found = engine.containers()
+        goes = {name_of(c) for c in found if self.passes(c)}
+        were = sorted(n for n, well in theirs(found).items() if well and n not in goes)
         with self.lock:
             self.state.pop("harmed", None)
             self.state["aftercare"] = {"since": int(time.time()), "were": were, "ill": {}}
             self.save()
+
+    @staticmethod
+    def passes(c):
+        """A job that Docker removes when it is done, such as a backup that runs every hour"""
+        try:
+            return bool(engine.inspect(c["Id"])["HostConfig"].get("AutoRemove"))
+        except (engine.EngineError, KeyError):
+            return False
+
+    @staticmethod
+    def did_its_work(c):
+        """It ended well, and nobody asked Docker to keep it running"""
+        if c.get("State") != "exited" or not c.get("Status", "").startswith("Exited (0)"):
+            return False
+        try:
+            return (engine.inspect(c["Id"])["HostConfig"].get("RestartPolicy") or {}).get("Name") in (None, "", "no")
+        except (engine.EngineError, KeyError):
+            return False
 
     def stopped_on_purpose(self):
         """The containers of apps that somebody stopped with OneClickarr"""
@@ -46,9 +76,15 @@ class Aftercare:
         now = self.state.get("aftercare")
         if not now or self.state.get("look_only") or self.active():
             return
-        there, fine = theirs(engine.containers()), self.stopped_on_purpose()
+        if up_since() < 900:  # after a restart of the computer everything is still coming up, and big databases take a while
+            return
+        found, fine = engine.recent(), self.stopped_on_purpose()
+        there = theirs(found)
+        fine |= {name_of(c) for c in found if name_of(c) in now["were"] and not there.get(name_of(c)) and self.did_its_work(c)}
         ill = {n: now["ill"].get(n, 0) + 1 for n in now["were"] if not there.get(n) and n not in fine}
         bad = sorted(n for n, looks in ill.items() if looks >= LOOKS)
+        if ill == now["ill"] and not bad and time.time() - now["since"] <= LONG:
+            return  # nothing new to write down
         with self.lock:
             now["ill"] = ill
             if bad:

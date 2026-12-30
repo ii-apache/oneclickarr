@@ -30,6 +30,7 @@ from .bring import LOGIN, Bring, can
 from .aftercare import Aftercare
 from .already import Already
 from .anime import Anime
+from .calm import Calm
 from .care import Care
 from .drives import No
 from .family import Family
@@ -284,7 +285,7 @@ class Box:
         os.chown(path, uid, gid)
 
 
-class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast, Anime, Same, Photos, Intact):
+class Desk(Aftercare, Calm, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast, Anime, Same, Photos, Intact):
     def __init__(self):
         self.order, self.apps = catalog.load()
         self.lock, self.waking, self.files_lock = threading.RLock(), threading.Lock(), threading.Lock()
@@ -1020,7 +1021,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         return {}
 
     def op_board(self, ask_):
-        """How the person arranged the Status page: the boxes with their place and size, the ones put away, the notices that were hidden, and their side."""
+        """How the person arranged the Status page: the boxes with their place and size, the ones put away, the notices that were hidden or deleted."""
         ask_ = {**(self.state.get("board") or {}), **ask_}  # what is not said stays, so that two open pages do not undo each other
         name = re.compile(r"[a-z]{2,8}(:[A-Za-z0-9._-]{1,253})?")
         boxes, away, order = ask_.get("boxes") or [], ask_.get("away") or [], ask_.get("order") or []
@@ -1028,6 +1029,8 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         if len(boxes) > 200 or len(away) + len(order) + len(also) > 500 or not all(isinstance(i, str) and name.fullmatch(i) for i in [*away, *order, *also]):
             raise No("This arrangement can't be saved.")
         quiet = [str(q) for q in (ask_.get("quiet") or [])[:200] if re.fullmatch(r"[a-z0-9]{1,16}", str(q))]  # notices that were hidden
+        gone = ask_.get("deleted") if isinstance(ask_.get("deleted"), dict) else {}  # 0: for good. 1: until it is solved and happens again. A time: since when it is solved
+        gone = dict(list({k: v for k, v in gone.items() if re.fullmatch(r"[a-z0-9]{1,16}", str(k)) and type(v) is int and 0 <= v < 1e11}.items())[-200:])
         clean = []
         for b in boxes:
             place = [b.get(k) for k in ("x", "y", "w", "h")]
@@ -1035,7 +1038,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
                 raise No("This arrangement can't be saved.")
             clean.append({"id": b["id"], **dict(zip("xywh", place))})
         with self.lock:
-            self.state["board"] = {"boxes": clean, "away": away, "also": also, "order": order, "quiet": quiet, "side": "right" if ask_.get("side") == "right" else "left", "whole": ask_.get("whole") is True}  # whole: long boxes grow instead of scrolling
+            self.state["board"] = {"boxes": clean, "away": away, "also": also, "order": order, "quiet": quiet, "deleted": gone, "side": "right" if ask_.get("side") == "right" else "left", "whole": ask_.get("whole") is True}  # whole: long boxes grow instead of scrolling
             self.save()
         return {}
 

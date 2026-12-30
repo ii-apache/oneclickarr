@@ -281,7 +281,7 @@ class Already:
             if not now and time.time() - self.already_at < 900 and here == self.already_apps and not self.tunnel_changed():
                 return
             self.already_at, self.already_apps = time.time(), here
-            found, out = engine.containers(), dict(self.already)
+            found, out = engine.containers() if now else engine.recent(), dict(self.already)
             for part, work in (("vpn", self.find_vpn), ("backups", self.find_backups), ("updates", self.find_updaters), ("names", self.find_names)):
                 try:
                     out[part] = work(found)
@@ -683,7 +683,7 @@ class Already:
             return
         mine = [ip for ip in dict.fromkeys([*self.home_addresses(), *self.own_addresses()]) if ip]
         known = {}
-        for c in engine.containers():
+        for c in engine.recent():
             if short_image(c["Image"]) == "adguardhome" and c["State"] == "running":
                 for m in engine.inspect(c["Id"])["Mounts"]:
                     if m["Destination"].startswith("/opt/adguardhome/conf"):
@@ -712,7 +712,7 @@ class Already:
             return n["name"], None if here else False  # a firewall can keep a container away from the computer it runs on
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             self.checked_names = dict(pool.map(look, todo))
-        self.names_by = next((c["Names"][0].lstrip("/") for c in engine.containers() if c["State"] == "running" and c.get("Names") and short_image(c["Image"]) in ("adguardhome", "pihole")), None)
+        self.names_by = next((c["Names"][0].lstrip("/") for c in engine.recent() if c["State"] == "running" and c.get("Names") and short_image(c["Image"]) in ("adguardhome", "pihole")), None)
         self.show_safe()
 
     def keep_names_checked(self):

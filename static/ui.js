@@ -81,10 +81,10 @@ export async function send(path, body, signal) {
 }
 export const ask = (op, more = {}, signal) => send("/api/do", { ...more, op }, signal);
 
-export function toast(text) {
-  const el = h("div", {}, text);
+export function toast(text, undo) {  // undo: takes back what the message tells about
+  const el = h("div", {}, text, undo && h("button", { onclick: async () => { el.remove(); try { await undo(); } catch (e) { toast(e.message); } } }, "Undo"));
   document.getElementById("toasts").append(el);
-  setTimeout(() => el.remove(), 5000);
+  setTimeout(() => el.remove(), undo ? 9000 : 5000);
 }
 
 // Runs something when a button is pressed, and shows its problem next to it

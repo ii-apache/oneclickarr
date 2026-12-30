@@ -1,5 +1,5 @@
 // Settings, Look: change as little or as much as you like. Everything is on the page at once and saved on the server.
-import { copyable, h, icon, logo, pressed, sure, tabs, toast } from "/ui.js";
+import { ask, copyable, h, icon, logo, pressed, sure, tabs, toast } from "/ui.js";
 import { desk, PLACES } from "/app.js";
 import { ICONS } from "/icons.js";
 import { appsInOrder, firstOf, links, loadLook, look, nameApp, nameWidget, ownStyle, reset, setOwn, setPicture, setShared, setStyle, style, takeBack } from "/looks.js";
@@ -108,7 +108,7 @@ function menuTab() {
 
 // ---- Status page, apps, links ----
 const statusTab = () => [
-  group("page", "Around the widgets", flag("notices", "Notices at the side", "Tips, work in progress and what needs you. When off, only the number in the menu tells you about a problem."), flag("sum", "The line under the name", "For example “Everything is running.”"), flag("clock", "Date and time")),
+  group("page", "Around the widgets", onOff("Notices", "Tips, work in progress and what needs you. When off, only the number in the menu tells you about a problem.", style().notices && !(desk.state.board?.away || []).includes("notices"), async (on) => { if (on && (desk.state.board?.away || []).includes("notices")) { const away = desk.state.board.away.filter((a) => a !== "notices"); desk.state.board = { ...desk.state.board, away }; await ask("board", { away }); } await setStyle({ notices: on }); }), flag("sum", "The line under the name", "For example “Everything is running.”"), flag("clock", "Date and time")),
   group("widgets", "The widgets", h("p", { class: "dim" }, "Press Edit & Arrange on the Status page. There you move widgets, change their size, add and remove them. The pencil on each one gives it a name and a color of its own."), h("div", { class: "row wrap" }, h("a", { class: "button main", href: "#/" }, icon("layout-grid"), "Go to the Status page"), Object.keys(look().widgets || {}).length > 0 && h("button", { type: "button", onclick: pressed(null, async () => { await reset("widgets"); again(); }) }, icon("undo-2"), "Names and colors as they were"))),
 ];
 const PICTURES = Object.keys(ICONS).filter((i) => ICONS[i][0] === "l" && !/^(chevron|arrow|ellipsis|x$|check$|pin|square$|menu|log-out|undo|plus|circle-|info|sun-moon|copy-check|list-filter|bell-off|timer-off|git-)/.test(i));

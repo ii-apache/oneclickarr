@@ -4,6 +4,7 @@ import os
 import pathlib
 import sqlite3
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -137,8 +138,8 @@ class Names(unittest.TestCase):
     def test_topics_are_found(self):
         one, found = self.ntfy()
         got = one.find_ntfy(found)
-        self.assertEqual(got["topics"], [{"topic": "house", "by": ["Sonarr", "diun"], "count": 3}, {"topic": "backups", "by": [], "count": 9}])
-        self.assertEqual(got["online"], [{"topic": "far_away", "by": ["watch"]}])
+        self.assertEqual(got["topics"], [{"topic": "house", "by": ["Sonarr", "diun"], "count": 3, "open": True}, {"topic": "backups", "by": [], "count": 9, "open": False}])
+        self.assertEqual(got["online"], [{"topic": "far_away", "by": ["watch"], "apps": []}])
         self.assertEqual(got["tokens"], {"house": "tk_example12345"})
         one.ntfy_theirs = got
         self.assertNotIn("tokens", one.ntfy_found_view())
@@ -160,6 +161,103 @@ class Names(unittest.TestCase):
         self.assertEqual((c["topic"], c["token"], c["also"], c["found"], c["followed"]), ("house", "tk_example12345", ["backups"], ["Sonarr", "diun"], True))
         one.use_own_ntfy({"on": False}, {"on": True})
         self.assertEqual(one.state["apps"]["ntfy"]["channel"], {})
+
+    def test_every_address_of_this_computer_leads_to_it(self):
+        one, found = self.ntfy()
+        found[0]["Ports"] = [{"PublicPort": 8088}]
+        for at, theirs in (("http://10.9.8.7:8088", True), ("http://shelf.local:8088", True), ("http://10.9.8.7:9000", False), ("https://push.example.org:8088", False), ("http://192.0.2.77:9000", True)):
+            self.env["diun"] = [f"DIUN_NOTIF_NTFY_ENDPOINT={at}", "DIUN_NOTIF_NTFY_TOPIC=updates"]
+            with mock.patch.object(one, "all_addresses", lambda: {"192.0.2.77"}, create=True):
+                self.assertEqual("updates" in [t["topic"] for t in one.find_ntfy(found)["topics"]], theirs, at)
+
+    def test_the_topic_of_an_app_without_a_server_is_looked_for_here(self):
+        for answer, used in (('{"event":"message"}', "far_away"), ("", None)):
+            one = desk(apps={"ntfy": {"there": {"name": "ntfy"}}})
+            one.ntfy_theirs, one.box = {"topics": [], "online": [{"topic": "far_away", "by": ["Radarr"], "apps": []}], "tokens": {}}, lambda: mock.Mock(url=lambda _: "http://ntfy")
+            asked = []
+
+            def ask(url, method="GET", *_, headers=None, _say=answer, _all=asked, **__):
+                _all.append((url, method))
+                return mock.Mock(body=_say)
+            with mock.patch.object(intact, "ask", ask):
+                one.take_ntfy()
+            self.assertEqual({m for _, m in asked}, {"GET"})
+            self.assertEqual((one.state["apps"]["ntfy"].get("channel") or {}).get("topic"), used)
+
+    def locked(self):
+        """An ntfy where apps may send without a login, and nobody may read"""
+        one, found = self.ntfy()
+        self.env["diun"] = ["DIUN_NOTIF_NTFY_ENDPOINT=http://192.0.2.5:8088", "DIUN_NOTIF_NTFY_TOPIC=my_house"]
+        db = sqlite3.connect(self.top / "sonarr" / "sonarr.db")
+        db.execute("update Notifications set Settings = ?", (json.dumps({"topics": ["my_house"]}),))
+        db.commit()
+        db.close()
+        db = sqlite3.connect(self.top / "ntfy" / "cache.db")
+        db.execute("drop table messages")
+        db.execute("create table messages (id integer primary key, mid text, time int, topic text, message text, title text, priority int, click text, encoding text)")
+        db.executemany("insert into messages (mid, time, topic, message, title, priority, click, encoding) values (?, ?, ?, 'text', 'Title', 4, '', '')", [("a", time.time() - 60, "my_house"), ("b", time.time() - 30, "my_house"), ("c", time.time() - 9 * 86400, "my_house"), ("d", time.time(), "secret")])
+        db.commit()
+        db.close()
+        one.box = lambda: mock.Mock(url=lambda *_: "http://ntfy:8088")
+        one.begin_bell()
+        return one, found
+
+    def rights(self, *rules):
+        db = sqlite3.connect(self.top / "ntfy" / "user.db")
+        db.execute("create table user (id text, user text)")
+        db.execute("create table user_access (user_id text, topic text, read int, write int)")
+        db.execute("insert into user values ('everyone', '*')")
+        db.executemany("insert into user_access values ('everyone', ?, 0, ?)", rules)
+        db.commit()
+        db.close()
+
+    def test_a_topic_that_nobody_may_read_without_a_login(self):
+        one, found = self.locked()
+        with mock.patch.object(intact, "ask", side_effect=Refused(403, "forbidden")):
+            one.ntfy_theirs = one.find_ntfy(found)
+            one.take_ntfy()
+        self.assertEqual({k: one.state["apps"]["ntfy"]["channel"][k] for k in ("topic", "token", "also", "found")}, {"topic": "my_house", "token": "", "also": [], "found": ["diun"]})
+        self.assertFalse(one.ntfy_locked)
+        with mock.patch("oneclickarr.bell.ask", side_effect=Refused(403, "forbidden")):  # the bell reads the file of ntfy
+            one.hear()
+            self.assertEqual(set(one.rung), {"a", "b"})
+            one.ntfy_store = None
+            self.assertRaises(Refused, one.hear)
+
+    def test_what_ntfy_itself_says_about_sending_counts_more(self):
+        one, found = self.locked()
+        self.rights(("my\\_house", 0))
+        one.ntfy_theirs = one.find_ntfy(found)
+        self.assertEqual([t["open"] for t in one.ntfy_theirs["topics"] if t["topic"] == "my_house"], [False])
+        with mock.patch.object(intact, "ask", side_effect=Refused(403, "forbidden")):
+            one.take_ntfy()
+        self.assertTrue(one.ntfy_locked)
+        self.assertFalse(one.state["apps"]["ntfy"].get("channel"))
+
+    def test_ntfy_lets_everybody_send_to_some_topics(self):
+        one, found = self.locked()
+        self.rights(("my%", 1))
+        self.assertEqual({t["topic"]: t["open"] for t in one.find_ntfy(found)["topics"]}, {"my_house": True, "secret": False})
+
+    def test_an_app_that_sends_to_the_internet_is_corrected_after_a_yes(self):
+        one, found = self.locked()
+        one.apps["sonarr"] = {"name": "Sonarr"}
+        one.state["apps"]["ntfy"]["channel"] = {"topic": "my_house", "token": ""}
+        one.ntfy_theirs = one.find_ntfy(found)
+        self.assertEqual(one.ntfy_theirs["online"][1:], [{"topic": "my_house", "by": ["Sonarr"], "apps": ["sonarr"]}])
+        one.keep_before, one.queue, sent = mock.Mock(return_value="/copy"), lambda title, work, apps: work({"steps": []}) or title, []
+        form = lambda n, server, topic: {"id": n, "implementation": "Ntfy", "fields": [{"name": "serverUrl", "value": server}, {"name": "topics", "value": [topic]}]}  # noqa: E731
+
+        def arr(app, box, path, method="GET", data=None, timeout=30):
+            if method == "GET":
+                return [form(1, None, "my_house"), form(2, "https://ntfy.sh", "another"), form(3, "http://ntfy:8088", "my_house")]
+            one.keep_before.assert_called_once_with("sonarr")  # first the copy
+            sent.append((path, method, data["fields"][0]["value"]))
+        with mock.patch("oneclickarr.connect.arr", arr):
+            one.op_topic({"what": "here"})
+        self.assertEqual(sent, [("notification/1?forceSave=true", "PUT", "http://ntfy:8088")])
+        one.ntfy_theirs["online"] = []
+        self.assertRaises(No, one.op_topic, {"what": "here"})
 
     def test_a_topic_somebody_typed_is_kept(self):
         one, found = self.ntfy()

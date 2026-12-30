@@ -26,6 +26,8 @@ OneClickarr finds your topic by itself and uses it, so your phone needs nothing 
 
 With [Uptime Kuma](guide:uptime-kuma) installed, that one tells your ntfy when an app stops, because it looks every minute. OneClickarr then keeps quiet about the same thing, and takes over again if Uptime Kuma itself stops. There is a switch for it.
 
+You had Uptime Kuma or Scrutiny before OneClickarr? When one of them tells you about something, OneClickarr stays quiet about it too. It only reads what they saw. And when you stop one of your own containers, you get no message, because you know that already.
+
 An app that stopped working, a disk that is almost full, a failing drive or RAID, a NAS that does not answer, an update or backup that did not work, a power cut, and a report from your family. Each has a switch.
 
 Before OneClickarr says that something is wrong, it looks at least three times over four minutes. So a restart or a short hiccup gives no message. When it works again, you get one message about that too. What you stop yourself is never reported.

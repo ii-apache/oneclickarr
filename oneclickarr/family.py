@@ -60,8 +60,8 @@ class Family:
         if not self.care("family")["on"] or self.busy_now():
             return
         image = os.environ.get("ONECLICKARR_IMAGE", "oneclickarr:local")
-        c = engine.mine().get(("family", "family"))
-        if not c or c["State"] != "running" or c["ImageID"] != engine.image_id(image):
+        c = engine.mine(engine.recent()).get(("family", "family"))
+        if not c or c["State"] != "running" or c["ImageID"] != engine.known_id(image):
             self.do_family()
 
     def family_service(self):

@@ -11,7 +11,7 @@ You don't like it? Press **Go back to the look before** at the top.
 
 - **Style:** light or dark, colors, background, boxes, letters, text size, corners and the space around things.
 - **Menu:** where it is, what is in it, the names, the order, and the page you see first.
-- **Status page:** the notices at the side, the date and the line under the name.
+- **Status page:** the box with notices, the date and the line under the name.
 - **Apps and links:** another name, picture and color for each app, their order, and links of your own.
 - **More:** a look for one device only, sharing a look, and starting over.
 # Do more with it
@@ -30,6 +30,15 @@ Press the three dots on an app and choose **Name and icon**. Your family may fin
 3. Give it a name or a color, and press **Save**.
 
 In the same place you drag widgets, change their size, add new ones and remove the ones you don't need.
+## The notices
+
+Notices are a widget too, with a fixed size. Move the box anywhere, make it taller or wider, and scroll inside it.
+
+- The **X** hides a notice that can wait. **Bring back hidden** at the bottom shows it again.
+- The **trash can** deletes a notice for good. Press **Undo** if that was a mistake. A real problem comes back only when something about it changes, or when it was solved and happens again.
+- The three dots hide or delete everything that can wait at once.
+
+You don't want the box? Switch off **Notices** under [Status page](#/settings/look), or remove it like any other widget.
 ## Links to other pages
 
 Your router, a camera or a website can stand next to your apps. Open [Apps and links](#/settings/look/links), press **Add a link** and type its address.

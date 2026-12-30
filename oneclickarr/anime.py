@@ -80,7 +80,7 @@ class Anime:
 
     def look_at_anime(self):
         """For the page: what each Sonarr does now, read from its files"""
-        found = engine.containers()
+        found = engine.recent()
         sorts = {o["name"]: o["app"] for o in others.find(self.apps, found)}
         mine = {self.container(a): a for a in ("sonarr", "seerr") if a in self.state["apps"]}
         out, asks = [], None

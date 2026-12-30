@@ -7,7 +7,7 @@ import { backupBox } from "/backup.js";
 import { raidCard } from "/files.js";
 import { upsCard } from "/ups.js";
 import { found } from "/bring.js";
-import { notices } from "/notices.js";
+import { noticesCard } from "/notices.js";
 import { computerCard } from "/keep.js";
 import { already } from "/already.js";
 import { broughtBoxes } from "/brings.js";
@@ -15,7 +15,7 @@ import { actions, bars, widgetRow } from "/widgets.js";
 import { bell } from "/bell.js";
 import { patchLine } from "/patches.js";
 import { clock, liveSign } from "/live.js";
-import { appsInOrder, links, style } from "/looks.js";
+import { appsInOrder, links, setStyle, style } from "/looks.js";
 import { appMenu, appUrl, desk, jobs, refresh, WORDS } from "/app.js";
 
 const figure = (value, label) => h("div", { class: "figure" }, h("b", {}, value), h("span", {}, label));
@@ -135,12 +135,14 @@ function tunnelBox(v) {
   return h("div", { class: "card panel" }, h("div", { class: "row" }, logo(desk.catalog.apps.vpn), h("div", { class: "tight grow" }, h("h3", {}, h("span", { class: `dot ${v.state}` }), " ", v.name), h("p", { class: "dim small" }, word)), h("a", { class: "button icon", href: "#/settings/already/own_vpn", "aria-label": "Settings of the VPN" }, icon("ellipsis"))),
     v.ip && h("div", { class: "figures", style: { "grid-template-columns": "1fr" } }, figure(v.ip, "Address others see")));
 }
-function statusBoxes() {
-  const { apps, nas, raid } = desk.state, ids = inOrder(), side = innerWidth > 1700 ? 4 : 6, look = (i, color) => ({ icon: i, color });
+function statusBoxes(again) {
+  const { apps, nas, raid } = desk.state, ids = inOrder(), wide = innerWidth > 1100, side = wide ? 4 : 6, look = (i, color) => ({ icon: i, color });
   const tunnel = already().tunnel && already().vpn.find((v) => v.name === already().tunnel);
   return [
+    // The only one whose length never follows what is in it: there can be no notice, or twenty
+    { id: "notices", title: "Notices", w: wide ? 4 : 12, tall: (w) => (w > 7 ? 14 : 24), look: look("bell", "#1d6fd1"), text: "What runs, what needs you, and tips", off: !style().notices, wake: () => setStyle({ notices: true }), el: () => noticesCard(again) },
     (ids.some((i) => !desk.catalog.apps[i].no_page) || links().length > 0) && { id: "apps", title: "Your apps", w: 8, long: 52, look: look("layout-grid", "#5b6472"), el: launcher },
-    { id: "machine", title: "This computer", w: ids.length ? 4 : 12, long: 32, look: look("cpu", "#1d6fd1"), el: machineCard },
+    { id: "machine", title: "This computer", w: ids.length ? 4 : wide && style().notices ? 8 : 12, long: 32, look: look("cpu", "#1d6fd1"), el: machineCard },
     ...broughtBoxes(side),
     stuckRows().length > 0 && { id: "stuck", title: "Stuck downloads", w: side, look: look("timer-off", "#a35c00"), el: stuckCard },
     desk.state.tailnet?.devices && { id: "devices", title: "Your Tailscale devices", w: side, look: desk.catalog.apps.tailscale, el: devicesCard },
@@ -157,8 +159,8 @@ function statusBoxes() {
   ].filter(Boolean);
 }
 export function statusPage() {
-  const top = h("div", { class: "stack" }), title = h("div", { class: "head grow" }), when = h("p", { class: "dim nums when" }, liveSign(), style().clock && h("time", { class: "clock" }, clock())), b = board(statusBoxes), news = notices(), ring = bell();
-  const main = h("main", { class: "status" }, h("div", { class: "row wrap" }, title, when, h("div", { class: "row wrap" }, ring.el, b.bar)), top, h("div", { class: `dash${style().notices ? "" : " alone"}` }, style().notices && news.el, b.area));
+  const top = h("div", { class: "stack" }), title = h("div", { class: "head grow" }), when = h("p", { class: "dim nums when" }, liveSign(), style().clock && h("time", { class: "clock" }, clock())), b = board(() => statusBoxes(() => draw())), ring = bell();
+  const main = h("main", { class: "status" }, h("div", { class: "row wrap" }, title, when, h("div", { class: "row wrap" }, ring.el, b.bar)), top, b.area);
   const draw = () => {
     const { settings, apps } = desk.state, ids = Object.keys(apps), bad = ids.filter((i) => apps[i].state === "problem").length;
     const work = desk.state.jobs.find((j) => j.state === "running"), line = theLine(), summary = line ? `${line.title}.` : work ? `${work.title}.` : !ids.length ? (desk.state.others.length ? `${desk.state.others.length} containers are on this computer.` : "No apps yet.") : bad ? `${bad} of ${ids.length} apps need a look.` : ids.every((i) => apps[i].state === "running") ? "Everything is running." : "Some apps are stopped or starting.";
@@ -166,10 +168,9 @@ export function statusPage() {
     // Only what fills an empty page stands above the boxes. Everything else that has something to say is a small notice
     top.replaceChildren(...(ids.length || desk.state.look_only || desk.state.jobs.some((j) => ["waiting", "running"].includes(j.state)) ? [] : [h("div", { class: "card" }, h("h2", {}, "Install your first app"), h("p", { class: "dim" }, "Pick from the App store. Most apps need nothing but one press."), h("div", { class: "row wrap" }, h("a", { class: "button main", href: "#/store" }, "Open the App store"), h("a", { class: "button", href: "#/stacks" }, "Look at the stacks")))]));
     top.hidden = !top.childElementCount;
-    news.draw();
     ring.draw();
     if (b.area.isConnected) b.draw();
   };
   draw();
-  return { main, draw, shown: b.draw, leave: () => { b.leave(); news.leave(); ring.leave(); } };
+  return { main, draw, shown: b.draw, leave: () => { b.leave(); ring.leave(); } };
 }
