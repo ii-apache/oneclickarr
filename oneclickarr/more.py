@@ -25,7 +25,7 @@ IMAGE = os.environ.get("ONECLICKARR_IMAGE", "oneclickarr:local")
 RELEASES = os.environ.get("ONECLICKARR_RELEASES", "https://api.github.com/repos")
 NAMES = f"{HOME}/names"
 # What may be asked while OneClickarr only looks. "what" words that change something are left out.
-LOOKING = {"state": None, "beat": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look", "settings"), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look", "update"), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",)}
+LOOKING = {"state": None, "beat": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look", "settings"), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look", "update"), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",), "place": None, "shelf": None, "fast": ("look",)}
 # Settings that only change this page, not the computer or an app
 OWN_PAGE = {"live", "bell", "fits", "widgets", "whole", "self", "history", "shown", "strangers"}
 OFF = "Look only is switched on, so OneClickarr changes nothing on this computer. Switch it off in Settings first."
@@ -65,10 +65,13 @@ class More(proxy.Proxy):
             self.make_folders(s["data"], s["uid"], s["gid"])  # what the first page left out
             for kind, path in s.get("places", {}).items():
                 self.make_place(path, kind)
+            with contextlib.suppress(No, engine.EngineError):
+                self.fit_owner()
         with self.lock:
             self.state["look_only"] = on
             self.save()
         self.note(f"Look only: {'on' if on else 'off'}")
+        threading.Thread(target=self.show_files, daemon=True).start()  # your folders are only for reading while it is on
         if on:
             return {}
         self.state.pop("untouched", None)

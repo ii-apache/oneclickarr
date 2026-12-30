@@ -193,7 +193,7 @@ class Bosses:
         if op == "care" and ask_.get("part") == "strangers":
             return f"{owner}open this page to the internet."
         # A folder of the computer itself, such as somebody's home folder, is a way to take over the computer
-        if op == "place" or op == "setup" and (ask_.get("data") or "places" in ask_):
+        if op in ("place", "shelf", "fast") and what != "look" or op == "setup" and (ask_.get("data") or "places" in ask_):
             return f"{owner}choose where on this computer things are kept."
         if op == "setup" and ask_.get("login"):
             return f"{owner}change the owner's login."

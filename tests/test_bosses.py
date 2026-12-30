@@ -25,7 +25,8 @@ class Desk(unittest.TestCase):
 
     def test_what_only_the_owner_may(self):
         for ask in ({"op": "people", "what": "boss", "id": "c3"}, {"op": "people", "what": "boss", "id": "a1", "on": False}, {"op": "people", "what": "change", "id": "b2"}, {"op": "people", "what": "message", "id": "b2"}, {"op": "people", "what": "remove", "id": "b2"}, {"op": "people", "what": "remove", "id": "a1"},
-                    {"op": "setup", "login": {"user": "anna"}}, {"op": "login", "app": "jellyfin"}, {"op": "owner", "app": "jellyfin"}, {"op": "backup_key"}, {"op": "backup", "what": "all"}, {"op": "history", "what": "clear"}, {"op": "care", "part": "history", "values": {"on": False}}, {"op": "install", "apps": ["sonarr", "portainer"]}):
+                    {"op": "setup", "login": {"user": "anna"}}, {"op": "login", "app": "jellyfin"}, {"op": "owner", "app": "jellyfin"}, {"op": "backup_key"}, {"op": "backup", "what": "all"}, {"op": "history", "what": "clear"}, {"op": "care", "part": "history", "values": {"on": False}}, {"op": "install", "apps": ["sonarr", "portainer"]},
+                    {"op": "place", "kind": "movies", "path": "/x"}, {"op": "shelf", "what": "add", "kind": "movies", "path": "/x"}, {"op": "fast", "what": "on", "path": "/x"}, {"op": "fast", "what": "off"}):
             with self.subTest(ask):
                 self.assertIsNotNone(self.desk.barred("a1", ask))
         self.assertIsNotNone(self.desk.barred("c3", {"op": "state"}))  # no admin any more

@@ -838,7 +838,7 @@ class Backup:
             raise No("The address of this server can only have letters, numbers, dots and dashes.")
         with self.lock:
             here = self.state.get("drives", {})
-            self.state = {**{k: v for k, v in old.items() if k not in ("asleep", "version", "apps", "unseen")}, "settings": s, "apps": {}, "drives": {**old.get("drives", {}), **here}, "waiting": {a: {**own, "snags": []} for a, own in old["apps"].items() if (a in self.apps or a in old.get("mine", {})) and not own.get("there")}}
+            self.state = {**{k: v for k, v in old.items() if k not in ("asleep", "version", "apps", "unseen", "fast", "shelves")}, "settings": s, "apps": {}, "drives": {**old.get("drives", {}), **here}, "waiting": {a: {**own, "snags": []} for a, own in old["apps"].items() if (a in self.apps or a in old.get("mine", {})) and not own.get("there")}}
             self.know_mine()
             self.state["backup_key"] = found["key"]
             mine = next((b for b, x in self.state.get("backups", {}).items() if {k: v for k, v in x["place"].items() if k != "name"} == {k: v for k, v in found["place"].items() if k != "name"}), secrets.token_hex(3))

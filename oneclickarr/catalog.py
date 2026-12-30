@@ -99,6 +99,11 @@ def home_of(path, data, places):
     return f"{data}/{path}"
 
 
+def fast_places(fast):
+    """Downloads that go to a fast drive first: {part of the downloads folder: where it really is}"""
+    return {part: f"{fast['path']}/{part}" for part in ("usenet", "torrents") if part == "usenet" or fast.get("torrents")} if fast else {}
+
+
 def holds(app):
     """The kinds of things an app works with."""
     parts = list(app["services"].values())
@@ -180,6 +185,8 @@ def services_of(app, own, common, vpn):
             source, target, *how = v.split(":")
             outside = home_of(source[7:], common["data"], common["places"]) if source.startswith("{data}/") else fill(source, values)
             volumes.append(drives.bind(outside, target, common.get("volumes", {}), how == ["ro"], source == "{data}/cloud"))
+        if any(v.split(":")[0] == "{data}" for v in spec.get("volumes", [])):  # the apps see the same path as always, so none of them has to know
+            volumes += [drives.bind(p, f"/data/downloads/{part_of}", common.get("volumes", {})) for part_of, p in fast_places(common.get("fast")).items()]
         for kind in spec.get("media", []):  # folders the person keeps somewhere else
             if common["places"].get(kind):
                 volumes.append(drives.bind(common["places"][kind], f"/data/media/{kind}", common.get("volumes", {}), spec.get("media_read_only")))

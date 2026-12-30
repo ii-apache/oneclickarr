@@ -15,7 +15,7 @@ import threading
 import time
 import zoneinfo
 
-from . import catalog, connect, drives, engine, feeds, loaders, mail, outside, smarthome
+from . import catalog, connect, drives, engine, fast, feeds, loaders, mail, outside, smarthome
 from .drives import No
 from .net import Refused, ask
 
@@ -535,7 +535,7 @@ class Care:
                 place = connect.outside(self.folders_in(a), connect.downloads_of(a, self.box()))
             else:
                 s = self.state["settings"]
-                place = catalog.home_of("downloads", s["data"], s.get("places", {}))
+                place = catalog.fast_places(self.state.get("fast")).get(fast.PARTS.get(a)) or catalog.home_of("downloads", s["data"], s.get("places", {}))
             if not place:
                 return None
             if place.startswith("@"):

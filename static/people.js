@@ -167,9 +167,10 @@ export function peoplePage() {
   const body = h("div", { class: "stack", style: { gap: "28px" } });
   const main = h("main", { class: "narrow" }, h("div", { class: "head" }, h("h1", {}, "Accounts"), h("p", {}, "Give family and friends their own login. Add a person once, and they are in every app you pick.")), body);
   const draw = () => {
+    const here = [...new Set(desk.state.others.filter((o) => desk.catalog.accounts.includes(o.app) && !desk.state.apps[o.app]).map((o) => nameOf(o.app)))].slice(0, 4);
     const list = desk.state.people, own = Object.keys(OWN).filter((a) => desk.state.apps[a]);
     body.replaceChildren(...[...jobs().slice(0, 2), ...list.map(card),
-      !possible().length ? h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "First an app"), h("p", {}, `Install something to share, then come back here. These work: ${desk.catalog.accounts.map(nameOf).join(", ")}.`)), h("div", {}, h("a", { class: "button main", href: "#/store" }, "Open the App store")))
+      !possible().length ? h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "First an app"), h("p", {}, here.length ? `${here.join(" and ")} ${here.length > 1 ? "run" : "runs"} on this server already. ${desk.state.look_only ? "While Look only is on, OneClickarr leaves the accounts in there alone. Switch it off in Settings, bring the app in," : "Bring it in on the Apps page,"} and everybody who has an account there shows up here.` : `Install something to share, then come back here. These work: ${desk.catalog.accounts.map(nameOf).join(", ")}.`)), h("div", {}, h("a", { class: "button main", href: "#/store" }, "Open the App store")))
         : list.length ? h("div", { class: "row wrap" }, h("button", { onclick: () => personDialog() }, icon("plus"), "Add another person"), look())
           : h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Everybody gets their own"), h("p", {}, "Their own list of what they watched, their own books and photos, and no way to change your server. You keep your own login for yourself.")), h("div", { class: "row wrap" }, h("button", { class: "main", onclick: () => personDialog() }, "Add a person"), look())),
       own.length > 0 && h("div", { class: "note" }, icon("info"), h("div", {}, own.map((a) => OWN[a]).join(" "))),

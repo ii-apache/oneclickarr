@@ -838,7 +838,7 @@ def work(at_door):
 
 def become(who):
     user, group = map(int, who.split(":"))
-    os.setgroups([])
+    os.setgroups([int(g) for g in os.environ.get("FILES_GROUPS", "").split(",") if g and who == os.environ.get("FILES_AS")])
     os.setresgid(group, group, group)
     os.setresuid(user, user, user)  # from here on there is no way back
 

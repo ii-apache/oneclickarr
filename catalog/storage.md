@@ -13,6 +13,28 @@ The main folder you picked during the setup holds everything. You see it under [
 A movie can be in downloads and in media at the same time without taking double the room. It is one file with two names, as long as both folders are on the same disk.
 
 **To send somebody a file with a link**, use [Nextcloud](guide:nextcloud). Put the file in it and press the share button next to it. The file explorer here is only for you.
+## Change where movies, shows or music are
+
+1. Open [Files](#/files) and press the pencil next to **Movies**, or next to what you want to change.
+2. Press **Change** next to the folder, and pick another one. OneClickarr asks whether your files should come along, and tells your apps.
+
+With **Add a folder**, one more folder shows up in the same place. That only shows its files here. It moves nothing, and your apps keep the folders they have.
+## Folders your apps had before OneClickarr
+
+If Sonarr, Radarr, Lidarr, Jellyfin or a download app ran on this computer already, OneClickarr reads which folders they use. What is in them shows up under Movies, TV shows, Music and so on by itself. A folder that does not belong there: press the pencil, then **Leave out**. Nothing is deleted by that.
+
+While **Look only** is on, you can open and download these files, but not change them.
+## Download to a fast drive first
+
+Downloading and unpacking writes everything two or three times. An SSD does that quickly and without a sound. When it is done, Sonarr, Radarr or Lidarr puts the finished file on your NAS or your large disk and clears the SSD.
+
+1. Open [Files](#/files) and press **Set it up** in **Download to a fast drive first**. You also find it in [Settings](#/settings/downloads/fast).
+2. Pick the SSD and press **Use this drive**. Your download apps stop for a moment, and what they have now is taken along.
+
+- **How much room does it need?** 100 GB is fine for most. A large film in 4K can need more than that while it is unpacked.
+- **Torrents** stay where they are, unless you switch on **Torrents too**. A torrent stays on the SSD as long as you share it.
+- **Do you have this already?** Then OneClickarr shows how it is, and leaves it alone. When you install Sonarr or Radarr here, they get the same folder, so they can take over what your own SABnzbd finished.
+- **To stop:** press **Switch off** there. Everything goes back to the main folder.
 ## Look at the whole computer
 
 Under your media, [Files](#/files) has a part called **The whole computer**. It shows:

@@ -4,6 +4,7 @@ import { againButton, lacks } from "/able.js";
 import { ask, h, icon, logo, menuButton, passed, pressed, send, signed, size, sure, toast } from "/ui.js";
 import { folderField } from "/fields.js";
 import { desk, jobs, refresh, start } from "/app.js";
+import { bestShelf, fastCard, shelfDialog, shelfOf, shelfRow, shelvesOf } from "/shelves.js";
 
 export const KINDS = {
   movies: { name: "Movies", icon: "film", color: "#c2410c", at: "media/movies", how: "One folder for each film: Big Buck Bunny (2008) / Big Buck Bunny (2008).mkv" },
@@ -19,20 +20,23 @@ export const KINDS = {
 };
 const MORE = { inbox: { name: "Book inbox", icon: "inbox", color: "#4d7c0f", at: "downloads/book-inbox", needs: "calibre-web", how: "Put an e-book in here, and Calibre-Web adds it to your library by itself." }, downloads: { name: "Downloads", icon: "download", color: "#0f766e", at: "downloads", how: "Your apps take finished things out of here by themselves." } };
 
+export const DOWNLOADS = MORE.downloads;
 const files = (op, more = {}) => send("/api/files", { ...more, op });
 const link = (path) => `#/files/${path.split("/").map(encodeURIComponent).join("/")}`;
 const here = (path, name) => (path ? `${path}/${name}` : name);
 const drive = (id) => desk.state.drives.find((d) => d.id === id);
-const kindOf = (path) => Object.entries(KINDS).find(([, k]) => path === k.at || path.startsWith(`${k.at}/`))?.[0] || (path.startsWith("media/games") ? "games" : null);
+const kindOf = (path) => Object.entries(KINDS).find(([, k]) => path === k.at || path.startsWith(`${k.at}/`))?.[0] || (path.startsWith("media/games") ? "games" : KINDS[shelfOf(path)?.kind] ? shelfOf(path).kind : null);
 export function spoken(path) {
   const [, id, sub] = /^@([a-z0-9]{6})(?:\/(.*))?$/.exec(path || "") || [];
   if (!id) return desk.state?.outside === "windows" && /^\/mnt\/[a-z](\/|$)/.test(path || "") ? `${path[5].toUpperCase()}:${path.slice(6).replaceAll("/", "\\") || "\\"}` : path;
+  const shelf = shelfOf(path);
+  if (shelf) return sub ? `${shelf.path}/${sub}` : shelf.path;
   const name = drive(id)?.name || "A drive that is not connected";
   return sub ? `${name}: ${sub}` : name;
 }
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-function dialog(title, ...body) {
+export function window_(title, ...body) {
   const box = h("dialog", { "aria-label": title }, h("div", { class: "stack" }, h("h2", {}, title), body));
   const close = () => { box.close(); box.remove(); };
   box.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
@@ -44,7 +48,7 @@ function dialog(title, ...body) {
 // ---- Connecting a NAS or another disk ----
 // done(path) gets the folder that was picked, or nothing
 export function connectDrive(done) {
-  const body = h("div", { class: "stack" }), { close } = dialog("Connect a NAS or a disk", body);
+  const body = h("div", { class: "stack" }), { close } = window_("Connect a NAS or a disk", body);
   const cancel = () => h("button", { type: "button", class: "end", onclick: close }, "Cancel");
   const row = (i, title, text, work) => h("button", { type: "button", class: "pack", onclick: work }, icon(i), h("span", { class: "tight grow" }, h("b", {}, title), text && h("span", { class: "dim small" }, text)), icon("chevron-right"));
   const field = (label, hint, props) => { const box = h("input", { type: "text", autocapitalize: "none", spellcheck: "false", autocomplete: "off", ...props }); return [h("label", { class: "field" }, label, hint && h("span", { class: "hint" }, hint), box), box]; };
@@ -134,10 +138,11 @@ export function movePlace(kind, suggest) {
     }
     await start("place", { kind, path: path === main ? "" : path, bring: bring ? bring.checked : true });
     close();
-    toast(`${k.name}: on their way to the new place`);
+    toast(desk.state.look_only ? `${k.name}: the Files page shows this folder now` : `${k.name}: on their way to the new place`);
+    await refresh(true);
     location.hash = "#/files";
   }, spot));
-  const { close } = dialog(`Another place for ${k.name.toLowerCase().replace("tv", "TV")}`, form);
+  const { close } = window_(`Another place for ${k.name.toLowerCase().replace("tv", "TV")}`, form);
   field.changed(() => { checked = null; more.replaceChildren(); go.replaceChildren("Continue"); });
 }
 
@@ -146,9 +151,9 @@ function overview() {
   const main = h("main", {}), body = h("div", { class: "stack", style: { gap: "44px" } });
   let bin = null, moving = [];
   const tile = (key, k, kind) => {
-    const own = desk.state.apps, users = kind ? Object.keys(own).filter((a) => desk.catalog.apps[a].holds?.includes(key)) : [], app = k.keeper && desk.catalog.apps[k.keeper], place = desk.state.settings.places[key];
-    return h("div", { class: "card app" }, h("div", { class: "top" }, logo(k), h("div", { class: "tight grow" }, h("h3", {}, h("a", { class: "over", href: key === "cloud" ? "#/app/nextcloud" : link(k.at) }, k.name)), h("p", { class: "dim small" }, place ? spoken(place) : users.length ? users.slice(0, 3).map((a) => desk.catalog.apps[a].name).join(", ") + (users.length > 3 ? ` and ${users.length - 3} more` : "") : app ? app.name : kind ? "No app uses this yet" : k.how)),
-      kind && !desk.me && h("button", { class: "icon above", "aria-label": `Another place for ${k.name}`, title: "Keep it somewhere else", onclick: () => movePlace(key) }, icon("arrow-right-left"))));
+    const own = desk.state.apps, users = kind ? Object.keys(own).filter((a) => desk.catalog.apps[a].holds?.includes(key)) : [], app = k.keeper && desk.catalog.apps[k.keeper], place = desk.state.settings.places[key], many = k.keeper || key === "inbox" ? null : shelvesOf(key).filter((x) => x.count), best = many && bestShelf(key);
+    return h("div", { class: "card app" }, h("div", { class: "top" }, logo(k), h("div", { class: "tight grow" }, h("h3", {}, h("a", { class: "over", href: key === "cloud" ? "#/app/nextcloud" : link(best && !best.main ? best.to : k.at) }, k.name)), h("p", { class: "dim small" }, many?.length > 1 ? `${spoken(best.path)} and ${many.length - 1} more` : place ? spoken(place) : best && !best.main ? spoken(best.path) : users.length ? users.slice(0, 3).map((a) => desk.catalog.apps[a].name).join(", ") + (users.length > 3 ? ` and ${users.length - 3} more` : "") : app ? app.name : kind ? "No app uses this yet" : k.how)),
+      kind && !desk.me && h("button", { class: "icon above", "aria-label": `Folders for ${k.name}`, title: "Change the folder", onclick: () => (k.keeper ? movePlace(key) : shelfDialog(key)) }, icon("pencil"))));
   };
   const tell = (work) => async () => { try { await work(); } catch (e) { toast(e.message); } };
   const diskMenu = (d, forget) => [
@@ -179,7 +184,7 @@ function overview() {
       h("section", {}, h("div", { class: "grid" }, Object.entries(KINDS).filter(([, k]) => (!k.keeper || own[k.keeper]) && (!k.needs || own[k.needs])).map(([key, k]) => tile(key, k, true)), Object.entries(MORE).filter(([, k]) => !k.needs || own[k.needs]).map(([key, k]) => tile(key, k, false)))),
       h("section", {}, h("div", { class: "row wrap" }, h("h2", { class: "grow" }, "Drives"), h("button", { onclick: () => connectDrive() }, icon("plug"), "Connect a NAS or a disk")),
         h("div", { class: "grid" }, home && h("div", { class: "card app" }, h("div", { class: "top" }, logo({ icon: "monitor", color: "#3a5a72" }), h("div", { class: "tight grow" }, h("h3", {}, h("a", { class: "over", href: "#/files/all" }, home.name)), h("p", { class: "dim small address" }, `Main folder: ${desk.state.settings.data}`))), h("div", {}, h("p", { class: "small nums" }, `${size(home.free)} free of ${size(home.size)}`), h("div", { class: "meter" }, h("i", { style: { width: `${100 * (1 - home.free / home.size)}%` } })))), desk.state.drives.map(driveCard)),
-        raidCard()),
+        raidCard(), fastCard()),
       nearCard(),
       bin && h("section", {}, h("div", { class: "card" }, h("div", { class: "row" }, logo({ icon: "trash-2", color: "#5b5b63" }), h("div", { class: "tight grow" }, h("h3", {}, "Trash"), h("p", { class: "dim small" }, bin.items.length ? `${count(bin.items.length, "thing")}, ${size(bin.items.reduce((n, i) => n + i.size, 0))}. Cleared after ${bin.days} days.` : "Empty. What you delete here stays for 30 days.")), bin.items.length > 0 && h("a", { class: "button", href: "#/files/trash" }, "Open")))),
       h("p", { class: "dim small" }, "New to a NAS or RAID? ", h("a", { href: "#/guides/storage" }, "Read the guide"), "."),
@@ -224,7 +229,7 @@ function moveDialog(paths, done, copy = false) {
     list.replaceChildren(...[path && h("button", { type: "button", onclick: () => show(path.split("/").slice(0, -1).join("/")) }, icon("folder-up"), "Up one level"), ...got.items.filter((i) => i.folder && !paths.includes(here(path, i.name))).map((i) => h("button", { type: "button", onclick: () => show(here(path, i.name)) }, icon("folder"), i.name)), ...(path ? [] : desk.state.drives.filter((d) => !d.away).map((d) => h("button", { type: "button", onclick: () => show(`@${d.id}`) }, icon("server"), d.name)))].filter(Boolean));
   };
   go.addEventListener("click", pressed(go, async () => { await files(copy ? "copy" : "move", { paths, to: at }); close(); await done(at); }, spot));
-  const { close } = dialog(paths.length === 1 ? `${word} ${paths[0].split("/").at(-1)}` : `${word} ${paths.length} things`, list, h("div", { class: "row" }, icon("folder"), where), spot, h("div", { class: "row wrap" }, h("button", { type: "button", class: "end", onclick: () => close() }, "Cancel"), go));
+  const { close } = window_(paths.length === 1 ? `${word} ${paths[0].split("/").at(-1)}` : `${word} ${paths.length} things`, list, h("div", { class: "row" }, icon("folder"), where), spot, h("div", { class: "row wrap" }, h("button", { type: "button", class: "end", onclick: () => close() }, "Cancel"), go));
   show(at).catch(() => show(""));
 }
 
@@ -234,7 +239,7 @@ function preview(path, item) {
   else if (FILM.test(name)) { const v = h("video", { src, controls: true, playsinline: true }); v.addEventListener("error", () => box.replaceChildren(h("p", { class: "dim" }, "Your browser can't play this kind of video. Jellyfin and the other players can."))); box.append(v); }
   else if (SOUND.test(name)) box.append(h("audio", { src, controls: true }));
   else if (TEXT.test(name) && item.size < 2e6) { const pre = h("pre", { class: "log" }, "Opening"); fetch(src).then((r) => r.text()).then((t) => { pre.textContent = t; }); box.append(pre); }
-  const { box: d, close } = dialog(name, box.childNodes.length ? box : h("p", { class: "dim" }, "This kind of file has no preview."), h("p", { class: "dim small" }, `${size(item.size)}, ${new Date(item.changed * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`), h("div", { class: "row wrap" }, h("a", { class: "button", href: address(path), download: name }, icon("download"), "Download"), h("button", { class: "main end", onclick: () => close() }, "Close")));
+  const { box: d, close } = window_(name, box.childNodes.length ? box : h("p", { class: "dim" }, "This kind of file has no preview."), h("p", { class: "dim small" }, `${size(item.size)}, ${new Date(item.changed * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`), h("div", { class: "row wrap" }, h("a", { class: "button", href: address(path), download: name }, icon("download"), "Download"), h("button", { class: "main end", onclick: () => close() }, "Close")));
   d.classList.add("wide");
 }
 
@@ -244,7 +249,7 @@ function trail(path) {
   pieces.forEach((p, n) => {
     const so = pieces.slice(0, n + 1).join("/"), known = [...Object.values(KINDS), ...Object.values(MORE)].find((k) => k.at === so);
     if (so === "media" || so === "media/games") return;
-    out.push([so, so === "@computer" ? "The whole computer" : p.startsWith("@") ? drive(p.slice(1))?.name || "Drive" : known?.name || { torrents: "Torrents", usenet: "Usenet" }[p] || p]);
+    out.push([so, so === "@computer" ? "The whole computer" : p.startsWith("@") ? (KINDS[shelfOf(p)?.kind] || (shelfOf(p) && DOWNLOADS))?.name || drive(p.slice(1))?.name || "Drive" : known?.name || { torrents: "Torrents", usenet: "Usenet" }[p] || p]);
   });
   return out.length ? out : [["", "This computer"]];
 }
@@ -293,12 +298,12 @@ function explorer(path) {
   const copy = (names) => moveDialog(names.map((n) => here(path, n)), async (to) => { picked.clear(); choosing = false; toast("Copying. You see how far it is on the Files page."); await load(); const k = kindOf(to); if (k) ask("scan", { kind: k }).catch(() => {}); }, true);
   const move = (names) => moveDialog(names.map((n) => here(path, n)), async (to) => { picked.clear(); choosing = false; toast("Moved"); await load(); for (const k of new Set([kind, kindOf(to)].filter(Boolean))) ask("scan", { kind: k }).catch(() => {}); });
   const menu = (i) => {
-    const { close } = dialog(i.name, h("div", { class: "browse" }, [
+    const { close } = window_(i.name, h("div", { class: "browse" }, [
       !i.folder && !i.closed && ["download", "Download", () => { const a = h("a", { href: address(here(path, i.name)), download: i.name }); document.body.append(a); a.click(); a.remove(); }],
       canChange() && ["pencil", "Rename", () => nameDialog("Rename", i.name, "Rename", async (name) => { await files("rename", { path: here(path, i.name), name }); await load(); })],
       canChange() && ["folder-input", "Move", () => move([i.name])], !i.closed && !got.kept && ["copy", "Copy to a folder", () => copy([i.name])], canChange() && ["trash-2", "Delete", () => trash([i.name]).catch((e) => toast(e.message))]].filter(Boolean).map(([ic, word, work]) => h("button", { onclick: () => { close(); work(); } }, icon(ic), word))),
       i.closed && h("p", { class: "dim small" }, "Only the system may open this."),
-      !canChange() && !got.look && h("p", { class: "dim small" }, got.kept ? `${got.kept} looks after these files. Change them in ${got.kept}.` : "Your apps may only read what is in here."), h("div", { class: "row" }, h("button", { class: "end", onclick: () => close() }, "Close")));
+      !canChange() && !got.look && h("p", { class: "dim small" }, got.kept ? `${got.kept} looks after these files. Change them in ${got.kept}.` : desk.state.look_only ? "Look only is on, so nothing is changed here." : "Your apps may only read what is in here."), h("div", { class: "row" }, h("button", { class: "end", onclick: () => close() }, "Close")));
   };
   const canChange = () => got.write && !got.kept;
   const drawTop = () => {
@@ -323,13 +328,13 @@ function explorer(path) {
         : [change && h("button", { class: "main", onclick: () => file.click() }, icon("upload"), "Upload"), change && h("button", { onclick: () => nameDialog("New folder", "", "Make", async (name) => { await files("make", { path, name }); await load(); }) }, icon("folder-plus"), "New folder"), (change || got.look) && got.items.length > 0 && h("button", { onclick: () => { choosing = true; draw(); } }, "Select"),
           got.items.length > 1 && h("label", { class: "sorts end" }, h("span", { class: "dim small" }, "Sort by"), h("select", { onchange: (e) => { order = e.target.value; localStorage.setItem("files-order", order); draw(); } }, [["name", "Name"], ["changed", "Newest"], ["size", "Largest"]].map(([v, w]) => h("option", { value: v, selected: v === order }, w))))]),
       got.kept && h("div", { class: "note" }, icon("info"), h("div", {}, `${got.kept} looks after these files and keeps a list of them. You can look here, but change them in ${got.kept}.`)),
-      !got.write && !got.kept && !got.look && path && h("div", { class: "note warn" }, icon("info"), h("div", {}, "Your apps can read what is in here, but not change it.")),
+      !got.write && !got.kept && !got.look && path && h("div", { class: "note warn" }, icon("info"), h("div", {}, desk.state.look_only ? "Look only is on, so you can open and download here, but nothing is changed." : "Your apps can read what is in here, but not change it.")),
       got.items.length > 30 && h("input", { type: "search", placeholder: "Find in this folder", value: find, "aria-label": "Find in this folder", oninput: (e) => { find = e.target.value; draw(); body.querySelector("input[type=search]")?.focus(); } }),
       rows.length ? h("div", { class: "card files" }, h("div", { class: "list" }, rows)) : h("div", { class: "card empty" }, icon(find ? "search" : "folder"), h("p", { class: "dim" }, find ? "Nothing with this name." : "Nothing in here yet."), !find && change && h("p", { class: "dim small" }, "Drag files here, or press Upload.")),
       got.more > 0 && h("p", { class: "dim small" }, `And ${got.more} more.`), h("p", { class: "dim small nums" }, `${size(got.free)} free on this drive.`), h("div", {}, h("button", { class: "link", onclick: pressed(null, async () => { hidden = !hidden; localStorage.setItem("files-hidden", hidden ? "1" : ""); await load(); }) }, hidden ? "Leave out hidden files" : "Show hidden files"))].filter(Boolean));
   };
-  const steps = trail(path);
-  main.append(file, h("div", { class: "head" }, h("nav", { class: "trail", "aria-label": "Where you are" }, h("a", { href: "#/files" }, "Files"), steps.slice(0, -1).map(([to, name]) => [icon("chevron-right"), h("a", { href: link(to) }, name)])), h("h1", {}, steps.at(-1)[1]), known && h("p", {}, known.how)), top, body);
+  const steps = trail(path), shelf = shelfOf(path)?.kind || (path === "downloads" ? path : kind), row = shelf && !KINDS[shelf]?.keeper && (/^@[a-z0-9]{6}$/.test(path) || path === (KINDS[shelf] || DOWNLOADS).at) ? shelfRow(shelf, path) : null;
+  main.append(file, h("div", { class: "head" }, h("nav", { class: "trail", "aria-label": "Where you are" }, h("a", { href: "#/files" }, "Files"), steps.slice(0, -1).map(([to, name]) => [icon("chevron-right"), h("a", { href: link(to) }, name)])), h("h1", {}, steps.at(-1)[1]), known && h("p", {}, known.how)), ...(row ? [row] : []), top, body);
   let over = 0;
   main.addEventListener("dragenter", (e) => { if (e.dataTransfer?.types.includes("Files")) { over++; main.classList.add("drop"); } });
   main.addEventListener("dragleave", () => { over = Math.max(0, over - 1); if (!over) main.classList.remove("drop"); });

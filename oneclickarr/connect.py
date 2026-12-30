@@ -699,6 +699,9 @@ def same_folder(box, a, b, path):
     if not (box.there(a) or box.there(b)):
         return
     one, other = box.desk.folders_in(a), box.desk.folders_in(b)
+    if not shared_path(one, other, path) and b in DOWN and not box.there(a) and box.desk.share_downloads(a, b, path):
+        box.restart(a)
+        one = box.desk.folders_in(a)
     if not shared_path(one, other, path):
         old = a if box.there(a) else b
         where = outside(other if old == a else one, path)  # the folder of the one that stays as it is
@@ -1241,6 +1244,12 @@ def link_bindery_search(box):
     bindery(box, f"prowlarr/{bindery(box, 'prowlarr')[0]['id']}/sync", "POST")
 
 
+def own_category(box, kind):
+    """A SABnzbd from before may not know the category an app of OneClickarr uses. It gets one more, and what is there stays as it is."""
+    if kind.lower() not in {str(c).lower() for c in sab(box, mode="get_cats")["categories"]}:
+        sab(box, mode="set_config", section="categories", keyword=kind, name=kind, dir=kind)
+
+
 def link_download(app, tool, box):
     """Tells Sonarr, Radarr or Lidarr to use qBittorrent or SABnzbd."""
     kind, field, _, _ = SORTS[app]
@@ -1258,6 +1267,8 @@ def link_download(app, tool, box):
             if (now.get("host"), now.get("port")) != (host, port):
                 arr(app, box, f"downloadclient/{old['id']}", "PUT", fields(old, values))
             return
+    if tool == "sabnzbd" and box.there(tool):
+        own_category(box, kind)
     new = next(s for s in arr(app, box, "downloadclient/schema") if s["implementation"] == what)
     new.update(enable=True, name=box.name(tool), priority=1)
     arr(app, box, "downloadclient", "POST", fields(new, values))

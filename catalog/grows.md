@@ -14,7 +14,7 @@ A widget is only there when it has something to tell. You don't want one? Press 
 
 ## New places
 
-- **Accounts** appears in the menu with the first app that has logins, such as Jellyfin.
+- **Accounts** is always in the menu. It fills up with the first app that has logins, such as Jellyfin.
 - **Backups** appears with your first app.
 - **An address for away from home** appears on every app with Tailscale.
 - **Easy addresses** come with AdGuard Home, and **names with a lock** with Nginx Proxy Manager.

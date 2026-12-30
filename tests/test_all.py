@@ -688,7 +688,11 @@ class LookOnly(unittest.TestCase):
                 desk.state = {"self_said": {"to": to}}
                 desk.cut_off()
                 at = f"{home}/update/result"
-                self.assertEqual(open(at, encoding="utf-8").read().split("\n")[0] if os.path.exists(at) else None, said)
+                got = None
+                if os.path.exists(at):
+                    with open(at, encoding="utf-8") as f:
+                        got = f.readline().strip()
+                self.assertEqual(got, said)
 
     def test_versions(self):
         self.assertTrue(more.newer("0.10.0", "0.9.9"))

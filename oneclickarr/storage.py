@@ -1,5 +1,6 @@
 """The part of the helper that looks after folders, network drives and the file explorer."""
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -113,6 +114,8 @@ class Storage:
             raise No("Pick a folder of its own, not one inside the folder they are in now, or around it.")
         if any(new == p for k, p in places.items() if k != kind):
             raise No("Another kind of thing is in that folder already. Pick a folder of its own.")
+        if self.state.get("look_only"):
+            return self.look_place(ask_, kind, new, main)
         self.make_place(new, kind)
         web = kind == "cloud"
         with contextlib.suppress(OSError):
@@ -125,6 +128,14 @@ class Storage:
             raise No(f"These folders could not be opened: {text[-200:]}")
         there, inside = json.loads(text.splitlines()[-1])
         note = self.check_place(new, kind, *self.owner())
+        if note and not ask_.get("look") and kind != "cloud":
+            with contextlib.suppress(No, engine.EngineError):
+                s["places"] = {**places, kind: new}
+                try:
+                    self.fit_owner()
+                finally:
+                    s["places"] = places
+                note = self.check_place(new, kind, *self.owner())
         if ask_.get("look"):
             return {"there": there, "inside": inside, "note": note, "place": self.spoken(new)}
         apps = [a for a in self.state["apps"] if kind in catalog.holds(self.apps[a]) and not self.brought(a)]
@@ -132,6 +143,30 @@ class Storage:
             raise No(note)
         name = {"tv": "shows", "cloud": "Nextcloud files"}.get(kind, kind)
         return {"job": self.queue(f"Moving your {name} to {self.spoken(new)}", lambda job: self.do_place(job, kind, old, new, main, there and ask_.get("bring") is not False, apps), apps)}
+
+    def look_place(self, ask_, kind, new, main):
+        """While OneClickarr only looks: it remembers the folder and shows it. Nothing is made or moved."""
+        used = [self.apps[a]["name"] for a in self.state["apps"] if kind in catalog.holds(self.apps[a]) and not self.brought(a)]
+        if used:
+            raise No(f"{' and '.join(used[:3])} would have to start again for this. Switch Look only off first.")
+        d, inside = drives.split(new)[0], 0
+        if not d and new != main:
+            try:
+                inside = len([n for n in os.listdir(HOST + self.real(new)) if not n.startswith((".", "lost+found"))])
+            except FileNotFoundError:
+                raise No(f"There is no folder {new}. While Look only is on, pick one that is there already.") from None
+            except OSError:
+                raise No(f"{new} could not be opened. Is its drive connected?") from None
+        if ask_.get("look"):
+            return {"there": 0, "inside": inside, "note": "", "place": self.spoken(new)}
+        with self.lock:
+            places = self.state["settings"].setdefault("places", {})
+            places.pop(kind, None)
+            if new != main:
+                places[kind] = new
+            self.save()
+        self.show_files()
+        return {}
 
     def do_place(self, job, kind, old, new, main, bring, apps):
         both = [*self.mount(old, kind == "cloud", "/from"), *self.mount(new, kind == "cloud")]
@@ -393,6 +428,12 @@ class Storage:
 
     # ---- The file explorer ----
 
+    def show_files(self):
+        """After somebody picked other folders"""
+        with contextlib.suppress(Exception):
+            self.look_at_shelves(start=False)
+        self.start_files()
+
     def start_files(self):
         """Its container sees the media folders and the drives, and has no internet and no way to Docker."""
         if not self.state["settings"]:
@@ -495,12 +536,20 @@ class Storage:
             if drives.split(path)[0] in self.missing:  # a closed door instead of an empty folder, or new files would land behind it
                 return {"type": "tmpfs", "target": target, "tmpfs": {"mode": 0, "size": 4096}}
             return drives.bind(path, target, volumes)
-        out["volumes"] = [drives.bind(s["data"], "/data", volumes), *(place(p, f"/data/{catalog.SPOTS[kind]}") for kind, p in s.get("places", {}).items()), *(drives.bind(f"@{d}", f"/drives/{d}", volumes) for d in self.state.get("drives", {}) if d not in self.missing),
+        if self.shelf_groups:  # films often belong to a group such as "media". Who is in it may look at them
+            if self.cloud_is_ours():
+                out["environment"]["FILES_GROUPS"] = ",".join(map(str, self.shelf_groups))
+            else:
+                out["group_add"] = [str(g) for g in self.shelf_groups]
+        out["labels"]["oneclickarr.on"] = hashlib.sha256(self.shelf_marks.encode()).hexdigest()[:12]  # another drive below a folder means another container
+        if self.shelf_ids():
+            out["security_opt"].append("label=disable")  # for Fedora and others with SELinux
+        out["volumes"] = [*self.shelf_volumes(volumes, place), *(drives.bind(f"@{d}", f"/drives/{d}", volumes) for d in self.state.get("drives", {}) if d not in self.missing),
                           {"type": "volume", "source": "oneclickarr-files", "target": "/files"}]
         if self.care("whole")["on"] and not self.not_whole:  # only for looking. The worker is no root, so Linux decides what it may read
             follows = drives.follows()  # drives that are plugged in later show up too, and one that is taken out is let go
             out["volumes"].append({"type": "bind", "source": "/", "target": "/drives/computer", "read_only": True, **({"bind": {"propagation": "rslave"}} if follows else {})})
-            out["security_opt"].append("label=disable")  # for Fedora and others with SELinux
+            out["security_opt"] = [*dict.fromkeys([*out["security_opt"], "label=disable"])]
         return out
 
     def watch_drives(self):
@@ -508,7 +557,11 @@ class Storage:
         with contextlib.suppress(Exception):
             if self.state["settings"]:
                 self.make_folders(self.state["settings"]["data"], *self.owner())  # a newer version may want more folders
+        with contextlib.suppress(Exception):
+            self.look_at_shelves(start=False)
         self.start_files()
+        with contextlib.suppress(Exception):
+            self.look_at_loads()
         turn = 0
         while True:
             try:

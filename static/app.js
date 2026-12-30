@@ -96,10 +96,10 @@ function placeOf(hash) {
 }
 export const menuOpen = { get: () => style().open, set: (on) => setStyle({ open: on }) };
 const marks = new Map();
-// The menu grows with the apps: accounts and backups come when there is something to share or to keep
+// The menu grows with the apps: backups come when there is something to keep. Accounts is always there, because admins are made on it too
 const useful = (to) => {
-  const { apps, people, backups } = desk.state, here = placeOf(location.hash || "#/") === to;
-  return here || (to === "#/people" ? people.length > 0 || desk.catalog.features.adds.find((f) => f.id === "accounts").by.some((a) => apps[a]) : to === "#/backups" ? Object.keys(apps).length + backups.length + already().backups.length > 0 : true);
+  const { apps, backups } = desk.state, here = placeOf(location.hash || "#/") === to;
+  return here || (to === "#/backups" ? Object.keys(apps).length + backups.length + already().backups.length > 0 : true);
 };
 // What the menu tells without opening a page: something is wrong, or something is being installed
 function mark() {

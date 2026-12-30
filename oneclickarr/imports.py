@@ -5,6 +5,7 @@ The first page offers it, so nobody has to type a folder that an app knows alrea
 those folders belong to one app alone, and a second one in the same folder would harm them."""
 import contextlib
 import glob
+import json
 import logging
 import os
 import re
@@ -21,6 +22,7 @@ HOST = os.environ.get("HOST_ROOT", "/host")
 # The media servers and managers whose folders are named after what is in them, when their settings can't be read
 KINDS = [("movies", r"movies?|films?"), ("tv", r"tv([-_ ]?shows?)?|shows?|series"), ("music", r"music"), ("audiobooks", r"audio[-_ ]?books?"), ("podcasts", r"podcasts?"), ("comics", r"comics?|manga"), ("books", r"(e[-_ ]?)?books?")]
 MEDIA = {"jellyfin", "emby", "plex", "sonarr", "radarr", "lidarr", "bazarr", "audiobookshelf", "kavita", "komga", "navidrome", "tdarr"}
+LOADERS = {"sabnzbd", "nzbget", "qbittorrent", "transmission"}
 MOST = 400 << 20
 
 
@@ -104,6 +106,44 @@ def of_app(app, mounts):
     return [(k, there) for k, p in dict.fromkeys(said) if (there := outside(p, mounts))]
 
 
+def ini(path, *keys):
+    """The first value of each key in a simple settings file"""
+    out = {}
+    with contextlib.suppress(OSError), open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            key, eq, value = line.partition("=")
+            if eq and key.strip() in keys:
+                out.setdefault(key.strip(), value.strip().strip('"'))
+    return out
+
+
+def loads_of(app, mounts):
+    """[(folder with finished downloads, folder with half ones or None)] of a download app, as this computer sees them"""
+    said = None
+    for m in mounts:
+        top = HOST + m["Source"]
+        if app == "sabnzbd" and os.path.isfile(f"{top}/sabnzbd.ini"):
+            got = ini(f"{top}/sabnzbd.ini", "complete_dir", "download_dir")
+            said = [os.path.join(m["Destination"], got.get(k) or d) for k, d in (("complete_dir", "Downloads/complete"), ("download_dir", "Downloads/incomplete"))]
+        elif app == "qbittorrent":
+            for at in ("qBittorrent/qBittorrent.conf", "config/qBittorrent.conf", "qBittorrent.conf"):
+                if not said and os.path.isfile(f"{top}/{at}"):
+                    got = ini(f"{top}/{at}", "Session\\DefaultSavePath", "Downloads\\SavePath", "Session\\TempPath", "Session\\TempPathEnabled")
+                    done = got.get("Session\\DefaultSavePath") or got.get("Downloads\\SavePath")
+                    said = [done, got.get("Session\\TempPath") if got.get("Session\\TempPathEnabled") == "true" else None] if done else None
+        elif app == "nzbget" and os.path.isfile(f"{top}/nzbget.conf"):
+            got = ini(f"{top}/nzbget.conf", "MainDir", "DestDir", "InterDir")
+            said = [got[k].replace("${MainDir}", got.get("MainDir", "")) if got.get(k) else None for k in ("DestDir", "InterDir")]
+        elif app == "transmission" and os.path.isfile(f"{top}/settings.json"):
+            with contextlib.suppress(OSError, ValueError, KeyError), open(f"{top}/settings.json", encoding="utf-8") as f:
+                got = json.load(f)
+                said = [got["download-dir"], got.get("incomplete-dir") if got.get("incomplete-dir-enabled") else None]
+    if not said or not said[0]:
+        return []
+    done, half = (p and outside(p, mounts) for p in said)
+    return [(done, half)] if done else []
+
+
 def pick(votes, usable):
     """votes: {kind: {folder: names of the apps}}. The folder most apps use for each kind, without any that lies in another one."""
     out = {}
@@ -134,13 +174,14 @@ def main_folder(paths, usable):
 class Imports:
     """The part of the helper that offers it."""
 
-    def found_settings(self):
+    def folder_votes(self):
+        """({kind: {folder: names of the apps that use it}}, {user name: how often}, how many apps were read, what the download apps do)"""
         found = engine.containers()
         sorts = {o["name"]: o["app"] for o in others.find(self.apps, found)}
         for a, own in self.state["apps"].items():
             if own.get("there"):
                 sorts[self.container(a)] = a
-        votes, names, count = {}, {}, 0
+        votes, names, count, loads = {}, {}, 0, []
         for c in found:
             name = min((n.lstrip("/") for n in c.get("Names") or ["?"]), key=lambda n: n.count("/"))
             app, mounts = sorts.get(name), [m for m in c.get("Mounts") or [] if m.get("Source", "").startswith("/")]
@@ -149,9 +190,55 @@ class Imports:
             count += 1
             for kind, path in of_app(app, mounts):
                 votes.setdefault(kind, {}).setdefault(path, set()).add(self.apps[app]["name"])
+            for path, part in loads_of(app, mounts):
+                votes.setdefault("downloads", {}).setdefault(path, set()).add(self.apps[app]["name"])
+                loads.append({"app": app, "name": self.apps[app]["name"], "path": path, "part": part})
             for m in mounts if app in ("sonarr", "radarr", "lidarr", "prowlarr") else ():
                 for (who,) in rows(f"{HOST}{m['Source']}/{app}.db", "select Username from Users"):
                     if re.fullmatch(r"[a-z][a-z0-9]{1,30}", str(who).lower()):
                         names[who.lower()] = names.get(who.lower(), 0) + 1
+        return votes, names, count, loads
+
+    def their_ids(self):
+        """[(user, group)] the media apps from before work as, the most used pair first. Their files belong to those"""
+        found, count = engine.containers(), {}
+        sorts = {**{o["name"]: o["app"] for o in others.find(self.apps, found)}, **engine.THERE}
+        for name in [n for n, a in sorts.items() if a in MEDIA | LOADERS]:
+            with contextlib.suppress(engine.EngineError, KeyError, TypeError, ValueError):
+                about = engine.inspect(name)["Config"]
+                env = dict(e.split("=", 1) for e in about.get("Env") or [] if "=" in e)
+                user, _, group = (about.get("User") or "").partition(":")
+                pair = int(env.get("PUID") or user), int(env.get("PGID") or group or user)
+                if min(pair) > 0:
+                    count[pair] = count.get(pair, 0) + 1
+        return sorted(count, key=count.get, reverse=True)
+
+    def fit_owner(self):
+        """Folders from before often belong to a group such as "media". When the apps from before may write there and those of OneClickarr
+        could not, OneClickarr works as the same user and group. Only before its first app, because later the files would have two owners."""
+        s = self.state["settings"]
+        places = {k: p for k, p in s.get("places", {}).items() if k != "cloud"}
+        if not places or any(not self.brought(a) for a in self.state["apps"]):
+            return
+        can = lambda pair: all(self.check_place(p, k, *pair) is None for k, p in places.items())  # noqa: E731
+        now = s["uid"], s["gid"]
+        if can(now):
+            return
+        for pair in self.their_ids():
+            if pair != now and can(pair):
+                try:
+                    self.make_folders(s["data"], *pair)
+                except No:
+                    continue
+                with self.lock:
+                    s["uid"], s["gid"] = pair
+                    self.save()
+                log.info("Works as user %s and group %s from now on, like the apps from before", *pair)
+                self.show_files()
+                return
+
+    def found_settings(self):
+        votes, names, count, _ = self.folder_votes()
+        votes.pop("downloads", None)
         got = pick(votes, self.usable)
         return {"apps": count, "folders": [{"kind": k, "path": got[k][0], "by": got[k][1]} for k, _ in KINDS if k in got], "data": main_folder([p for p, _ in got.values()], self.usable), "user": max(names, key=names.get) if names else None}

@@ -33,6 +33,7 @@ from .care import Care
 from .drives import No
 from .family import Family
 from .far import Far
+from .fast import Fast
 from .keep import Keep
 from .live import Live
 from .able import Able
@@ -40,6 +41,7 @@ from .line import Again, Line
 from .look import Look
 from .seal import Seal
 from .enter import Enter
+from .shelves import Shelves
 from .single import Single
 from .mend import Mend, Remains
 from .mine import Mine
@@ -274,7 +276,7 @@ class Box:
         os.chown(path, uid, gid)
 
 
-class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports):
+class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast):
     def __init__(self):
         self.order, self.apps = catalog.load()
         self.lock, self.waking, self.files_lock = threading.RLock(), threading.Lock(), threading.Lock()
@@ -330,7 +332,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
 
     def common(self):
         s, login = self.state["settings"], self.state["login"]
-        return {"dns_at": self.dns_at(), "alone": not any(own.get("there") for own in self.state["apps"].values()), "folder": HOME, "data": s["data"], "places": s.get("places", {}), "timezone": s["timezone"], "uid": s["uid"], "gid": s["gid"], "host": s["host"], "listen": s.get("listen", ""),
+        return {"dns_at": self.dns_at(), "alone": not any(own.get("there") for own in self.state["apps"].values()), "folder": HOME, "data": s["data"], "places": s.get("places", {}), "fast": self.state.get("fast"), "timezone": s["timezone"], "uid": s["uid"], "gid": s["gid"], "host": s["host"], "listen": s.get("listen", ""),
                 "graphics": self.graphics(), "selinux": engine.labelled(), "seal": self.seal_on(), "network": self.on_network(), "drives": self.drives(), "volumes": self.volumes(), "ipv4_only": "" if os.path.exists(f"{HOST}/proc/1/net/if_inet6") else "true", "login.user": login["user"], "login.password": login["password"], "login.email": login.get("email") or f"{login['user']}@example.com"}
 
     @staticmethod
@@ -582,15 +584,20 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
                 own.setdefault("email", (self.state["login"] or {}).get("email") or f"{login['user']}@example.com")
             self.state["login"] = login
             self.save()
+        if not dry and places != old.get("places", {}):
+            with contextlib.suppress(No, engine.EngineError):
+                self.fit_owner()
+                note = "\n".join(filter(None, [self.check_place(p, k, *self.owner()) for k, p in places.items() if old.get("places", {}).get(k) != p])) if note else note
         self.tell_single()
         if old and any(old.get(k) != v for k, v in (("name", name), ("timezone", zone), ("host", host))):
             self.note("Changed the name, address or time zone of this server", {"kind": "settings", "values": {k: old[k] for k in ("name", "timezone", "host") if k in old}})
-        if dry:
+        if dry:  # looking into a folder changes nothing in it
+            threading.Thread(target=self.show_files, daemon=True).start()
             return {"note": note}
         if not old:
             self.aftercare_begins()
         if not old or places != old.get("places") or data != old["data"] or zone != old.get("timezone"):
-            self.queue("Getting your folders ready", lambda job: self.start_files(), quiet=True)
+            self.queue("Getting your folders ready", lambda job: self.show_files(), quiet=True)
         if self.state["apps"] and (places != old.get("places") or zone != old.get("timezone") or host != old.get("host")):
             return {"job": self.queue("Using the new settings", self.do_refresh), "note": note}
         return {"note": note}
@@ -921,7 +928,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         out["backups"], out["ups"] = self.backups_view(), self.ups_view()
         out["people"], out["links"] = self.people_view(), {k: v for k, v in self.state.get("links", {}).items() if all(a in self.state["apps"] for a in k.split())}
         out["able"], out["seal"], out["dns"], out["outside"] = self.able_view(), self.seal_view(), self.dns_view(), self.outside
-        out["single"] = self.single_view()
+        out["single"], out["shelves"], out["fast"] = self.single_view(), self.shelves_view(), self.fast_view()
         out["owner_away"] = dict(self.state.get("owner_away", {}))
         out["enter"] = [a for a in self.state["apps"] if self.can_enter(a)]
         out["care"], out["trash"], out["look_only"], out["harmed"] = self.care_view(), self.trash_view(), bool(self.state.get("look_only")), self.state.get("harmed")
@@ -1226,6 +1233,8 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
                 elif not self.fetch_in_line(job, a):
                     continue
                 own = plan[a]
+                with contextlib.suppress(No, engine.EngineError):
+                    self.fit_owner()
                 self.ready_for(a, own)
                 self.step(job, f"Starting {self.apps[a]['name']}")
                 new = not os.path.exists(f"{HOME}/config/{a}")
@@ -2113,6 +2122,8 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
 
     def look_at_places(self):
         self.outer = self.library_places()
+        self.look_at_shelves()
+        self.look_at_loads()
 
     def finish_halves(self):
         for name in engine.halves(lambda a: self.state["apps"].get(a, {}).get("off")):

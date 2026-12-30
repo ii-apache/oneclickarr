@@ -29,6 +29,7 @@ Some old files are not complete at one provider. A second one from another compa
 2. Type what the second provider sent you.
 3. Set **Priority** to 1. SABnzbd then only asks it for what the first one does not have.
 ## Get more speed
+- Let it download to an SSD first, when your movies are on a NAS or a hard disk: [Settings, Download to a fast drive first](#/settings/downloads/fast).
 - Raise the number of connections to what your provider allows. More than that gives errors.
 - Take the server that is nearest to you, for example the one with **eu** or **us** in its name.
 - Without the VPN it is often faster, and still private.
