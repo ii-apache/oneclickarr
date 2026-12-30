@@ -4,7 +4,7 @@ OneClickarr is careful by itself, and this page explains what it does and where 
 
 1. During the first visit, leave **Only look for now** switched on. OneClickarr then shows everything and changes nothing.
 2. Read the list under **Look around on this computer**. It says which ports are taken, how much room there is, and what else runs.
-3. When you are ready, switch **Look only** off. Start with one app, and use it for a day before you go on.
+3. When you are ready, switch **Look only** off. It shows what changes from then on, and asks for your password. Start with one app, and use it for a day before you go on.
 
 For the first hour after that, OneClickarr watches over everything that ran before. If a container of yours stops running, OneClickarr goes back to only looking by itself and tells you which one it is.
 

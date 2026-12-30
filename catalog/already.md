@@ -9,9 +9,11 @@ OneClickarr sees every container on this computer, also the ones it did not make
 - **Apps it knows**, such as your own Sonarr or Jellyfin, are taken in by themselves. They get their widget, their plugins and accounts, and are connected to the apps from the App store. Nothing is moved, restarted or made anew.
 - **Apps it does not know** are shown with their name, icon, log and a button to restart them. You can also [pick a number](#/guides/anyapp/show-a-number-on-the-status-page) for the Status page, and put them into the backup.
 - **Their updates stay off** until you switch them on.
+- **Apps without a web page**, such as Diun and Unbound, come in too. OneClickarr then only looks whether they run.
+- **An app that has no login**, such as an AdGuard Home without users, comes in without asking you for one.
 - **Transmission and NZBGet** are not in the App store. If you have one, Radarr, Sonarr and the others use it.
 
-The App store shows a card on top while something is still waiting: **You already have 3 of these apps**, for example. Press **Bring them in**, take the tick off what should stay out, and press the button. That also works while **Look only** is on, because the button switches it off for you. **Not now** puts the card away until another app turns up.
+The App store shows a card on top while something is still waiting: **You already have 3 of these apps**, for example. Press **Bring them in**, take the tick off what should stay out, and press the button. That also works while **Look only** is on, because the button switches it off after you typed your OneClickarr password. **Not now** puts the card away until another app turns up.
 
 You don't want that for one of them? Press its three dots, then **Let go**. The container goes on as before. The switch for all of them is in [Settings](#/settings).
 ## One login for all of them
@@ -65,19 +67,29 @@ If this computer already watches a UPS with NUT or apcupsd, the battery is on th
 You have Watchtower, or a Diun that tells you about updates? Then there is a list of what it looks after. Apps you brought in and that Watchtower covers are left out of OneClickarr's own updates at night, so nothing is updated twice.
 
 Apps from the App store are always updated by OneClickarr, because it saves a copy first and can go back.
+
+Before it updates one that was here before, OneClickarr looks whether the container would find the same folders again. If a drive is not connected, or its compose file would now give it another folder, nothing is changed and you are told why. **Immich** is never updated, because its photos and its database have to stay together.
 ## Your own names
 
-If Nginx Proxy Manager, Caddy or Traefik gives your apps names, the **Open** buttons use them. OneClickarr first checks that a name really leads to that app. If it does not, the button goes to the number as before.
+If Nginx Proxy Manager, Caddy or Traefik gives your apps names, the **Open** buttons and the family page use them, with the certificate you have. There is nothing to set up, and OneClickarr doesn't make names of its own next to yours. [Settings, Network](#/settings/network) shows what it found.
+
+Each name is tried twice before it is used:
+
+1. The server looks it up, also in your own AdGuard Home, and asks your proxy for it.
+2. The phone or computer in front of you tries it too. If it doesn't find the names, or doesn't know your certificate, the apps open with their numbers there.
+
+- **Signing in:** at your own name an app shows its own sign-in page, because OneClickarr can only sign you in at the number.
 
 - **An app without a name:** press its three dots, then **Give it a name**. With Nginx Proxy Manager, OneClickarr makes the entry for you after you typed its login once. For the others it shows the lines to add.
 - **Away from the name:** the three dots also have **Open with its number**.
 # More about it
 ## Look only
 
-You want to look first and change nothing at all? Switch on [Look only](#/settings/safety). Everything is shown, and every button that would change something is off.
+You want to look first and change nothing at all? Switch on [Look only](#/settings/safety). Everything is shown, and every button that would change something is off. Switching it on or off shows what that means and asks for your OneClickarr password.
 # When you need help
 ## If something goes wrong
 
 - **It looks every 15 minutes.** The page [Already on this computer](#/settings/already) has the button **Look again**.
 - **It runs on another computer.** Backups, updates and names are only found on this one. A UPS on a NAS can be connected under [Power cuts](#/settings/power).
+- **AdGuard Home does not accept the right password.** After five wrong ones it lets nobody in for 15 minutes. OneClickarr says so, keeps the login you typed and tries it again by itself.
 - **It is a program OneClickarr does not know.** Nothing breaks. It is just not shown.

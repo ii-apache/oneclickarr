@@ -1,5 +1,5 @@
 // The Settings page: groups like on a phone, a search field, and a switch for everything that works by itself.
-import { ask, back, copyable, h, icon, keep, logo, pressed, send, sure, toast } from "/ui.js";
+import { ask, back, copyable, h, icon, keep, logo, pressed, send, sure, sureWithPassword, toast } from "/ui.js";
 import { desk, getTailscale, installDialog, jobs, refresh, start, tailnetSignIn } from "/app.js";
 import { mailSection } from "/mail.js";
 import { upsSection } from "/ups.js";
@@ -12,7 +12,7 @@ import { patchCard } from "/patches.js";
 import { tour } from "/tour.js";
 import { widgetFields } from "/widgets.js";
 import { lookPage } from "/custom.js";
-import { httpsFor, whyNot } from "/secure.js";
+import { httpsFor, ownOpens, whyNot } from "/secure.js";
 import { ownStyle, style } from "/looks.js";
 
 const care = (part) => desk.state.care[part];
@@ -180,11 +180,19 @@ function downloads() {
     animeCard(),
     h("div", { class: "card" }, line("What takes up space", "The largest titles, what nobody watched for a year, and what is there twice.", h("a", { class: "button", href: "#/space" }, "Look")))];
 }
-export async function lookOnly(on) {
-  if (on && !(await sure("Only look from now on?", "OneClickarr shows how everything is doing, but changes nothing: no installing, updating, repairing or backups. A safe shutdown when the power is out still works.", "Only look"))) throw new Error("Nothing was changed.");
-  await ask("look_only", { on });
-  await refresh(true);
-}
+// Both ways ask for the password. leave: containers that should stay out
+export const lookOnly = (on, leave) => new Promise((done, stop) => sureWithPassword(on ? "Only look from now on?" : "Switch Look only off?", on
+  ? ["OneClickarr shows how everything is doing, but changes nothing: no installing, updating, repairing or backups. A safe shutdown when the power is out still works."]
+  : ["From then on OneClickarr may change things on this computer."], on ? "Only look" : "Switch it off",
+  async (password) => { await send("/api/looking", { on, password, ...(leave && { leave }) }); await refresh(true); },
+  !on && h("ul", { class: "dim small plainlist" }, [
+    leave ? "The apps you picked come in. The others stay out." : ["Apps it knows come in by themselves after a minute. To pick them one by one, use ", h("a", { href: "#/bring", onclick: (e) => e.target.closest("dialog").querySelector("button.end").click() }, "Apps you already have"), " instead."],
+    "Your containers are not moved, restarted or updated for that, and nothing is connected between two apps you already had.",
+    "Missing folders are made in the media folders you picked.",
+    "Downloads are paused when their disk is almost full. You can change that in Settings, Downloads and space.",
+    "New apps from the App store may be connected to the ones you have. Their settings are copied first.",
+    "For one hour it watches your containers. If one stops, Look only comes back on by itself."].map((t) => h("li", {}, t))),
+  (yes) => (yes ? done() : stop(new Error("Nothing was changed.")))));
 function safety() {
   const kept = desk.state.trash.length;
   return [h("div", { class: "card" }, toggle("Look only", "OneClickarr shows everything and changes nothing on this computer. Good for the first days on a server that is in use.", desk.state.look_only, lookOnly)),
@@ -257,7 +265,24 @@ function withLock() {
         : whyNot() === "certificate" ? h("div", { class: "note" }, icon("info"), h("div", { class: "row wrap grow" }, h("span", { class: "grow" }, "This device does not know your server yet, so your apps open without https here."), h("a", { class: "button", href: "/trust", target: "_blank" }, "Set up this device")))
           : whyNot() === "name" ? note("This device does not find the easy addresses, so your apps open with their numbers here. It has to ask AdGuard Home, which your router can tell it. ", h("a", { href: "#/guides/app/adguard/then-for-the-whole-house" }, "Show me how"), ".") : null)];
 }
+// Names from before: the person's own proxy, DNS and certificate do all of this already, so nothing new is offered
+function theirNames() {
+  const n = already().names, list = n && !n.error ? Object.values(n.for) : [];
+  return list.length && !care("names").on ? { ...n, list } : null;
+}
+const theirCert = (c) => `${c.title || "Your own certificate"}${c.until ? `, valid until ${new Date(`${c.until}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}` : ""}`;
+const fact = (kind, sign, head, text) => h("div", { class: kind }, icon(sign), h("div", { class: "tight" }, h("b", {}, head), text && h("span", { class: "dim small" }, text)));
+function ownNamesPart(n) {
+  const works = n.list.filter((x) => x.works).length, here = ownOpens(), safe = n.list.some((x) => x.url.startsWith("https:")), many = (k) => (k === 1 ? "1 name" : `${k} names`);
+  return h("div", { class: "card", id: "names" }, line("Easy addresses", `You have these already, such as ${n.list[0].url.replace(/^https?:\/\//, "")}. OneClickarr uses yours and makes none of its own.`, h("a", { class: "button", href: "#/settings/already/own_names" }, "See them all")),
+    h("div", { class: "facts" }, fact("yes", "check", `${n.by} leads ${many(n.list.length)} to your apps`, works === n.list.length ? "The server tried them, and all of them answer." : works ? `The server tried them, and ${works} of them answer.` : "The server has not reached them yet."),
+      n.dns && fact("yes", "check", "Your own DNS", `${/ad.?guard/i.test(n.dns) ? "AdGuard Home" : /pi.?hole/i.test(n.dns) ? "Pi-hole" : n.dns} runs on this server and can tell your devices where the names lead.`),
+      safe && n.cert && fact("yes", "lock", "Your own certificate", theirCert(n.cert)),
+      !n.on ? fact("but", "info", "Not used right now", "Switch on Use your own names, and the Open buttons lead there.") : !safe ? null : here ? fact("yes", "check", "This device opens them", "The Open buttons and icons use the names here.") : here === false ? fact("but", "info", "This device does not open them", "It doesn't find the names, or it doesn't know your certificate. Here the apps open with their numbers instead.") : null));
+}
 function namesPart() {
+  const own = theirNames();
+  if (own) return ownNamesPart(own);
   const n = care("names"), told = Object.keys(desk.state.names || {}).sort(), work = jobs("adguard");
   return part("names", "Easy addresses", `Open your apps as jellyfin.${n.ending} and so on, without numbers. AdGuard Home tells your devices the names, so your router has to use it.`, () => [
     work, ownDoor(), told.length ? h("div", { class: "facts cols" }, told.filter((t) => `http://${t}` !== desk.state.doors.name).map((t) => h("div", { class: "yes" }, icon("check"), h("a", { href: `http://${t}/`, target: "_blank", rel: "noreferrer" }, t)))) : h("p", { class: "dim small" }, "The names are being set up."),
@@ -307,22 +332,25 @@ function redrawDns() { dnsSeen = dnsNow(); document.getElementById("dns")?.repla
 const followDns = () => { const card = document.getElementById("dns"); if (card && dnsNow() !== dnsSeen && !(card.contains(document.activeElement) && ["SELECT", "INPUT"].includes(document.activeElement.tagName))) { const open = card.querySelector("details")?.open; redrawDns(); if (open) document.querySelector("#dns details").open = true; } };
 // Certificates that this server makes itself, so nobody has to buy a domain for a lock
 function sealPart() {
-  const s = desk.state.seal, names = Object.keys(desk.state.names || {}).sort();
+  const s = desk.state.seal, names = Object.keys(desk.state.names || {}).sort(), own = theirNames()?.cert;
   return part("seal", "Certificates made by this server", "Gives your addresses a lock (https) without buying a domain. Your apps accept these certificates by themselves.", () => [
     h("div", { class: "oneline" }, h("div", { class: "tight grow" }, h("h3", {}, "Your phones and computers"), h("p", { class: "dim small" }, "Each one learns once that it can trust your server. Until then it shows a warning when you open an address with https.")), h("a", { class: "button main", href: "/trust", target: "_blank" }, "Set up a device")),
-    s.names && names.length > 0 ? h("p", { class: "dim small" }, "Your easy addresses open with a lock too, such as ", h("a", { href: `https://${names[0]}/`, target: "_blank", rel: "noreferrer" }, `https://${names[0]}`), ".")
+    own ? note(`Your apps have a lock from your own certificate already (${theirCert(own)}). This one is only for the page of OneClickarr, and does not touch yours.`)
+      : s.names && names.length > 0 ? h("p", { class: "dim small" }, "Your easy addresses open with a lock too, such as ", h("a", { href: `https://${names[0]}/`, target: "_blank", rel: "noreferrer" }, `https://${names[0]}`), ".")
       : care("names").on ? h("p", { class: "dim small" }, "Another program uses port 443 of this computer, so your easy addresses only open without a lock.") : h("p", { class: "dim small" }, "Switch on Easy addresses above, and every app gets a name with a lock, such as https://jellyfin.home."),
-    s.until && h("p", { class: "dim small" }, `It makes a new certificate by itself long before the old one ends on ${new Date(s.until * 1000).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}.`)]);
+    s.until && h("p", { class: "dim small" }, `It makes a new certificate by itself long before the old one ends on ${new Date(s.until * 1000).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}.`)], () => own && note(`Your own certificate gives your apps a lock already (${theirCert(own)}). This one is only for the page of OneClickarr, and would not touch yours.`));
 }
 // With Nginx Proxy Manager from the App store and a certificate for a whole domain, every app gets a name with a lock
 function locksPart() {
   const own = desk.state.apps.proxy, names = desk.state.locks || [], text = "Names such as https://jellyfin.example.com, at a web address of your own. Nginx Proxy Manager does them, so no browser warns you and apps that insist on https work too.";
-  if (!own || own.there) return h("div", { class: "card", id: "locks" }, line("Names with a lock", own ? "Your Nginx Proxy Manager was here before OneClickarr, so its names stay yours. You give an app a name from its three dots, under Give it a name." : text, own ? null : h("a", { class: "button", href: "#/app/proxy" }, "Get it")));
+  const theirs = theirNames();
+  if (theirs?.cert) return null;  // Easy addresses says it all
+  if (!own || own.there) return h("div", { class: "card", id: "locks" }, line("Names with a lock", own || theirs ? `Your ${theirs?.by || "Nginx Proxy Manager"} was here before OneClickarr, so its names stay yours.${!theirs || theirs.by === "Nginx Proxy Manager" ? " You give an app a name from its three dots, under Give it a name." : ""}` : text, own || theirs ? null : h("a", { class: "button", href: "#/app/proxy" }, "Get it")));
   return part("locks", "Names with a lock", text, () => [names.length ? [h("p", { class: "dim small" }, "Each name goes in front of ", h("b", {}, names[0].slice(names[0].indexOf(".") + 1)), "."), h("div", { class: "facts cols" }, names.map((n) => h("div", { class: "yes" }, icon("lock"), h("a", { href: `https://${n}/`, target: "_blank", rel: "noreferrer", title: n }, n.split(".")[0]))))] : note("One thing is missing: a certificate for your whole domain, which starts with a star, like *.example.com. As soon as Nginx Proxy Manager has it, the names appear by themselves. ", h("a", { href: "#/guides/app/proxy" }, "The guide shows how"), ".")]);
 }
 // This card follows what happens, without touching the rest of the page
 let namesSeen = "";
-const namesNow = () => JSON.stringify([care("names"), whyNot(), desk.state.seal.names, desk.state.names, desk.state.doors, desk.state.far, desk.state.tailnet, desk.state.apps.adguard?.state, jobs("adguard").length, desk.state.jobs.filter((j) => j.apps.some((a) => ["adguard", "tailscale"].includes(a)))]);
+const namesNow = () => JSON.stringify([care("names"), ownOpens(), already().names, whyNot(), desk.state.seal.names, desk.state.names, desk.state.doors, desk.state.far, desk.state.tailnet, desk.state.apps.adguard?.state, jobs("adguard").length, desk.state.jobs.filter((j) => j.apps.some((a) => ["adguard", "tailscale"].includes(a)))]);
 function redrawNames() { namesSeen = namesNow(); document.getElementById("names")?.replaceWith(namesPart()); }
 const followNames = () => { const card = document.getElementById("names"); if (card && namesNow() !== namesSeen && !(card.contains(document.activeElement) && document.activeElement.tagName === "SELECT")) redrawNames(); };
 function network() {
@@ -363,8 +391,8 @@ function before() {
     part("own_ups", "Show the UPS this computer has", "When NUT or apcupsd watches a UPS already, OneClickarr listens along: battery, time left, and a message when the power goes out. Shutting down stays with the program that does it now.", () => (ups?.theirs ? line(ups.model || "UPS", `Watched by ${ups.by}`, h("a", { class: "button", href: "#/settings/power" }, "Open")) : ups ? note("OneClickarr watches a UPS itself.") : none("No UPS with NUT or apcupsd"))),
     part("own_updates", "Leave updates to your own program", "What Watchtower or another program updates already is left out of OneClickarr's round at night, so two never work on the same app.", () => (a.updates.length ? a.updates.map((x) => line(x.name, x.state !== "running" ? `${x.kind}, stopped` : [x.kind, x.does === "tells" ? "only tells you about updates" : x.does === "updates" ? `updates ${x.covers.length === 1 ? "1 container" : `${x.covers.length} containers`}${x.when ? ` ${x.when}` : ""}` : "what it updates is not known"].join(", "), x.covers.length > 0 && h("details", {}, h("summary", {}, "Which"), h("p", { class: "dim small" }, x.covers.join(", "))))) : none("Nothing that updates containers"))),
     part("own_names", "Use your own names", "When Nginx Proxy Manager, Traefik or Caddy gives your apps names, the Open buttons use them instead of a number.", () => (!n ? none("No Nginx Proxy Manager, Traefik or Caddy") : [n.error ? h("div", { class: "note warn" }, icon("circle-alert"), h("div", {}, `${n.by}: ${n.error}`)) : h("p", { class: "dim small" }, `From ${n.by}. ${named.length ? "" : "None of its names leads to an app here."}`),
-      named.length > 0 && h("div", { class: "list" }, named.sort((x, y) => who(x[0]).localeCompare(who(y[0]))).map(([what, x]) => h("a", { href: x.url, target: "_blank", rel: "noreferrer" }, h("span", { class: `dot ${x.works ? "running" : x.works === false ? "problem" : ""}` }), h("div", { class: "tight grow" }, h("h3", {}, who(what)), h("p", { class: "dim small" }, `${x.url.replace(/^https?:\/\//, "")}${x.works === false ? ". Does not answer, so the number is used" : x.works === null ? n.unsure ? ". Not checked, but used" : ". This computer can't look it up, so the number is used" : ""}`)), icon("external-link")))),
-      toggle("Also use names this computer can't check", "Switch this on when the names open on your phone or laptop, but are marked here as not looked up.", care("own_names").unsure, (on) => save("own_names", { unsure: on })),
+      named.length > 0 && h("div", { class: "list" }, named.sort((x, y) => who(x[0]).localeCompare(who(y[0]))).map(([what, x]) => h("a", { href: x.url, target: "_blank", rel: "noreferrer" }, h("span", { class: `dot ${x.works ? "running" : x.works === false ? "problem" : ""}` }), h("div", { class: "tight grow" }, h("h3", {}, who(what)), h("p", { class: "dim small" }, `${x.url.replace(/^https?:\/\//, "")}${x.works === false ? ". Does not answer, so the number is used" : x.works === null ? n.unsure ? ". Not checked, but used" : ". The server can't reach it, so this device tries it itself" : ""}`)), icon("external-link")))),
+      toggle("Use them without a check", "OneClickarr tries the names on the server and on the device you are using, and takes the number when a name does not open there. With this on it always takes the name.", care("own_names").unsure, (on) => save("own_names", { unsure: on })),
       n.spare > 0 && h("p", { class: "dim small" }, `${n.spare === 1 ? "1 other name leads" : `${n.spare} other names lead`} to something OneClickarr does not know.`)]))];
 }
 const about = () => [h("div", { class: "card" }, h("div", { class: "row" }, h("img", { src: "/icon.svg", alt: "", width: 56, height: 56 }), h("div", { class: "tight" }, h("h2", {}, "OneClickarr"), h("p", { class: "dim" }, `Version ${desk.state.self.version}`))), h("p", { class: "dim" }, "Your own media server, set up by clicking. It asks nobody for permission and sends nothing about you to anyone."),

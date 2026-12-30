@@ -38,10 +38,16 @@ class Come:
         own = self.state["apps"].get(a) or {}
         return bool(own.get("there")) and a in LOGIN and not own.get("login")
 
+    def shut_until(self, a):
+        """Until when the app lets nobody from this server sign in, or None"""
+        until = (self.state["apps"].get(a, {}).get("refused") or {}).get("until") or 0
+        return until if until > time.time() else None
+
     def come_in(self):
         """Once a minute. Looks for containers that OneClickarr knows and does not look after yet."""
         if not self.care("others")["on"] or not self.state["settings"] or self.state.get("look_only") or self.busy_now():
             return
+        self.open_ones()
         kinds = {}
         for o in self.others.values():
             own = self.others_own(o["name"])

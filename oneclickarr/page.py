@@ -459,6 +459,11 @@ class Page(http.server.BaseHTTPRequestHandler):
             if wrong:
                 return self.reply(403, {"error": wrong})
             ask = {"op": "disks", "what": ask.get("what"), **{k: ask[k] for k in ("disks", "disk", "id", "way", "name", "uneven", "seals") if k in ask}, "sure": True}
+        elif path == "/api/looking":  # off: OneClickarr may change things from now on. on: backups and repairs stop
+            wrong = keeper.check(str(ask.get("password", "")), who, me or None)
+            if wrong:
+                return self.reply(403, {"error": wrong})
+            ask = {"op": "look_only", "on": ask.get("on") is True, **({"leave": ask["leave"]} if "leave" in ask else {}), "sure": True}
         elif path == "/api/key":  # whoever has it can read every backup
             wrong = keeper.check(str(ask.get("password", "")), who, me or None)
             if wrong:

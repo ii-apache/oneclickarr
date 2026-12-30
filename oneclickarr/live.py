@@ -285,7 +285,7 @@ class Live:
             self.missed[a, "facts"] = self.missed.get((a, "facts"), 0) + 1
             return old if old and self.missed[a, "facts"] < 3 else {"show": [], "todo": []}
         out = {"show": [*self.ask_picked(a), *show] if self.picks(a) else show, "todo": todo}
-        if a == "jellyfin":  # then the page opens with Moonfin, see catalog/jellyfin/files/start.html
+        if a == "jellyfin" and not self.brought(a):  # then the page opens with Moonfin, see catalog/jellyfin/files/start.html
             out["moonfin"] = connect.rarely("moonfin", lambda: ask(f"{box.url(a)}/Moonfin/Web/", ok=False).status == 200, 60)
         if a == "ntfy" and self.channel():
             try:

@@ -601,6 +601,8 @@ class Storage:
             if any(self.is_there(d) for d in self.missing):
                 self.start_files()
             for a in down:
+                if a == "immich" and self.photos_away():
+                    continue
                 worked, text = engine.command(["start", found[(a, a)]["Id"]], timeout=60)
                 log.info("Starting %s again: %s", a, "it runs" if worked else text[-160:])
 

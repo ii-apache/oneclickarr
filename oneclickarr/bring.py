@@ -42,9 +42,10 @@ for n in os.listdir('/to'):
 with tarfile.open('/copy.tgz') as tar:
     tar.extractall('/to', filter='fully_trusted')
 """
-NOT = ("vpn", "tailscale", "watchtower", "unpackerr", "komf", "lingarr", "immich-kiosk", "jellystat")  # these only work the way OneClickarr starts them, or have nothing to look after. They can still be started, stopped and updated
+NOT = ("vpn", "tailscale", "watchtower", "unpackerr", "komf", "lingarr", "immich-kiosk", "jellystat", "crowdsec", "recyclarr", "kometa")  # these only work the way OneClickarr starts them, or have nothing to look after. They can still be started, stopped and updated
 # What the person has to type so OneClickarr can sign in. The rest keep their key in their own settings, which OneClickarr can read.
 LOGIN = {"jellyfin": "name", "emby": "name", "qbittorrent": "name", "transmission": "name", "nzbget": "name", "audiobookshelf": "name", "kavita": "name", "navidrome": "name", "romm": "name", "adguard": "name", "portainer": "name", "bindery": "name", "komga": "email", "immich": "email"}
+OPEN = {"adguard": "/control/status", "nzbget": "/jsonrpc/version", "transmission": "/transmission/rpc"}  # these can be set up without any login. What only somebody who signed in gets to see
 BIG = ("immich", "nextcloud", "romm")  # their database is a container of its own, which a copy of the folder would miss
 
 ALSO = {"navidrome": ["/data"], "ntfy": ["/etc/ntfy", "/var/lib/ntfy"], "scrutiny": ["/scrutiny/config"], "audiobookshelf": ["/config", "/metadata"], "seerr": ["/app/config"]}  # where these keep their settings in most other setups
@@ -56,6 +57,11 @@ def can(one):
 
 def there_of(own):
     return own.get("there") if own else None
+
+
+def minutes(seconds):
+    n = max(1, round(seconds / 60))
+    return "another minute" if n == 1 else f"another {n} minutes"
 
 
 class Bring:
@@ -99,6 +105,32 @@ class Bring:
 
     # ---- Finding out where it answers ----
 
+    def no_door(self, a):
+        """Such as Diun and Unbound: there is no page that could be asked. Whether they run is what Docker says."""
+        return bool(self.apps[a].get("no_page")) and not self.apps[a].get("answers")
+
+    def opens(self, a, there):
+        """Does it work without a login? Then nobody can type one, and none is asked for."""
+        if a not in OPEN or there["way"] == "none":
+            return False
+        host = a if there["way"] == "join" else there["at"] or self.gateway()
+        try:
+            got = ask(f"{'https' if there['safe'] else 'http'}://{host}:{there['inside'] if there['way'] == 'join' else there['port']}{there['base']}{OPEN[a]}", timeout=6, ok=False)
+        except Refused:
+            return False
+        return got.status == 200 or a == "transmission" and got.status == 409  # 409: it only wants its session number
+
+    def open_ones(self):
+        """The same for the ones that came in already. Asked once each time the helper starts."""
+        for a, own in list(self.state["apps"].items()):
+            if self.needs_login(a) and a in OPEN and a not in self.asked_open and self.health.get(a, {}).get("state") == "running":
+                self.asked_open.add(a)
+                if self.opens(a, own["there"]):
+                    with self.lock:
+                        own.update(login={"user": "", "password": ""}, open=True)
+                        self.save()
+                    self.queue(f"Getting to know {self.apps[a]['name']}", lambda job, a=a: self.do_connect(job, [a]), [a], quiet=True)
+
     def try_at(self, a, host, port, safe):
         """The part of the address in front of the app's own paths ("" for most) when the app answers there, otherwise None."""
         at, path = f"{'https' if safe else 'http'}://{host}:{port}", self.apps[a].get("answers") or "/"
@@ -123,6 +155,8 @@ class Bring:
     def where(self, one, join=True):
         """How to reach a container from OneClickarr's network. The best way changes nothing about it: through the port it has on this computer."""
         a, about = one["app"], engine.inspect(one["id"])
+        if self.no_door(a):
+            return {"way": "none", "inside": None, "port": None, "at": None, "safe": False, "base": ""}
         mode = about["HostConfig"].get("NetworkMode", "")
         env = dict(e.split("=", 1) for e in about["Config"].get("Env") or [] if "=" in e)
         usual = self.apps[a].get("inside")
@@ -295,12 +329,19 @@ class Bring:
             own = self.state["apps"][a]
             with self.lock:
                 own["login"] = login
+                own.pop("open", None)
+                if not self.shut_until(a):
+                    own.pop("refused", None)
                 own.get("secrets", {}).pop("api_key", None)
                 self.save()
+            self.tries.pop(a, None)  # a new login does not wait as long as the old one had to
             self.do_connect(job, [a])
             self.after_bring(job, [a])
             if own["snags"]:
                 raise No(own["snags"][0])
+            until = self.shut_until(a)
+            if until:
+                raise No(f"{self.apps[a]['name']} lets nobody sign in from this server for {minutes(until - time.time())}, because a wrong password was tried several times. Your login is saved, and OneClickarr tries it by itself then.")
         return {"job": self.queue(f"Signing in to {self.apps[a]['name']}", work, [a])}
 
     def op_let_go(self, ask_):
@@ -334,8 +375,9 @@ class Bring:
                 labels = engine.inspect(one["id"])["Config"].get("Labels") or {}
                 service = [labels.get(f"com.docker.compose.{k}") for k in ("project", "service")]
                 there.update(name=one["name"], id=one["id"], service=service if all(service) else None)
+                free = self.opens(a, there)
                 with self.lock:
-                    self.state["apps"][a] = {"there": there, "login": new["login"], "port": there["port"], "options": {}, "vpn": False, "secrets": {}, "since": int(time.time()), "checked": True, "email": self.common()["login.email"]}
+                    self.state["apps"][a] = {"there": there, **({"open": True} if free else {}), "login": {"user": "", "password": ""} if free else new["login"], "port": there["port"], "options": {}, "vpn": False, "secrets": {}, "since": int(time.time()), "checked": True, "email": self.common()["login.email"]}
                     for p in self.state.get("people", {}).values():  # nobody gets an account in it by surprise
                         p["met"] = sorted({*p.get("met", p["want"]), a})
                     self.know()
@@ -355,6 +397,7 @@ class Bring:
         if done:
             self.do_connect(job, done)
             self.after_bring(job, done)
+            self.look_at_already()  # the names from before belong to these apps now
         job["steps"][-1]["state"] = "done" if job["steps"][-1]["state"] == "now" else job["steps"][-1]["state"]
         if by_itself:
             return
@@ -509,5 +552,5 @@ class Bring:
         there, whole = own["there"], False
         with contextlib.suppress(engine.EngineError):
             whole = bool(self.config_folders(a))
-        return {"name": there["name"], "path": f"{there['base']}/", "safe": there["safe"], "asks": LOGIN.get(a), "user": (own.get("login") or {}).get("user", ""), "waits": self.needs_login(a), "signed": a not in LOGIN or bool(own.get("login")) and not own.get("snags"), "saved": whole, "same": self.same_view(a, own)}
+        return {"name": there["name"], "path": f"{there['base']}/", "safe": there["safe"], "asks": LOGIN.get(a), "user": (own.get("login") or {}).get("user", ""), "waits": self.needs_login(a), "signed": a not in LOGIN or bool(own.get("login")) and not own.get("snags") and not own.get("refused"), "shut": self.shut_until(a), "open": bool(own.get("open")), "saved": whole, "same": self.same_view(a, own), "keeps": a == "immich"}
 

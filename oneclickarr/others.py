@@ -6,7 +6,7 @@ import re
 import time
 import urllib.parse
 
-from . import engine
+from . import engine, places
 
 # Ports that never hold a web page
 NOT_WEB = {21, 22, 25, 53, 67, 123, 137, 139, 143, 161, 389, 445, 465, 587, 853, 993, 995, 1194, 1433, 1883, 2049, 3306, 3478, 5353, 5432, 5672, 6379, 6881, 8388, 11211, 25565, 27017, 51413, 51820}
@@ -118,8 +118,8 @@ def web_port(ports, app, usual=None):
 def doors(about):
     """The ports of a container on this computer: {inside: [(address, or None for all of them, outside)]}. Leaves out what only this computer itself can use."""
     out = {}
-    for inside, places in (about["NetworkSettings"].get("Ports") or {}).items():
-        for p in places or [] if inside.endswith("/tcp") else []:
+    for inside, spots in (about["NetworkSettings"].get("Ports") or {}).items():
+        for p in spots or [] if inside.endswith("/tcp") else []:
             at = p.get("HostIp", "")
             if at not in ("127.0.0.1", "::1", "::"):
                 out.setdefault(int(inside.split("/")[0]), []).append((None if at in ("", "0.0.0.0") else at, int(p["HostPort"])))
@@ -154,7 +154,7 @@ def find(apps, found=None):
             web = apps[app]["inside"], False
         status = c.get("Status", "")
         state = {"running": "problem" if "(unhealthy)" in status else "starting" if "health: starting" in status else "running", "restarting": "problem", "dead": "problem"}.get(c["State"], "stopped")
-        out.append({"name": name, "id": c["Id"], "app": app, "image": c["Image"], "state": state, "status": status, "project": project, "web": web and {"port": web[0], "safe": web[1]}, **{k: about[k] for k in ("title", "text", "icon", "color", "link", "kind") if about[k]}})
+        out.append({"name": name, "id": c["Id"], "app": app, "image": c["Image"], "state": state, "status": status, "project": project, "web": web and {"port": web[0], "safe": web[1]}, **{k: about[k] for k in ("title", "text", "icon", "color", "link", "kind") if about[k]}, **({"keeps": True} if places.of_immich(c["Image"], labels, found) else {})})  # keeps: never updated from here
     # A database stands with the app that needs it, and is no app of its own
     for o in out:
         if o.get("kind") and o["project"]:
@@ -187,8 +187,11 @@ def newest(one, step, progress, ready=None):
     image = about["Config"]["Image"]
     if not engine.call("GET", f"/images/{about['Image']}/json").get("RepoDigests"):
         raise Stuck("This one was built on this computer, so there is nothing to download for it. Update it the way it was made.")
+    if places.of_immich(image, about["Config"].get("Labels"), engine.containers()):
+        raise Stuck(places.KEEP_OUT)
     if "@" in image or image.startswith("sha256:"):
         raise Stuck("This one is fixed to one exact version on purpose, so it stays as it is.")
+    check_places(about)
     step(f"Downloading the newest {one['name']}")
     engine.pull(image, progress)
     if engine.image_id(image) == about["Image"]:
@@ -202,12 +205,38 @@ def newest(one, step, progress, ready=None):
     return True
 
 
+def compose_files(labels):
+    """The person's own compose files of a container, when all of them can be read."""
+    files = [f for f in labels.get("com.docker.compose.project.config_files", "").split(",") if f.startswith("/")]
+    return files if files and all(os.path.isfile("/host" + os.path.realpath(f)) for f in files) else []
+
+
+def check_places(about):
+    """Before anything is stopped: will it find the same folders again? Raises Stuck when not."""
+    why, labels = places.away(about), about["Config"].get("Labels") or {}
+    files = compose_files(labels)
+    if not why and files:
+        call, _ = compose_call(labels, files)
+        worked, text = engine.command([*call, "config", "--format", "json"], timeout=60)
+        try:
+            plan = places.planned_places(text, labels["com.docker.compose.service"]) if worked else None
+        except (ValueError, KeyError, TypeError, AttributeError):
+            plan = None
+        if plan is None:
+            why = "Its compose file can't be read, so it is not sure that it would find its folders again."
+        else:
+            image = engine.call("GET", f"/images/{about['Image']}/json").get("Config") or {}
+            why = places.moved(about.get("Mounts") or [], plan, image.get("Volumes") or {})
+    if why:
+        raise Stuck(f"{why} Nothing was changed.")
+
+
 def again(one):
     """Makes the container again, with the image its name stands for now."""
     about = engine.inspect(one["name"])
     labels = about["Config"].get("Labels") or {}
-    files = [f for f in labels.get("com.docker.compose.project.config_files", "").split(",") if f.startswith("/")]
-    if files and all(os.path.isfile("/host" + os.path.realpath(f)) for f in files):
+    files = compose_files(labels)
+    if files:
         with_compose(labels, files, followers(about["Id"]))
     elif followers(about["Id"]):
         raise Stuck("Other containers use the internet connection of this one, so updating it here would cut them off. The new version is downloaded. Update it the way it was made.")
@@ -215,16 +244,13 @@ def again(one):
         by_hand(about, one["name"])
 
 
-def with_compose(labels, files, others):
-    """Asks Docker Compose, with the person's own file, so everything stays the way that file says."""
+def compose_call(labels, files):
+    """The start of every call of Docker Compose with the person's own file: (call, project)"""
     project, work = labels["com.docker.compose.project"], labels.get("com.docker.compose.project.working_dir") or os.path.dirname(files[0])
     env = [f for f in labels.get("com.docker.compose.project.environment_file", "").split(",") if f.startswith("/")]
     folders = sorted({work, *map(os.path.dirname, files + env)} - {"/"})
     if not folders:
         raise Stuck("Its compose file is in a place OneClickarr can't use. The new version is downloaded. Update it the way it was made.")
-    services = [labels["com.docker.compose.service"], *(c["Labels"]["com.docker.compose.service"] for c in others if (c.get("Labels") or {}).get("com.docker.compose.project") == project)]
-    if len(services) <= len(others):
-        raise Stuck("Containers from another place use the internet connection of this one, so updating it here would cut them off. The new version is downloaded. Update it the way it was made.")
     call = ["run", "--rm", "--network", "none", "-v", "/var/run/docker.sock:/var/run/docker.sock"]
     for folder in folders:
         call += ["-v", f"{folder}:{folder}:ro"]
@@ -233,6 +259,15 @@ def with_compose(labels, files, others):
         call += ["-f", f]
     for f in env:
         call += ["--env-file", f]
+    return call, project
+
+
+def with_compose(labels, files, others):
+    """Asks Docker Compose, with the person's own file, so everything stays the way that file says."""
+    call, project = compose_call(labels, files)
+    services = [labels["com.docker.compose.service"], *(c["Labels"]["com.docker.compose.service"] for c in others if (c.get("Labels") or {}).get("com.docker.compose.project") == project)]
+    if len(services) <= len(others):
+        raise Stuck("Containers from another place use the internet connection of this one, so updating it here would cut them off. The new version is downloaded. Update it the way it was made.")
     worked, text = engine.command([*call, "up", "-d", "--no-deps", "--no-build", "--pull", "never", *(["--force-recreate"] if others else []), *services], timeout=280)
     if not worked:
         raise Stuck(f"Docker Compose said: {text[-300:]}")

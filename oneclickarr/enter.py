@@ -299,6 +299,8 @@ class Enter:
 
     def can_enter(self, a):
         own = self.state["apps"].get(a, {})
+        if a == "jellyfin" and own.get("there"):  # its page can't take a sign-in from outside. The one of OneClickarr can, see catalog/jellyfin/files/start.html
+            return False
         return self.care("enter")["on"] and not self.state.get("look_only") and a in ENTER and not own.get("off") and not self.needs_login(a)
 
     def op_enter(self, ask_):
@@ -307,6 +309,8 @@ class Enter:
         a, to, host = str(ask_.get("app") or ""), str(ask_.get("to") or ""), str(ask_.get("host") or "").lower()
         own, at = self.state["apps"].get(a), urllib.parse.urlsplit(to)
         named = at.hostname in self.state.get("names", {}).get("told", {}) or at.hostname in self.state.get("locks", {}).get("mine", {})
+        if own and at.scheme in ("http", "https") and at.hostname in self.names_of(a):
+            return {"to": to}  # the person's own proxy leads there, which passes nothing of OneClickarr on
         with contextlib.suppress(ValueError):
             if own and at.scheme in ("http", "https") and at.hostname and (at.hostname == host and at.port == own.get("port") or named and at.port is None and at.hostname.split(".")[0] == a):
                 return {"to": to, **(self.way_in(a, to, at, who) if self.can_enter(a) and not (who and a in CLOSED) else {})}

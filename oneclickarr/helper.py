@@ -61,6 +61,7 @@ from .outsiders import Outsiders
 from .ownlist import OwnList
 from .patches import Patches, belongs
 from .people import People
+from .photos import WAITS, Missing, Photos
 from .space import Space
 from .storage import Storage, program
 from .ups import BASE, Power
@@ -205,11 +206,15 @@ class Box:
         login = self.own(app).get("login")
         if not login:
             raise connect.Snag("OneClickarr needs its login. Type it in the settings of this app.")
+        if self.own(app).get("refused"):  # not again and again: many apps close their door after a few wrong ones, or lock the account
+            raise connect.Stranger(f"{self.desk.apps[app]['name']} does not accept the login that was typed here.")
         return login["user"], login["password"]
 
     def address(self, app, by=None):
         """Where an app answers. by: the app that is told about it. One from before is not in OneClickarr's network, so it goes through the port on this computer."""
         there, seen = self.there(app), self.there(by) if by else None
+        if there and there["way"] == "none":
+            raise connect.Snag(f"{self.desk.apps[app]['name']} has no page.")
         if there:
             return (app, there["inside"]) if there["way"] == "join" else (there["at"] or self.desk.gateway(), there["port"])
         if seen and seen["way"] == "door" and self.own(app).get("port"):
@@ -278,7 +283,7 @@ class Box:
         os.chown(path, uid, gid)
 
 
-class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast, Anime, Same):
+class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast, Anime, Same, Photos):
     def __init__(self):
         self.order, self.apps = catalog.load()
         self.lock, self.waking, self.files_lock = threading.RLock(), threading.Lock(), threading.Lock()
@@ -298,6 +303,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         self.know_mine()
         self.jobs, self.wake = [], threading.Condition(self.lock)
         self.numbers, self.health, self.usage, self.samples, self.machine, self.vpn_ip = {}, {}, {}, {}, {}, None
+        self.asked_open = set()
         self.tailnet, self.asked_in, self.switching, self.tries, self.others, self.rooms, self.nas, self.raid = None, 0, False, {}, {}, {}, {}, []
         self.far = None  # do the easy addresses work through Tailscale? See far.py
         self.halves, self.tried_halves = set(), set()  # containers that were being renewed when the power went, see mend.py
@@ -933,7 +939,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
             for a, own in self.state["apps"].items():
                 now = self.health.get(a, {"state": "starting"})
                 public = {k: v for k, v in own.get("options", {}).items() if not any(f["key"] == k and f["type"] == "password" for f in self.apps[a].get("options", []))}
-                apps[a] = {"port": own["port"], "options": public, "vpn": self.behind_vpn(a), "email": Box(self).mail(a), **({"user": own["user"]} if own.get("user") else {}), "since": own.get("since"), "inside": Box(self).url(a) if own["port"] or own.get("there") else None, "tls": bool(self.apps[a].get("https") or own.get("locked")) and not own.get("there"), "there": self.bring_view(a, own) if own.get("there") else None, "signs": None if own.get("there") else self.signs_in(a), "signed_as": (own.get("login") or {}).get("user", ""), "notes": connect.fewer_notes(own.get("notes", [])), "snags": [*own.get("snags", []), *filter(None, [own.get("still_in")])], "busy": busy.get(a), "updated": own.get("updated", own["since"]), "kept": bool(own.get("images")), **now, **(self.usage.get(a, {}) if now["state"] == "running" else {}), **self.numbers.get(a, {})}
+                apps[a] = {"port": own["port"], "options": public, "vpn": self.behind_vpn(a), "email": Box(self).mail(a), **({"user": own["user"]} if own.get("user") else {}), "since": own.get("since"), "inside": Box(self).url(a) if own["port"] or own.get("there") and own["there"]["way"] != "none" else None, "tls": bool(self.apps[a].get("https") or own.get("locked")) and not own.get("there"), "there": self.bring_view(a, own) if own.get("there") else None, "signs": None if own.get("there") else self.signs_in(a), "signed_as": (own.get("login") or {}).get("user", ""), "notes": connect.fewer_notes(own.get("notes", [])), "snags": [*own.get("snags", []), *filter(None, [own.get("still_in")])], "busy": busy.get(a), "updated": own.get("updated", own["since"]), "kept": bool(own.get("images")), **now, **(self.usage.get(a, {}) if now["state"] == "running" else {}), **self.numbers.get(a, {})}
         out = {"ready": bool(s), "tour": bool(self.state.get("tour")), "mine": self.mine_view, "apps": apps, "jobs": jobs, "held": bool(self.state.get("line_waits")), "left": self.left(), "machine": self.machine, "vpn_ip": self.vpn_ip, "tailnet": self.tailnet, "far": self.far}
         unseen, busy_too = self.state.get("unseen", []), {j["other"]: j["title"] for j in self.jobs if j.get("other") and j["state"] in ("waiting", "running")}
         out["drives"], out["nas"], out["raid"], out["board"] = self.drive_view(), self.nas_view(), self.raid, self.state.get("board", {})
@@ -1147,6 +1153,16 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         apps = [a for a in apps if not self.brought(a)]
         if not apps:
             return
+        why = self.photos_away() if "immich" in apps else None
+        if why:
+            log.warning("Immich stays off: %s", why)
+            with self.lock:
+                own = self.state["apps"]["immich"]
+                own["snags"] = [s for s in own.get("snags", []) if not s.startswith(WAITS)] + [why]  # it starts by itself when they are back, see photos_wait
+                self.save()
+            if apps == ["immich"]:
+                raise No(why)
+            apps = [a for a in apps if a != "immich"]
         for a in self.state["apps"]:
             if not self.brought(a):
                 self.own_files(a)
@@ -1341,13 +1357,15 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         for a in names:
             if self.needs_login(a) or a in off:
                 continue
-            if self.brought(a):
+            if self.brought(a) and self.shut_until(a):
+                self.state["apps"][a]["later"] = True
+            elif self.brought(a):
                 self.step(job, f"Getting to know {self.apps[a]['name']}")
-                self.one_step(job, snags, a, lambda box, a=a: connect.get_in(a, box), box, self.apps[a]["name"])
+                self.first_way_in(job, snags, a, box)
             elif a in connect.ALONE:
                 self.step(job, f"Setting up {self.apps[a]['name']}")
                 self.one_step(job, snags, a, connect.ALONE[a], box, self.apps[a]["name"], 1 if self.is_down(a) else 4)
-        shut = {x for x in here if self.brought(x) and x in LOGIN and any(s.startswith(f"{self.apps[x]['name']}: ") for s in (snags[x] if x in names else self.state["apps"][x].get("snags", [])))}  # their login is refused, which is said once, there
+        shut = {x for x in here if self.brought(x) and x in LOGIN and (self.state["apps"][x].get("refused") or any(s.startswith(f"{self.apps[x]['name']}: ") for s in (snags[x] if x in names else self.state["apps"][x].get("snags", []))))}  # their login is refused, which is said once, there
         for a, b, how in connect.pairs():
             if (a in shut or b in shut or a in off or b in off) and a in here and b in here:
                 self.links[f"{a} {b}"] = "waits"
@@ -1407,6 +1425,23 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         """Is it stopped or falling over? Then asking it again and again only costs time."""
         return self.health.get(a, {}).get("state") in ("stopped", "problem")
 
+    def first_way_in(self, job, snags, a, box):
+        """The first question to an app from before, and whether it knows the login."""
+        own, no = self.state["apps"][a], []
+        own.pop("refused", None)
+        if own["there"]["way"] == "none":  # it has no page, so there is nobody to ask. Whether it runs is what Docker says
+            own["snags"] = [s for s in own.get("snags", []) if not s.startswith(f"{self.apps[a]['name']}: ")]
+            return
+
+        def go(box):
+            try:
+                connect.get_in(a, box)
+            except (connect.Stranger, connect.Shut) as e:
+                no.append(getattr(e, "until", 0))
+                raise
+        if self.one_step(job, snags, a, go, box, self.apps[a]["name"], 1 if a == "adguard" else 4) in ("snag", "later") and no:
+            own["refused"] = {"until": no[-1]}
+
     def one_step(self, job, snags, a, how, box, what, tries=4):
         try:
             got = connect.attempt(how, box, tries)
@@ -1442,7 +1477,10 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
             if not (own.get("snags") or own.get("later")):
                 self.tries.pop(a, None)
             elif self.health.get(a, {}).get("state") == "running":
-                count, when = self.tries.setdefault(a, (0, now + 180))
+                if self.shut_until(a):
+                    continue
+                no = own.get("refused")  # the same wrong password again would only close the door for longer
+                count, when = self.tries.setdefault(a, (0, 0) if no and no["until"] else (3, now + 3600) if no else (0, now + 180))
                 if now > when:
                     names.append(a)
                     self.tries[a] = (count + 1, now + min(300 * 3 ** count, 6 * 3600))
@@ -1629,6 +1667,12 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
             if alone and set(own.get("bad", [])) & {engine.image_id(image) for image in self.images(a).values()}:
                 job["steps"][-1]["text"] = f"{self.apps[a]['name']} waits for a better version than the newest one"
                 continue
+            try:
+                photos = self.photos_before(job) if a == "immich" else None
+            except No as e:
+                job["steps"][-1]["state"] = "failed"
+                failed.append(f"{self.apps[a]['name']} was left as it is. {e}")
+                continue
             self.step(job, f"Saving a copy of {self.apps[a]['name']}'s settings")
             for (app, _), c in engine.mine().items():
                 if app == a:
@@ -1641,21 +1685,23 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
                 self.up([a], fresh=a == "vpn")
                 if not self.wait_for(a, 300):
                     raise No("no answer")
+                if photos:
+                    self.photos_after(job, photos)
                 own["updated"] = int(time.time())
                 own.pop("bad", None)
                 keep = self.care("history")["on"]
                 if keep:
-                    self.keep_old(job, a, before, copy)
+                    self.keep_old(job, a, before, copy, photos and photos["count"])
                 for image in before.values():  # old downloads take a lot of room. Docker keeps what is still in use.
                     if not keep and image and image not in [engine.image_id(i) for i in self.images(a).values()]:
                         engine.command(["rmi", image])
-            except No:
+            except No as e:
                 job["steps"][-1]["state"] = "failed"
                 own["bad"] = sorted({i for i in (engine.image_id(image) for image in self.images(a).values()) if i and i not in before.values()})
                 self.step(job, f"Going back to the old {self.apps[a]['name']}")
                 back = self.go_back(a, before, copy)
                 job["steps"][-1]["state"] = "done" if back else "failed"
-                failed.append(f"The new version of {self.apps[a]['name']} did not start, so " + ("the old one is running again with its old settings." if back else "OneClickarr put the old one back, but that does not answer yet either. Its Log tab may say why."))
+                failed.append(f"The new version of {self.apps[a]['name']} {f'did not show all your photos. {e} No file was deleted. So' if isinstance(e, Missing) else 'did not start, so'} " + ("the old one is running again with its old settings." if back else "OneClickarr put the old one back, but that does not answer yet either. Its Log tab may say why."))
             self.save()
         if failed:
             raise No(" ".join(failed))
@@ -2157,6 +2203,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
             self.keep_family()
             self.keep_dns()
             self.try_again()
+            self.photos_wait()
             self.look_for_news()
             self.come_in()
             self.sort_anime()

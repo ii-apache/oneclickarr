@@ -36,3 +36,24 @@ export const stopAsking = () => { try { localStorage.setItem(`${KEEP}-later`, "y
 export function httpsFor(id, names) {
   return good && names.includes(good) ? `https://${id}.${good.slice(good.indexOf(".") + 1)}` : null;
 }
+
+// ---- Names from a proxy that was here before ----
+// Does this device find them, and does it accept their certificate? Kept, so that the page knows it at once when it opens again
+const OWN = "oneclickarr-own";
+let mine = (() => { try { return localStorage.getItem(OWN); } catch { return null; } })(), tried = "", at = 0, asking = false, shut = false;
+addEventListener("securitypolicyviolation", (e) => { if (e.effectiveDirective === "connect-src") shut = true; }); // the page opened before the helper knew these names. Then nothing is known
+export async function tryOwn(names, changed, now) {
+  const mark = names.join(" ");
+  if (!mark || asking || document.hidden || (!now && mark === tried && Date.now() - at < (mine === "yes" ? EVERY : EVERY / 10))) return;
+  [tried, at, asking, shut] = [mark, Date.now(), true, false];
+  let found = "no";
+  for (const name of names) if (await answers(`https://${name}`)) { found = "yes"; break; }
+  asking = false;
+  if (found === "no" && shut) found = null;
+  if (found === mine) return;
+  mine = found;
+  try { if (found) localStorage.setItem(OWN, found); else localStorage.removeItem(OWN); } catch { /* a private window */ }
+  changed();
+}
+// true, false, or null when nothing is known
+export const ownOpens = () => (mine === "yes" ? true : mine === "no" ? false : null);

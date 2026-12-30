@@ -110,6 +110,8 @@ class Keep:
             got = self.op_setup(u["values"])
             self.undone(e)
             return got
+        if a == "immich" and u["kind"] in ("update", "fixed") and self.photos_since(u["copy"], u.get("photos")):
+            raise No("Photos came or went since then. The older Immich would not know about that, so going back is not possible any more. All your photos stay the way they are.")
         works = {
             "install": lambda job: self.do_remove(job, a),
             "bring": lambda job: self.do_let_go(job, a),
@@ -292,12 +294,12 @@ class Keep:
                 if re.fullmatch(r"oneclickarr-kept/[\w.-]+:undo[0-9a-f]*", tag) and (image["Id"] in old or image["Id"] not in fresh):
                     engine.command(["rmi", tag])
 
-    def keep_old(self, job, a, before, copy):
+    def keep_old(self, job, a, before, copy, photos=None):
         """After an update that worked: the old version stays for a week, so one press goes back to it."""
         for part, image in before.items():
             if image:
                 engine.command(["tag", image, f"oneclickarr-kept/{a}-{part}:undo{image.split(':')[-1][:12]}"])
-        job.setdefault("undos", []).append((f"Updating {self.apps[a]['name']}", {"kind": "update", "app": a, "images": before, "copy": copy}))
+        job.setdefault("undos", []).append((f"Updating {self.apps[a]['name']}", {"kind": "update", "app": a, "images": before, "copy": copy, **({"photos": photos} if photos is not None else {})}))
 
     # ---- Is the backup any good? ----
 

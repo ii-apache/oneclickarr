@@ -374,6 +374,8 @@ class Same:
                 own["login"] = login
             else:
                 own.pop("login", None)
+            own.pop("refused", None)
+            own.pop("open", None)
             self.save()
         with contextlib.suppress(AttributeError):
             self.entered.clear()

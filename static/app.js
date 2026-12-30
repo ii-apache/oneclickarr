@@ -21,7 +21,7 @@ import { already, canName, nameDialog, ownUrl } from "/already.js";
 import { appSide, appsPage, besideStore, inApps, inStore, kindSide, matesCard, pluginSide, pluginSides, stacksPage, storePage } from "/store.js";
 import { installApp } from "/install.js";
 import { widgetFields, widgetSwitch } from "/widgets.js";
-import { httpsFor, tryHttps } from "/secure.js";
+import { httpsFor, tryHttps, tryOwn } from "/secure.js";
 import { bringOver, firstOf, links, look, setStyle, style, wear } from "/looks.js";
 import { editApp } from "/custom.js";
 import { missing, missingNote } from "/able.js";
@@ -63,7 +63,7 @@ export const appUrl = (id, path, others) => {
 function signIn(e) {
   const a = e.target instanceof Element && e.target.closest("a[href]");
   if (!a || !desk.state?.enter?.length || a.origin === location.origin || e.defaultPrevented) return;
-  const id = desk.state.enter.find((x) => { const url = appUrl(x); return url && new URL(url).origin === a.origin; });
+  const id = desk.state.enter.find((x) => { const url = appUrl(x); return url && new URL(url).origin === a.origin && ownUrl(`app:${x}`) !== a.origin; });
   if (!id) return;
   const was = a.getAttribute("href");
   a.setAttribute("href", passed(`/open/${id}?to=${encodeURIComponent(a.href)}`));
@@ -282,7 +282,7 @@ function tailnetCard() {
       h("div", { class: "list" }, lines(true)),
       fold("tailscale numbers", "Addresses with a number", h("p", { class: "dim small" }, `These work without the steps above, and for friends you only shared this server with.${net.ip && net.ip !== net.name ? ` If the name does not work, use ${net.ip} in its place.` : ""}`), h("div", { class: "list" }, lines(false)))]
       : [h("p", { class: "dim" }, "Put Tailscale on your phone or laptop, sign in with the same account, and use these addresses. An app that you install later appears here by itself."),
-        !desk.state.look_only && h("div", { class: "note" }, icon("lightbulb"), h("div", {}, "Easier to remember: with easy addresses, these become jellyfin.home and so on. ", h("a", { href: "#/settings/network/names" }, care.names.on ? "Switch on Also away from home" : "Switch on Easy addresses"), ".")),
+        !desk.state.look_only && !Object.keys(already().names?.for || {}).length && h("div", { class: "note" }, icon("lightbulb"), h("div", {}, "Easier to remember: with easy addresses, these become jellyfin.home and so on. ", h("a", { href: "#/settings/network/names" }, care.names.on ? "Switch on Also away from home" : "Switch on Easy addresses"), ".")),
         h("div", { class: "list" }, lines(false)), net.ip && net.ip !== net.name && h("p", { class: "dim small" }, "If the name does not work, use ", h("code", {}, net.ip), " in its place.")],
     net.host && h("p", { class: "dim small" }, "This computer already had Tailscale, so OneClickarr uses that one. There is nothing to install."),
     net.ends && h("p", { class: "dim small" }, `This sign-in ends on ${new Date(net.ends * 1000).toLocaleDateString()}. To keep it for good, press Disable key expiry for this computer on the `, h("a", { href: "https://login.tailscale.com/admin/machines", target: "_blank", rel: "noreferrer" }, "Machines page"), "."));
@@ -542,7 +542,8 @@ async function enter() {
   if (!location.hash && first && first !== "#/" && !window.look.plain) history.replaceState(null, "", first);
   open();
   begin(redraw, () => Boolean(root.querySelector("dialog")));
-  const https = (now) => tryHttps(desk.state.doors?.safe || [], () => { if (!root.querySelector("dialog") && !document.activeElement?.closest?.("input, textarea, select")) open(); }, now);
+  const other = () => { if (!root.querySelector("dialog") && !document.activeElement?.closest?.("input, textarea, select")) open(); };
+  const https = (now) => { tryHttps(desk.state.doors?.safe || [], other, now); tryOwn(desk.state.already?.names?.doors || [], other, now); };
   https(true);
   setInterval(https, 5000);  // it asks nothing as long as nothing is different, see secure.js
   addEventListener("focus", () => https(!httpsFor("x", desk.state.doors?.safe || [])));  // back from the page that shows how a device gets to know the server

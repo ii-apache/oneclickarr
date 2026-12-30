@@ -58,6 +58,14 @@ class Soon(Later):
     """The same, but it is worth waiting a few seconds for."""
 
 
+class Shut(Later):
+    """The app lets nobody from this computer sign in for a while, after wrong passwords. until: when it does again."""
+
+    def __init__(self, text, until):
+        super().__init__(text)
+        self.until = until
+
+
 class Apart(Later):
     """Two apps that OneClickarr leaves alone on purpose. The text says why, and it is no mistake."""
 
@@ -597,8 +605,24 @@ CONSOLES = ["nes", "snes", "n64", "gb", "gbc", "gba", "nds", "genesis", "sms", "
 
 
 def adguard(box, path, data=None):
-    signed = basic(*box.login("adguard"))
-    return ask(f"{box.url('adguard')}/control/{path}", "GET" if data is None else "POST", data, headers=signed, timeout=40)
+    login = box.login("adguard")
+    try:
+        return ask(f"{box.url('adguard')}/control/{path}", "GET" if data is None else "POST", data, headers=basic(*login) if any(login) else None, timeout=40)
+    except Refused as e:
+        raise strange(e, "AdGuard Home does not accept this login. Was it changed there?") if e.status in (401, 403) else e from None
+
+
+def knock_adguard(box):
+    """One try at its door. After five wrong ones it opens to nobody from this computer for 15 minutes, not even with the right password, so each one counts."""
+    login = box.login("adguard")
+    if any(login):
+        got = ask(f"{box.url('adguard')}/control/login", "POST", dict(zip(("name", "password"), login)), ok=False)
+        if got.status == 429:
+            left = next((int(v) for k, v in got.headers if k.lower() == "retry-after" and v.isdigit()), 900)
+            raise Shut("AdGuard Home lets nobody sign in from this server for a while, because a wrong password was tried several times.", time.time() + left + 5)
+        if got.status in (400, 401, 403):
+            raise Stranger("AdGuard Home does not accept this login.")
+    adguard(box, "status")
 
 
 def set_up_adguard(box):
@@ -839,7 +863,7 @@ def get_in(app, box):
     elif app == "romm":
         refused(lambda: ask(f"{url}/api/users", headers=basic(*box.login(app))))
     elif app == "adguard":
-        refused(lambda: adguard(box, "status"))
+        knock_adguard(box)
     elif app == "portainer":
         refused(lambda: ask(f"{url}/api/auth", "POST", login("Username", "Password")))
     elif app == "bindery":

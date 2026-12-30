@@ -5,16 +5,19 @@ out of its way. What can't be read counts as not known. Each part has a switch o
 """
 import concurrent.futures
 import contextlib
+import http.client
 import json
 import logging
 import os
 import re
+import socket
 import sqlite3
+import ssl
 import threading
 import time
 import urllib.parse
 
-from . import catalog, engine, others
+from . import catalog, dns, engine, others
 from .drives import No
 from .net import Refused, ask
 from .sysd import Systemd
@@ -192,11 +195,46 @@ def from_npm(folder):
     out, link = [], sqlite3.connect(f"file:{urllib.parse.quote(path)}?mode=ro&immutable=1", uri=True, timeout=5)
     try:
         for names, host, port, inner, cert in link.execute("select domain_names, forward_host, forward_port, forward_scheme, certificate_id from proxy_host where is_deleted = 0 and enabled = 1"):
-            out += [{"name": n.lower(), "safe": bool(cert), "host": str(host), "port": int(port), "inner": inner} for n in json.loads(names) if "*" not in n]
-        certs = [{"id": i, "names": json.loads(n)} for i, n in link.execute("select id, domain_names from certificate where is_deleted = 0")]
+            out += [{"name": n.lower(), "safe": bool(cert), "host": str(host), "port": int(port), "inner": inner, "cert": int(cert or 0)} for n in json.loads(names) if "*" not in n]
+        certs = [{"id": i, "names": json.loads(n or "[]"), "title": title or "", "itself": by == "letsencrypt", "until": str(until or "")[:10]} for i, n, title, by, until in link.execute("select id, domain_names, nice_name, provider, expires_on from certificate where is_deleted = 0")]
     finally:
         link.close()
     return out, certs
+
+
+def rewrites(text):
+    """{name: address}, from the settings file of AdGuard Home. A name can begin with a star."""
+    out = {}
+    if re.search(r"(?m)^\s*rewrites_enabled:\s*false", text):
+        return out
+    for block in re.findall(r"(?m)^\s*rewrites:\s*\n((?:\s+.*\n?)*)", text):
+        for item in re.split(r"(?m)^\s*- ", block)[1:]:
+            of = dict(re.findall(r"""(?m)^\s*(domain|answer|enabled):\s*['"]?([^'"\n]*?)['"]?\s*$""", item))
+            if of.get("domain") and re.fullmatch(r"[\d.]{7,15}", of.get("answer", "")) and of.get("enabled") != "false":
+                out[of["domain"].lower()] = of["answer"]
+    return out
+
+
+def leads_to(name, known):
+    """The address a name has in such a list."""
+    parts = name.split(".")
+    return next((known[n] for n in [name, *(f"*.{'.'.join(parts[i:])}" for i in range(1, len(parts)))] if n in known), None)
+
+
+def knock(name, at, safe):
+    """What the program at this address says when it is asked for a name, as a number, or None without an answer."""
+    port = 443 if safe else 80
+    link = http.client.HTTPConnection(name, port, timeout=6)
+    try:
+        link.sock = socket.create_connection((at, port), timeout=6)
+        if safe:
+            link.sock = ssl._create_unverified_context().wrap_socket(link.sock, server_hostname=name)  # the person's own certificate, on the person's own computer. Whether a device trusts it is asked on the device
+        link.request("GET", "/", headers={"Host": name, "Accept": "*/*"})
+        return link.getresponse().status
+    except (OSError, http.client.HTTPException, ValueError):
+        return None
+    finally:
+        link.close()
 
 
 def from_labels(found):
@@ -234,14 +272,15 @@ class Already:
 
     def begin_already(self):
         self.already, self.already_at, self.already_lock = {"vpn": [], "backups": [], "updates": [], "names": None}, 0, threading.Lock()
-        self.folder_job, self.ups_retry, self.checked_names = None, 0, {}
+        self.folder_job, self.ups_retry, self.checked_names, self.names_by, self.already_apps = None, 0, {}, None, None
 
     def look_at_already(self, now=False):
         """Every quarter of an hour, and when the page asks for it. Cheap: a few files, and one list from Docker."""
         with self.already_lock:
-            if not now and time.time() - self.already_at < 900 and not self.tunnel_changed():
+            here = sorted(self.state["apps"])
+            if not now and time.time() - self.already_at < 900 and here == self.already_apps and not self.tunnel_changed():
                 return
-            self.already_at = time.time()
+            self.already_at, self.already_apps = time.time(), here
             found, out = engine.containers(), dict(self.already)
             for part, work in (("vpn", self.find_vpn), ("backups", self.find_backups), ("updates", self.find_updaters), ("names", self.find_names)):
                 try:
@@ -635,21 +674,60 @@ class Already:
             n["for"] = spots.get((n["host"], n["port"]))
 
     def check_names(self):
-        """Does each name really open? Asked from this computer, which is not the same as the phone in somebody's hand, so "not known" is an answer too."""
+        """Does each name really open? Asked from this computer. Whether the phone in somebody's hand finds it too is asked there, see static/secure.js."""
         got = self.already["names"]
         todo = [n for n in (got or {}).get("names", []) if n.get("for")][:60]
         if not todo or not self.care("own_names")["on"]:
+            self.show_safe()
             return
+        mine = [ip for ip in dict.fromkeys([*self.home_addresses(), *self.own_addresses()]) if ip]
+        known = {}
+        for c in engine.containers():
+            if short_image(c["Image"]) == "adguardhome" and c["State"] == "running":
+                for m in engine.inspect(c["Id"])["Mounts"]:
+                    if m["Destination"].startswith("/opt/adguardhome/conf"):
+                        known.update(rewrites(text_of(m["Source"] + ("" if m["Destination"].endswith(".yaml") else "/AdGuardHome.yaml"))))
+
+        def find(name):
+            """The address of a name: from the DNS this computer uses, from the one that runs on this computer, or from the list of its AdGuard Home."""
+            with contextlib.suppress(OSError, UnicodeError):
+                return [i[4][0] for i in socket.getaddrinfo(name, 443, socket.AF_INET, socket.SOCK_STREAM)]
+            for at in [*mine, self.gateway()]:
+                there = dns.look_up(at, name)
+                if there:
+                    return there
+            there = leads_to(name, known)
+            return [there] if there else []
 
         def look(n):
-            try:
-                answer = ask(f"{'https' if n['safe'] else 'http'}://{n['name']}/", timeout=6, ok=False, headers={"Accept": "*/*"})
-                return n["name"], answer.status not in (404, 421, 502, 503, 504) and answer.status < 520
-            except Refused as e:
-                return n["name"], None if re.search(r"\[Errno -|resolve|not known|No address|Temporary failure|Name does not", str(e), re.I) else False
+            there = find(n["name"])
+            if not there:
+                return n["name"], None
+            here = any(ip in mine for ip in there)
+            for at in dict.fromkeys([*there[:2], *([self.gateway()] if here else [])]):
+                says = knock(n["name"], at, n["safe"])
+                if says:
+                    return n["name"], says not in (404, 421, 502, 503, 504) and says < 520
+            return n["name"], None if here else False  # a firewall can keep a container away from the computer it runs on
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             self.checked_names = dict(pool.map(look, todo))
-        self.names_seen = time.time()
+        self.names_by = next((c["Names"][0].lstrip("/") for c in engine.containers() if c["State"] == "running" and c.get("Names") and short_image(c["Image"]) in ("adguardhome", "pihole")), None)
+        self.show_safe()
+
+    def keep_names_checked(self):
+        """Every ten minutes, and at once when there is another name."""
+        self.aside("own names", self.check_names)
+
+    def names_of(self, a):
+        """The own names that lead to an app."""
+        return {n["name"] for n in (self.already["names"] or {}).get("names", []) if n.get("for") == f"app:{a}"} if self.care("own_names")["on"] else set()
+
+    def try_doors(self):
+        """Some of the own names, for a device to try whether it finds them and trusts their certificate."""
+        got = self.already["names"]
+        if not got or not self.care("own_names")["on"]:
+            return []
+        return [n["name"] for n in got["names"] if n["safe"] and n.get("for") and self.checked_names.get(n["name"]) is not False][:4]
 
     def names_shown(self):
         """For the page: {by, error, for: {what: {url, works}}, spare: names whose app is not known}"""
@@ -661,7 +739,15 @@ class Already:
             if n.get("for") and n["for"] not in out:
                 out[n["for"]] = {"url": f"{'https' if n['safe'] else 'http'}://{n['name']}", "works": self.checked_names.get(n["name"])}
         ends = [n["name"].split(".", 1)[1] for n in got["names"] if "." in n["name"]]
-        return {"by": got["by"], "where": got["where"], "error": got["error"], "on": own["on"], "unsure": own["unsure"], "for": out, "spare": sum(1 for n in got["names"] if not n.get("for")), "ending": max(set(ends), key=ends.count) if ends else ""}
+        return {"by": got["by"], "where": got["where"], "error": got["error"], "on": own["on"], "unsure": own["unsure"], "for": out, "spare": sum(1 for n in got["names"] if not n.get("for")), "ending": max(set(ends), key=ends.count) if ends else "",
+                "cert": self.their_cert(got), "dns": self.names_by, "doors": self.try_doors()}
+
+    @staticmethod
+    def their_cert(got):
+        """The certificate that most of the names use: {title, until, itself}"""
+        used = [n["cert"] for n in got["names"] if n.get("cert") and n.get("for")]
+        one = next((c for c in got["certs"] if used and c["id"] == max(set(used), key=used.count)), None)
+        return {k: one.get(k) for k in ("title", "until", "itself")} if one else None
 
     def add_name(self, ask_):
         """Adds a name for an app in the person's own Nginx Proxy Manager, the way the names that are there already look."""
@@ -690,6 +776,8 @@ class Already:
         if not token.get("token"):
             raise No("This login of Nginx Proxy Manager asks for a second code, which OneClickarr can't type. Add the name there yourself.")
         fits = next((c["id"] for c in got["certs"] if any(n == name or n.startswith("*.") and name.split(".", 1)[1] == n[2:] for n in c["names"])), 0)
+        if not fits:  # some certificates don't say in the list what they are for. Then the one that the names next to it use
+            fits = next((n["cert"] for n in got["names"] if n.get("cert") and n["name"].split(".", 1)[1:] == name.split(".", 1)[1:]), 0)
         there = self.brought(a) or {}
         body = {"domain_names": [name], "forward_scheme": "https" if there.get("safe") else "http", "forward_host": self.my_address(), "forward_port": port, "certificate_id": fits, "ssl_forced": bool(fits), "http2_support": bool(fits), "hsts_enabled": False, "hsts_subdomains": False, "allow_websocket_upgrade": True, "block_exploits": True, "caching_enabled": False, "access_list_id": 0, "advanced_config": "", "locations": [], "meta": {}}
         try:

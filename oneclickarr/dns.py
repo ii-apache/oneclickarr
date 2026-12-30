@@ -60,6 +60,40 @@ def answers(host, name=None, port=53, wait=6):
     return time.time() - began if back == number and flags & 0x8000 and flags & 0xF in fine and (count or 3 in fine) else None
 
 
+def look_up(host, name, port=53, wait=2):
+    """The addresses that this DNS server knows for a name, [] when it knows none, None without an answer."""
+    number = secrets.randbelow(65536)
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(wait)
+            s.sendto(question(name, number), (host, port))
+            got = s.recv(4096)
+        back, flags, asked, count, _, _ = struct.unpack("!6H", got[:12])
+        if back != number or not flags & 0x8000:
+            return None
+
+        def past(at):
+            """Where the name that begins here ends. It can lead back to an earlier one, which is two bytes then."""
+            while got[at]:
+                if got[at] >= 0xC0:
+                    return at + 2
+                at += got[at] + 1
+            return at + 1
+        at, out = 12, []
+        for _ in range(asked):
+            at = past(at) + 4
+        for _ in range(count):
+            at = past(at)
+            kind, _, _, size = struct.unpack("!2HIH", got[at:at + 10])
+            at += 10
+            if kind == 1 and size == 4:
+                out.append(".".join(map(str, got[at:at + 4])))
+            at += size
+        return out
+    except (OSError, IndexError, struct.error):
+        return None
+
+
 def encrypted(upstreams):
     """Is every one of them asked in an encrypted way? Lines for single domains, such as those of the home, don't count."""
     plain = [u.strip() for u in upstreams if u.strip() and not u.lstrip().startswith(("#", "["))]

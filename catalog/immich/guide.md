@@ -29,6 +29,17 @@ Photos that are there already are left out, so nothing comes twice.
 When the backup is done, a photo shows a cloud with a check mark. Only then is it safe to delete it from the phone. The app can do that for you, look for **Free up space**. Make sure that your [Backups](#/backups) include your photos first.
 ## Deleted by mistake?
 Open **Trash**. Photos stay there for 30 days.
+## Your photos and updates
+An update never touches your photo files. OneClickarr makes sure of that each time:
+
+1. It looks whether the folder with your photos is there, counts them and opens a few.
+2. It stops Immich and saves a copy of its database, with your albums and people.
+3. It starts the new version, counts again and opens the same photos.
+4. If anything is missing, the old version comes back with its old database. You get a message, and no file is deleted.
+
+- **The drive with the photos is not connected:** Immich waits and starts by itself when the drive is back. It never starts with an empty folder.
+- **Going back to an older version** is only possible as long as no photos came or went since the update, because the older one would not know them.
+- **An Immich you had before OneClickarr** is never updated from here, and neither are its database and its other parts. Update it the way you set it up. Save its database and the folder with the photos first.
 # When you need help
 ## If something goes wrong
 - **The backup stops when the phone is locked.** On an iPhone, open **Settings**, **General**, **Background App Refresh** and allow Immich. On Android, allow it to run without battery optimization.

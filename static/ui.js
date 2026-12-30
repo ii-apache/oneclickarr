@@ -155,17 +155,18 @@ export function sure(title, text, word, extra) {
 }
 
 // Asks for the password before something that can't be undone. "work" gets the password and may refuse it.
-export function sureWithPassword(title, texts, word, work, more) {
+export function sureWithPassword(title, texts, word, work, more, given) {
   const field = h("input", { type: "password", autocomplete: "current-password", required: true }), spot = h("div", {});
   const go = h("button", { class: "danger" }, word);
   const form = h("form", { class: "stack" }, h("h2", {}, title), texts.map((t) => h("p", { class: "dim" }, t)), more,
     h("label", { class: "field" }, "Your OneClickarr password", h("span", { class: "hint" }, "The one you sign in to this page with."), field), spot,
     h("div", { class: "row wrap" }, h("button", { type: "button", class: "end", onclick: () => close() }, "Cancel"), go));
   const box = h("dialog", { "aria-label": title }, form);
-  const close = () => { box.close(); box.remove(); };
+  const close = () => { box.close(); box.remove(); given?.(false); };  // given: hears false when it was closed without doing it
   box.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
   form.addEventListener("submit", pressed(go, async () => {
     try { await work(field.value); } catch (e) { field.select(); throw e; }
+    given?.(true);
     close();
   }, spot));
   document.body.append(box);

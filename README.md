@@ -106,7 +106,7 @@ A Docker you have already is used and left as it is. What is different on each s
 - **Downloads that behave**: slower while somebody watches or during the day, and paused before a disk is full.
 - **What takes up space**: the largest titles, what nobody watched for a year, and what is there twice.
 - **Easy addresses** such as jellyfin.home, and several computers on one page.
-- **Look only**: a mode that shows everything and changes nothing, for the first days on a server that is in use. It is on by itself when containers run there already, and comes back when one of them stops in the first hour after you switch it off.
+- **Look only**: a mode that shows everything and changes nothing, for the first days on a server that is in use. It is on by itself when containers run there already, and comes back when one of them stops in the first hour after you switch it off. Switching it asks for your password.
 - **UPS**: connect one, and the computer shuts down safely before the battery is empty.
 - **Outgoing e-mail** typed in once for every app that sends some.
 - **Plugins page** with extras for your apps.
@@ -115,7 +115,7 @@ A Docker you have already is used and left as it is. What is different on each s
 - **Tells you when an app is too much** for this computer, worked out from what is free right now.
 - **Security updates for the computer itself**, every night if you like.
 - **Compare page** for VPNs, Usenet providers and indexers, sorted by popularity or cost, with prices read from the companies' own pages.
-- **Careful updates**: settings are copied first, and the old version comes back by itself if the new one does not start. Let them run at night, or press the button yourself.
+- **Careful updates**: settings are copied first, and the old version comes back by itself if the new one does not start. Let them run at night, or press the button yourself. Immich gets more: its photos are counted and opened before and after, and an Immich you had before is never touched.
 
 ## Update
 

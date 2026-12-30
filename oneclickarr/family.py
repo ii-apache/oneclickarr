@@ -101,18 +101,20 @@ class Family:
         fresh, apps, looks = not self.busy_now(), [], self.state.get("look") or {}
         if looks.get("family") is False:
             looks = {}
+        theirs = self.names_shown()
+        own_names = {what: x["url"] for what, x in theirs["for"].items() if x["works"]} if theirs and theirs["on"] else {}
         for a in [*(a for a in self.apps if a in p["have"]), *(a for a in ALWAYS if a in self.state["apps"])]:
             own = self.state["apps"].get(a)
             if not own or not own.get("port"):
                 continue
             state = "off" if own.get("off") else self.health.get(a, {}).get("state")
             mine = looks.get("apps", {}).get(a, {})
-            apps.append({"id": a, "name": mine.get("name") or self.apps[a]["name"], "text": self.apps[a]["tagline"], "icon": mine.get("icon") or self.apps[a].get("icon"), "color": mine.get("color") or self.apps[a].get("color"), "named": a in self.by_name and self.by_name[a][1], "moonfin": a == "jellyfin" and self.moon, "port": own["port"], "path": (own.get("there") or {}).get("base", "") or "", "safe": bool((own.get("there") or {}).get("safe") or own.get("locked")), "user": p["email"] if a in ("komga", "immich") else (p.get("names") or {}).get(a, p["name"]),
+            apps.append({"id": a, "name": mine.get("name") or self.apps[a]["name"], "text": self.apps[a]["tagline"], "icon": mine.get("icon") or self.apps[a].get("icon"), "color": mine.get("color") or self.apps[a].get("color"), "named": a in self.by_name and self.by_name[a][1], "own": own_names.get(f"app:{a}"), "moonfin": a == "jellyfin" and self.moon, "port": own["port"], "path": (own.get("there") or {}).get("base", "") or "", "safe": bool((own.get("there") or {}).get("safe") or own.get("locked")), "user": p["email"] if a in ("komga", "immich") else (p.get("names") or {}).get(a, p["name"]),
                          "state": "works" if state == "running" else "busy" if not fresh or state in (None, "starting") else "broken"})
         f = self.care("family")
         net, invite = self.tailnet or {}, self.invite_of(p)
         away = {"host": net["name"], "here": far, "been": bool(p.get("far")), "invite": invite} if net.get("on") and (invite or p.get("far")) else None
-        return p, {"away": away, "safe": self.safe_doors(), "style": {k: v for k, v in looks.get("style", {}).items() if k in ("accent", "corners", "font", "back", "cards", "shape") and v != "picture"}, "server": self.state["settings"]["name"], "name": p["show"], "news": f["news"], "report": f["report"], "apps": apps, "told": [r["app"] for r in self.state.get("reports", []) if r["who"] == p["show"]]}
+        return p, {"away": away, "safe": self.safe_doors(), "own_doors": self.try_doors(), "style": {k: v for k, v in looks.get("style", {}).items() if k in ("accent", "corners", "font", "back", "cards", "shape") and v != "picture"}, "server": self.state["settings"]["name"], "name": p["show"], "news": f["news"], "report": f["report"], "apps": apps, "told": [r["app"] for r in self.state.get("reports", []) if r["who"] == p["show"]]}
 
     moon, looked_again = False, 0
 

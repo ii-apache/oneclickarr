@@ -1,7 +1,7 @@
 // The page for family and friends: what works, their apps, how to set up a phone or TV, and a way to say that something is broken.
 import { h, icon, logo, pressed, toast } from "/ui.js";
 import { qr } from "/qr.js";
-import { httpsFor, tryHttps } from "/secure.js";
+import { httpsFor, ownOpens, tryHttps, tryOwn } from "/secure.js";
 
 const root = document.getElementById("app"), KEEP = "oneclickarr-family";
 const keep = (value) => { try { return value === undefined ? localStorage.getItem(KEEP) : localStorage.setItem(KEEP, value); } catch { return null; } };
@@ -18,7 +18,7 @@ async function send(path, body) {
 }
 const host = () => (location.hostname.includes(":") ? `[${location.hostname.replace(/[[\]]/g, "")}]` : location.hostname);
 // With https where this device opens that without a warning. An address for another place, or to type on a TV, has the number
-const address = (a, at) => (!at && a.named && httpsFor(a.id, seen.safe || []) ? `${httpsFor(a.id, seen.safe)}${a.path || "/"}` : byNumber(a, at || host()));
+const address = (a, at) => (!at && a.own && !seen.away?.here && (a.own.startsWith("https:") ? ownOpens() : true) ? `${a.own}${a.path || "/"}` : !at && a.named && httpsFor(a.id, seen.safe || []) ? `${httpsFor(a.id, seen.safe)}${a.path || "/"}` : byNumber(a, at || host()));
 const byNumber = (a, at = host()) => `http${a.safe ? "s" : ""}://${at}:${a.port}${a.path}`;
 const told = navigator.userAgent, touch = navigator.maxTouchPoints > 1;
 const HERE = /iPhone|iPad/.test(told) || (/Macintosh/.test(told) && touch) ? "iphone" : /Android/.test(told) ? (/TV|BRAVIA/.test(told) ? "googletv" : "android") : /Windows/.test(told) ? "windows" : /Macintosh/.test(told) ? "mac" : null; // what this page is open on
@@ -168,7 +168,8 @@ async function look() {
   let error = null;
   try { seen = await send("/look", {}); } catch (e) { error = e; if (!e.away) seen = null; }
   const now = JSON.stringify([seen, error?.message]);
-  if (seen) tryHttps(seen.safe || [], () => { if (seen && !document.querySelector("dialog")) redraw(); });
+  const other = () => { if (seen && !document.querySelector("dialog")) redraw(); };
+  if (seen) { tryHttps(seen.safe || [], other); tryOwn(seen.own_doors || [], other); }
   if (now !== drawn) { drawn = now; if (seen) window.look.apply({ style: seen.style || {}, css: "", picture: "" }); redraw(error); }
 }
 addEventListener("hashchange", () => { key = location.hash.slice(1) || key; if (!preview) keep(key); seen = null; drawn = ""; look(); });

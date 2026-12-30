@@ -1,6 +1,7 @@
 // Apps that were on this computer before OneClickarr: finding them, bringing them in, and letting them go again.
 import { ask, back, h, icon, logo, pressed, sure } from "/ui.js";
 import { desk, jobs, start } from "/app.js";
+import { lookOnly } from "/settings.js";
 import { widgetFields } from "/widgets.js";
 
 export const found = () => (desk.state.others || []).filter((o) => o.can);
@@ -111,7 +112,7 @@ export function bringPage() {
   form.addEventListener("submit", pressed(go, async () => {
     const apps = rows.filter((r) => r.tick.checked).map((r) => ({ name: r.o.name, ...(r.asks ? (r.other.checked ? { user: r.own.user.value, password: r.own.word.value } : word.value ? { user: user.value, password: word.value } : {}) : {}) }));
     const leave = rows.filter((r) => !r.tick.checked && !apps.some((a) => a.name === r.o.name)).map((r) => r.o.name);
-    if (desk.state.look_only) await ask("look_only", { on: false, leave });
+    if (desk.state.look_only) await lookOnly(false, leave);
     await start("bring", { apps, leave, same: same.checked && !desk.me, widgets: widgets.read() });
     location.hash = "#/apps";
   }, spot));
@@ -132,9 +133,11 @@ export function thereSettings(id) {
   };
   const row = (title, text, button) => h("div", {}, h("div", { class: "tight grow" }, h("h3", {}, title), h("p", { class: "dim small" }, text)), button);
   return [h("div", { class: "note" }, icon("info"), h("div", {}, `You had ${s.name} before OneClickarr, as the container `, h("b", {}, t.name), ". Its port, folders and other settings are changed where you made it, for example in your compose file. OneClickarr notices that by itself.")),
-    t.asks && h("div", { class: "card" }, h("h3", {}, t.signed ? "Signed in" : "OneClickarr needs its login"), h("p", { class: "dim small" }, "Of the administrator. With it, OneClickarr shows what is going on there and manages plugins and accounts."), h("label", { class: "field" }, t.asks === "email" ? "E-mail address" : "Username", user), h("label", { class: "field" }, "Password", word), h("div", {}, save), spot),
+    t.asks && h("div", { class: "card" }, h("h3", {}, t.open ? "Opens without a login" : t.signed ? "Signed in" : t.shut ? "Your login is saved" : "OneClickarr needs its login"),
+      t.shut ? h("div", { class: "note warn" }, icon("clock"), h("div", {}, `${s.name} lets nobody sign in from this server until ${new Date(t.shut * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}, because a wrong password was tried several times. OneClickarr tries your login then by itself. If it was mistyped, type it again now.`)) : null,
+      t.open ? h("p", { class: "dim small" }, `Nobody has to sign in to ${s.name}, so there is nothing to type. If you give it a login, type it here afterwards.`) : null, h("p", { class: "dim small" }, "Of the administrator. With it, OneClickarr shows what is going on there and manages plugins and accounts."), h("label", { class: "field" }, t.asks === "email" ? "E-mail address" : "Username", user), h("label", { class: "field" }, "Password", word), h("div", {}, save), spot),
     h("div", { class: "card" }, h("div", { class: "list" },
-      row("Update", "Gets the newest version of the same image and starts it with the settings it has. If it does not start, the old one comes back.", h("button", { onclick: pressed(null, () => start("update", { apps: [id] })) }, "Update")),
+      t.keeps ? row("Update", "OneClickarr never updates an Immich you had before. Its photos and its database have to stay together, and it can't save both first. Update it the way you set it up.") : row("Update", "Gets the newest version of the same image and starts it with the settings it has. If it does not start, the old one comes back.", h("button", { onclick: pressed(null, () => start("update", { apps: [id] })) }, "Update")),
       row("Connect again", "Looks where it answers, and repeats the links to your other apps. It changes only what is missing.", h("button", { onclick: pressed(null, () => start("connect", { app: id })) }, "Connect")),
       !desk.me && ["can", "yes"].includes(t.same) && row("Your OneClickarr login", t.same === "yes" ? "Your account there has the same name and password as OneClickarr." : "Give the account you have there the same name, e-mail address and password. No second one is made.", t.same === "can" && h("a", { class: "button", href: "#/bring" }, "Change")),
       !t.saved && row("Not in your backups", "Its database is a container of its own, and only copying the folder could give a broken copy. Use its own way to make backups.", null),

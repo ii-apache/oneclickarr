@@ -1,5 +1,8 @@
 # Start here
 With easy addresses you open your apps as **jellyfin.home** instead of a number with a port. It is a comfort, not a must: the old addresses go on working.
+## You have names already
+
+Do you use Nginx Proxy Manager, Traefik or Caddy with names of your own? Then this part is done. [Settings, Network](#/settings/network) shows your names, your DNS and your certificate, and the Open buttons use them. Nothing below is needed. [How that works](#/guides/already/your-own-names)
 ## What you need
 
 - [AdGuard Home](guide:adguard). It tells your devices where the names are. If you do not have it yet, a small window with its settings opens when you switch the names on, and OneClickarr installs it for you.

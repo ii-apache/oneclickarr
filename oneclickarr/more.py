@@ -58,6 +58,8 @@ class More(proxy.Proxy):
             return {}
         if on == bool(self.state.get("look_only")):
             return {}
+        if ask_.get("sure") is not True and self.state["settings"]:  # page.py sets it after the password. Before the first page is done there is nothing to protect
+            raise No("Type your password to switch Look only on or off.")
         if on and self.active():
             raise No("OneClickarr is busy just now. Try it again when that is done.")
         s = self.state["settings"]
@@ -266,7 +268,7 @@ class More(proxy.Proxy):
 
     def show_safe(self):
         """The two web pages may only ask addresses they were told about, so they get them in a file."""
-        text = " ".join(self.safe_doors()).encode()
+        text = " ".join([*self.safe_doors(), *self.try_doors()]).encode()
         for spot in ("/door", "/family"):
             if os.path.isdir(spot):
                 with contextlib.suppress(OSError):

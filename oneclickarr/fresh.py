@@ -138,4 +138,4 @@ class Fresh:
         told = self.state.get("names", {}).get("told", {}) if self.care("names")["on"] else {}
         name = next((n for n, x in self.state.get("names_of", {}).items() if x["for"] == o["name"] and n in told), None)
         works = self.named.get(o["id"], (None, 0))[0]
-        return {"address": name, "refuses": works is False, "news": self.state.get("news", {}).get(o["name"], {}).get("new")}
+        return {"address": name, "refuses": works is False, "news": None if o.get("keeps") else self.state.get("news", {}).get(o["name"], {}).get("new")}

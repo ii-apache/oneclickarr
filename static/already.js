@@ -1,6 +1,7 @@
 // What this computer had before OneClickarr: Gluetun, backups, a UPS, something that updates containers, and names.
 import { ago, ask, h, icon, logo, pressed, toast } from "/ui.js";
 import { desk, refresh } from "/app.js";
+import { ownOpens } from "/secure.js";
 
 export const already = () => desk.state.already || { vpn: [], backups: [], updates: [], names: null, tunnel: null };
 export const own = (what) => desk.state.care[`own_${what}`];
@@ -9,7 +10,9 @@ export const own = (what) => desk.state.care[`own_${what}`];
 // The address with the own name for an app ("app:sonarr") or a container ("other:name"), when it is sure to open
 export function ownUrl(what) {
   const n = already().names, one = n?.on && n.for[what], net = desk.state.tailnet;
-  if (!one || (one.works !== true && !(one.works === null && n.unsure))) return null;
+  if (!one || one.works === false) return null;
+  const here = one.url.startsWith("https:") ? ownOpens() : null;  // what this very device says counts more than what the server could find out
+  if (!n.unsure && (here === false || (here === null && one.works !== true))) return null;
   if (net?.on && [net.name, net.ip].includes(location.hostname)) return null;  // away from home: the name may not lead here
   return one.url;
 }
