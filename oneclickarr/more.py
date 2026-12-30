@@ -14,7 +14,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from . import REPO, VERSION, connect, drives, engine, proxy, seal
+from . import REPO, VERSION, connect, drives, engine, outside, proxy, seal
 from .care import low
 from .drives import No
 from .net import Refused, ask
@@ -428,30 +428,51 @@ class More(proxy.Proxy):
 
     def look_for_new(self):
         if not REPO or not self.care("self")["on"]:
-            return
+            return None
         got = ask(f"{RELEASES}/{REPO}/releases/latest", headers={"User-Agent": "OneClickarr", "Accept": "application/vnd.github+json"}, ok=False, sure=RELEASES.startswith("https"))
         if got.status == 200:
             new = got.json()
             with self.lock:
                 self.state["newest"] = {"version": new["tag_name"].lstrip("v"), "notes": str(new.get("body") or "")[:4000], "from": new["tarball_url"], "looked": int(time.time())}
                 self.save()
+        return got.status
+
+    own_way = None
+
+    def way_to_update(self):
+        """"" when the button can do it. Otherwise what to do instead: there, OneClickarr is put in place by something outside of its Linux."""
+        if self.own_way is None:
+            around = outside.kind()
+            if around == "windows":
+                self.own_way = "Open OneClickarr.cmd on that computer again. It gets the newest version."
+            elif around == "mac":
+                self.own_way = "Paste the line for the Mac into Terminal again. It gets the newest version."
+            else:
+                with contextlib.suppress(engine.EngineError, KeyError, TypeError):
+                    at = engine.inspect("oneclickarr-helper")["Config"]["Labels"].get("com.docker.compose.project.working_dir", "")
+                    starter = os.path.isfile(os.path.join(os.environ.get("HOST_ROOT", "/host"), at.lstrip("/"), "docker-compose.yml")) and not os.path.isfile(os.path.join(os.environ.get("HOST_ROOT", "/host"), at.lstrip("/"), "install.sh"))
+                    self.own_way = "Start the project oneclickarr-setup in the Docker app of your NAS again. It gets the newest version." if at and starter else ""
+        return self.own_way or ""
 
     def self_view(self):
         new = self.state.get("newest") or {}
-        return {"can": bool(REPO), "version": VERSION, "new": new if new and newer(new["version"], VERSION) else None, "looked": new.get("looked"), "last": self.state.get("self_said")}
+        return {"way": self.way_to_update(), "repo": REPO, "can": bool(REPO), "version": VERSION, "new": new if new and newer(new["version"], VERSION) else None, "looked": new.get("looked"), "last": self.state.get("self_said")}
 
     def op_self(self, ask_):
         if not REPO:
             raise No("This copy of OneClickarr is not from a website, so it can't look for new versions. Unpack the new copy and run its install.sh.")
         if ask_.get("what") == "look":
             try:
-                self.look_for_new()
+                if self.look_for_new() == 404:
+                    raise No("There is no published version of OneClickarr yet, so there is nothing to compare with.")
             except (Refused, KeyError, ValueError):
                 raise No("The website does not answer. Is this computer online?") from None
             return self.self_view()
         new = self.self_view()["new"]
         if ask_.get("what") != "update" or not new:
             raise No("There is no newer version.")
+        if self.way_to_update():
+            raise No(self.way_to_update())
         if self.active() or self.saving:
             raise No("OneClickarr is busy just now. Try it again when that is done.")
         return {"job": self.queue(f"Updating OneClickarr to {new['version']}", lambda job: self.do_self(job, new))}

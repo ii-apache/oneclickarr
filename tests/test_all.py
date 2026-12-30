@@ -197,7 +197,8 @@ class Feeds(unittest.TestCase):
     def test_updates_diun_found(self):
         now = feeds.datetime.datetime.now(feeds.datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.123456789Z")
         line = " \x1b[90mMon, 28 Dec 2026 20:06:05 EST\x1b[0m \x1b[32mINF\x1b[0m \x1b[1mImage update found\x1b[0m \x1b[36mimage=\x1b[0mdocker.io/library/redis:8 \x1b[36mprovider=\x1b[0mdocker\n"
-        got, _ = self.fed("diun", log=lambda self, app, times: now + line + "2020-01-01T00:00:00Z" + line.replace("redis", "old"))
+        with mock.patch.object(feeds.engine, "recent", lambda *_, **__: []):
+            got, _ = self.fed("diun", log=lambda self, app, times: now + line + "2020-01-01T00:00:00Z" + line.replace("redis", "old"))
         self.assertEqual([r["name"] for r in got["rows"]], ["redis:8"])
 
 
@@ -842,6 +843,69 @@ class Names(unittest.TestCase):
         self.assertEqual(asked, [("GET", "proxy-hosts")], "nothing is sent when all is right")
         proxy.sync(call, {"radarr.home": ("http://vpn:7878", 0)}, mine)
         self.assertEqual(hosts[mine["radarr.home"]]["forward_host"], "vpn")
+
+
+class Getting(unittest.TestCase):
+    """The one line that installs OneClickarr. A stand-in for the internet gives it a small version of the program."""
+
+    def get(self, *words, works=True, complete=True, root=None):
+        d = root or tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "bin"), exist_ok=True)
+        os.makedirs(os.path.join(d, "src/oneclickarr"), exist_ok=True)
+        for name, body in (("install.sh", f'echo "installs $* in $PWD: $ONECLICKARR_LINE"; cd "$(dirname "$0")"; [ -f .env ] || echo made > .env; exit {0 if works else 1}'), ("docker-compose.yml", "")):
+            if complete or name != "install.sh":
+                with open(os.path.join(d, "src/oneclickarr", name), "w") as f:
+                    f.write(body + "\n")
+        subprocess.run(["tar", "czf", f"{d}/new.tar.gz", "-C", f"{d}/src", "oneclickarr"], check=True)
+        shutil.rmtree(f"{d}/src")
+        for name, body in (("curl", f'while [ "$1" != -o ]; do shift; done; cp {d}/new.tar.gz "$2"'), ("id", "echo 0"), ("docker", "exit 1"), ("uname", "echo Linux")):
+            with open(os.path.join(d, "bin", name), "w") as f:
+                f.write(f"#!/bin/sh\n{body}\n")
+            os.chmod(os.path.join(d, "bin", name), 0o755)
+        with open(os.path.join(HOME, "get.sh")) as f:
+            done = subprocess.run(["bash", "-s", "--", *words], stdin=f, capture_output=True, text=True, env={**os.environ, "PATH": f"{d}/bin:{os.environ['PATH']}"}, check=False)
+        return d, done
+
+    def test_it_installs_updates_and_goes_back(self):
+        d, done = self.get("--folder", tempfile.mkdtemp() + "/one", "--port", "8585")
+        self.addCleanup(shutil.rmtree, d)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        folder = re.search(r"--folder (\S+)", done.stdout)[1]
+        self.addCleanup(shutil.rmtree, os.path.dirname(folder))
+        self.assertIn("--port 8585", done.stdout)
+        self.assertEqual(os.listdir(folder), ["program"])
+        with open(f"{folder}/program/.env", "w") as f:
+            f.write("mine\n")
+        self.assertEqual(self.get("--folder", folder, root=d)[1].returncode, 0)
+        with open(f"{folder}/program/.env") as f:
+            self.assertEqual(f.read(), "mine\n", "its settings stay")
+        with open(f"{folder}/program/old", "w"):
+            pass
+        self.assertEqual(self.get("--folder", folder, root=d, works=False)[1].returncode, 1)
+        self.assertTrue(os.path.exists(f"{folder}/program/old"), "the old one comes back")
+        self.assertIn("not complete", self.get("--folder", folder, root=d, complete=False)[1].stderr)
+        self.assertTrue(os.path.exists(f"{folder}/program/old"))
+        self.assertEqual(os.listdir(folder), ["program"])
+
+    def test_looking_leaves_nothing_behind(self):
+        where = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, where)
+        d, done = self.get("--check", "--folder", where + "/one")
+        self.addCleanup(shutil.rmtree, d)
+        self.assertEqual((done.returncode, os.listdir(where)), (0, []))
+        self.assertNotEqual(self.get("--folder", "/opt/../etc", root=d)[1].returncode, 0)
+
+    def test_half_a_download_does_nothing(self):
+        text = text_of("get.sh")
+        for part in (0.3, 0.6, 0.9):
+            done = subprocess.run(["bash"], input=text[:int(len(text) * part)], capture_output=True, text=True, check=False)
+            self.assertNotIn("Downloading", done.stdout)
+
+    def test_the_name_of_the_project_is_the_same_everywhere(self):
+        from oneclickarr import REPO
+        for file in ("get.sh", "mac/OneClickarr.command", "windows/OneClickarr.cmd", "nas/docker-compose.yml", "README.md", "Dockerfile"):
+            found = set(re.findall(r"(?:github\.com/|githubusercontent\.com/|ghcr\.io/|REPO=\"|Repo = ')([\w.-]+/oneclickarr)\b", text_of(*file.split("/"))))
+            self.assertEqual(found, {REPO}, file)
 
 
 class Sources(unittest.TestCase):

@@ -3,7 +3,7 @@
 #   --check    only looks whether it fits on this Mac, and changes nothing
 #   --remove   takes everything away again
 # It works with the old bash that every Mac has (3.2).
-REPO=""        # the project on GitHub, "owner/name". Empty: the file oneclickarr.tar.gz has to be next to this one
+REPO="ii-apache/oneclickarr"  # the project on GitHub. Without it, the file oneclickarr.tar.gz has to be next to this one
 LIMA=2.3.2     # the free program that runs the small Linux: https://lima-vm.io
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BASE="${HOME:?}/.oneclickarr" AGENT="${HOME:?}/Library/LaunchAgents/oneclickarr.keeper.plist"
@@ -45,7 +45,8 @@ room=$(df -kP "$HOME" | awk 'NR == 2 {print int($4 / 1000000)}')
 [ "$room" -ge 20 ] || wrong "Only $room GB is free on this Mac. OneClickarr and its apps need at least 20 GB."
 if [ ! -d "$LIMA_HOME/oneclickarr" ] && nc -z 127.0.0.1 8484 >/dev/null 2>&1; then wrong "Another program uses the number 8484, which the page of OneClickarr needs. Close that program first."; fi
 source=""
-for one in "$HERE/oneclickarr.tar.gz" "$BASE/room/oneclickarr.tar.gz"; do if [ -f "$one" ]; then source="$one"; break; fi; done
+if [ -f "$HERE/oneclickarr.tar.gz" ] && [ "$HERE" != "$BASE" ]; then source="$HERE/oneclickarr.tar.gz"
+elif [ -z "$REPO" ] && [ -f "$BASE/room/oneclickarr.tar.gz" ]; then source="$BASE/room/oneclickarr.tar.gz"; fi
 if [ -z "$source" ] && [ -z "$REPO" ]; then wrong "The file oneclickarr.tar.gz is missing. Unpack the whole download into one folder, and open OneClickarr.command there."; fi
 [ "$bad" = 0 ] || leave "OneClickarr can not be installed yet. Nothing was changed."
 say "  [ok]       macOS $system, $ram GB of memory, $room GB free"
@@ -54,7 +55,7 @@ say "  [ok]       macOS $system, $ram GB of memory, $room GB free"
 # ---- Its files ----
 mkdir -p "$BASE/room" "$BASE/lima" "$LIMA_HOME" "$HOME/OneClickarr" "$HOME/Library/LaunchAgents"
 get() { curl -fL --retry 3 --progress-bar -o "$2.part" "$1" && mv "$2.part" "$2"; }
-if [ -z "$source" ]; then step "Downloading OneClickarr"; get "https://github.com/$REPO/releases/latest/download/oneclickarr.tar.gz" "$BASE/room/oneclickarr.tar.gz" || leave "The download did not work. Is this Mac online?"
+if [ -z "$source" ]; then step "Downloading OneClickarr"; get "https://github.com/$REPO/releases/latest/download/oneclickarr.tar.gz" "$BASE/room/oneclickarr.tar.gz" || [ -f "$BASE/room/oneclickarr.tar.gz" ] || leave "The download did not work. Is this Mac online?"  # without a connection it goes on with the one from before
 elif [ "$source" != "$BASE/room/oneclickarr.tar.gz" ]; then cp "$source" "$BASE/room/oneclickarr.tar.gz"; fi
 
 if [ "$(limactl --version 2>/dev/null | awk '{print $NF}')" != "$LIMA" ]; then

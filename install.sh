@@ -11,6 +11,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 say() { printf '%s\n' "$*"; }
 stop() { printf '\n%s\n' "$*" >&2; exit 1; }
+how() { if [ -n "${ONECLICKARR_LINE:-}" ]; then printf '%s' "$ONECLICKARR_LINE${1:+ -s -- $1}"; else printf '%s' "sudo ./install.sh${1:+ $1}"; fi; }  # get.sh was a line of its own
 from_env() { if [ -f .env ]; then sed -n "s/^$1=//p" .env | tail -1; else printf '%s\n' "$RUNNING" | sed -n "s/^$1=//p" | tail -1; fi; }
 
 RUNNING="" PORT="" FOLDER="" REMOVE="" YES="" CHECK=""
@@ -26,7 +27,7 @@ while [ $# -gt 0 ]; do
 done
 
 [ "$(uname -s)" = Linux ] || stop "OneClickarr runs on Linux."
-[ "$(id -u)" = 0 ] || stop "Please run it with sudo:  sudo ./install.sh"
+[ "$(id -u)" = 0 ] || stop "Please run it with sudo:  $(how)"
 for one in awk sed grep df; do command -v "$one" >/dev/null || stop "This Linux is a very small one that lacks the program $one. Install it with its package manager, and run this again."; done
 if [ ! -f .env ] && docker inspect oneclickarr oneclickarr-helper >/dev/null 2>&1; then  # a new download in another folder: go on with what runs, or the apps would seem to be gone
   RUNNING=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' oneclickarr oneclickarr-helper | sed -n '/^ONECLICKARR_/p; /^OWNER_/p'
@@ -69,7 +70,7 @@ if [ -n "$CHECK" ]; then
   if [ ! -r /proc/net/tcp ]; then look "Ports: not known, because this system does not list them."
   else
     if [ "$(docker ps -q --filter name='^oneclickarr$' 2>/dev/null)" != "" ]; then good "OneClickarr runs here already. Running install.sh again updates it."
-    elif busy "$PORT"; then wrong "Port $PORT: used by $(used "$PORT" | grep . || echo another program). Pick another one:  sudo ./install.sh --port 8585"
+    elif busy "$PORT"; then wrong "Port $PORT: used by $(used "$PORT" | grep . || echo another program). Pick another one:  $(how "--port 8585")"
     else good "Port $PORT is free for the page."; fi
     if busy 53; then look "Port 53: used by $(used 53 | grep . || echo another program). Only AdGuard Home and Unbound need it. Everything else works."; else good "Port 53 is free, for AdGuard Home."; fi
     if busy 80; then look "Port 80: used by $(used 80 | grep . || echo another program). Only easy addresses and Nginx Proxy Manager need it. Everything else works."; fi
@@ -85,7 +86,7 @@ if [ -n "$CHECK" ]; then
   if command -v getenforce >/dev/null && [ "$(getenforce 2>/dev/null)" = Enforcing ]; then good "SELinux is on, and stays on."; fi
   if [ "$(timeout 15 bash -c 'exec 3<>/dev/tcp/registry-1.docker.io/443 && echo yes' 2>/dev/null)" = yes ]; then good "Internet: the place where apps are downloaded answers."; else look "Internet: the place where apps are downloaded was not reached directly. Behind a proxy that is normal."; fi
   say ""
-  if [ "$bad" = 0 ]; then say "OneClickarr fits on this computer. Install it with:  sudo ./install.sh"; else say "Solve the lines with [problem] first. Nothing was changed."; fi
+  if [ "$bad" = 0 ]; then say "OneClickarr fits on this computer. Install it with:  $(how)"; else say "Solve the lines with [problem] first. Nothing was changed."; fi
   exit "$bad"
 fi
 
@@ -106,7 +107,7 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; t
   MANUAL="Docker is missing, or its compose part is. Install both with the steps at https://docs.docker.com/engine/install/ and run this again."
   [ -z "$REMOVE" ] || stop "$MANUAL"
   if [ -n "$NAS" ]; then stop "This is a NAS with $NAS. Install Docker from the app center of the NAS (it can be called Docker, Container Manager or Container Station), then run this again. Nothing was changed."; fi
-  ID="" ID_LIKE="" VERSION_CODENAME="" UBUNTU_CODENAME="" DEBIAN_CODENAME=""
+  ID="" VERSION_CODENAME="" UBUNTU_CODENAME="" DEBIAN_CODENAME=""
   # shellcheck disable=SC1091
   . /etc/os-release 2>/dev/null || true
   WITH=""
@@ -115,7 +116,7 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; t
   say "OneClickarr needs Docker, the free program that runs the apps. It is not complete on this computer yet."
   if [ -z "$YES" ]; then
     answer=""
-    if (exec </dev/tty) 2>/dev/null; then read -r -p "Install Docker now? [Y/n] " answer </dev/tty; else stop "Run this again with --yes to install Docker too."; fi
+    if (exec </dev/tty) 2>/dev/null; then read -r -p "Install Docker now? [Y/n] " answer </dev/tty; else stop "To install Docker too, run this again:  $(how --yes)"; fi
     case "$answer" in ''|[Yy]*) ;; *) stop "Nothing was changed." ;; esac
   fi
   say "Installing Docker. This takes a few minutes."
@@ -197,7 +198,7 @@ fi
 
 FOLDER="${FOLDER:-$(from_env ONECLICKARR_FOLDER)}"
 if [ -z "$FOLDER" ] && [ -n "$NAS" ]; then
-  if [ -z "$ROOM" ] || [ ! -d "$ROOM" ]; then stop "This is a NAS with $NAS. Say which folder on its big volume OneClickarr may use, for example:  sudo ./install.sh --folder /mnt/pool/oneclickarr"; fi
+  if [ -z "$ROOM" ] || [ ! -d "$ROOM" ]; then stop "This is a NAS with $NAS. Say which folder on its big volume OneClickarr may use, for example:  $(how "--folder /mnt/pool/oneclickarr")"; fi
   FOLDER="$ROOM/oneclickarr"
 fi
 FOLDER="${FOLDER:-/opt/oneclickarr}"
@@ -215,7 +216,7 @@ if [ -z "$CODE" ]; then
 fi
 
 if [ "$(docker ps -q --filter name='^oneclickarr$')" = "" ]; then
-  if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then stop "Port $PORT is already in use. Pick another one, for example:  sudo ./install.sh --port 8585"; fi
+  if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then stop "Port $PORT is already in use. Pick another one, for example:  $(how "--port 8585")"; fi
 fi
 
 mkdir -p "$FOLDER/page"

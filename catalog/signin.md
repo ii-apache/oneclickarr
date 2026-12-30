@@ -23,7 +23,7 @@ Change it here, and not in an app. If you did it there, OneClickarr can't look i
 ## You forgot the password of OneClickarr
 You need to get to the server itself. Open a terminal there and type:
 `sudo rm /opt/oneclickarr/page/account.json && sudo docker restart oneclickarr`
-Then open the page. It asks for the setup code, which is in the file `.env` in the folder you installed from, and for a new password. Your apps are not touched. On a NAS, delete the file `page/account.json` in the folder of OneClickarr, and restart the container **oneclickarr**.
+Then open the page. It asks for the setup code, which is in the file `.env` in the folder you installed from (`/opt/oneclickarr/program` when you used the one line), and for a new password. Your apps are not touched. On a NAS, delete the file `page/account.json` in the folder of OneClickarr, and restart the container **oneclickarr**.
 ## You forgot the login for your apps
 [Settings, Logins](#/settings/logins) shows your name there, and lets you choose a new password. The old one is not needed.
 ## An app does not take your login

@@ -1,0 +1,49 @@
+# Runs when a release is published: tries the tests, adds the files that the installers download, and makes the image for a NAS.
+name: Release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+  packages: write
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13"}
+      - run: python3 -m unittest discover -s tests
+      - name: Is the version in the program the one of the release?
+        env: {TAG: "${{ github.event.release.tag_name }}"}
+        run: grep -qx "VERSION = \"${TAG#v}\"" oneclickarr/__init__.py
+      - name: Add the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git archive --format=tar.gz --prefix=oneclickarr/ -o /tmp/oneclickarr.tar.gz HEAD
+          tar xzf /tmp/oneclickarr.tar.gz -C /tmp
+          cp nas/docker-compose.yml /tmp/oneclickarr-nas.yml
+          gh release upload "$TAG" /tmp/oneclickarr.tar.gz /tmp/oneclickarr/windows/OneClickarr.cmd mac/OneClickarr.command /tmp/oneclickarr-nas.yml --clobber
+  image:
+    needs: files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.event.release.tag_name }}

@@ -1,0 +1,8 @@
+name: An idea or an app that is missing
+description: What would make OneClickarr better?
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: {label: Your idea, description: "For an app: its name and its website. Apps that are not in the App store can be added by name or link already."}
+    validations: {required: true}

@@ -9,7 +9,8 @@
 name: oneclickarr-setup
 services:
   setup:
-    image: @IMAGE@
+    image: ghcr.io/ii-apache/oneclickarr:latest
+    pull_policy: always
     container_name: oneclickarr-setup
     command: ["python3", "-m", "oneclickarr.begin"]
     restart: "no"

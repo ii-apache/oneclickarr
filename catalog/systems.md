@@ -5,16 +5,17 @@ Any computer from the last ten years, and most NAS. What you install is the same
 - **Raspberry Pi 4 or 5** with a 64-bit system: the same as Linux. Take a USB disk or SSD for the apps, because a memory card wears out.
 - **A NAS** (UGREEN, Synology, QNAP, Unraid, TrueNAS): you paste a few lines into its Docker app.
 - **Windows** 10 (2004 or newer) and 11: you double-click one file.
-- **A Mac** with macOS 13 or newer: you double-click one file.
+- **A Mac** with macOS 13 or newer: you paste one line.
+All the ways start on [the front page of OneClickarr](https://github.com/ii-apache/oneclickarr#install).
 The page [What works here](page:check) tries everything on your own computer, so you never have to guess.
 ## Linux and the Raspberry Pi
-1. Unpack the download and open a terminal in its folder.
-2. Look first, which changes nothing: `sudo ./install.sh --check`
-3. Install: `sudo ./install.sh`
+Open a terminal and paste this line:
+`curl -fsSL https://raw.githubusercontent.com/ii-apache/oneclickarr/main/get.sh | sudo bash`
+With ` -s -- --check` at the end it only looks whether OneClickarr fits, and changes nothing.
 Docker, the program that runs the apps, is added when it is missing. A Docker you have already is used and left as it is.
 ## A NAS
 1. Install Docker from the app center of your NAS. It can be called Docker, Container Manager or Container Station.
-2. Make a project there, and paste the text from the file `nas/docker-compose.yml`.
+2. Make a project there, and paste the text from [this file](https://github.com/ii-apache/oneclickarr/blob/main/nas/docker-compose.yml).
 3. Start it, and look at the log of **oneclickarr-setup**. It says the address of the page and your setup code.
 That container stops when its work is done. The other two stay.
 **For your media**, make a shared folder on the page of the NAS first and pick it in the first setup. Then you see your movies in the file app of the NAS too.
@@ -22,7 +23,7 @@ That container stops when its work is done. The other two stay.
 **TrueNAS:** make a dataset first, and write its path in the line FOLDER, such as `/mnt/tank/oneclickarr`.
 **Synology:** its Docker is an older one, so OneClickarr can't connect folders of another NAS there. Everything else works.
 ## Windows
-1. Unpack the download, and double-click **OneClickarr.cmd**.
+1. Download **OneClickarr.cmd** from [the front page](https://github.com/ii-apache/oneclickarr#install), and double-click it. If Windows says that it protected your PC, press **More info**, then **Run anyway**.
 2. Windows asks for your permission. If Linux for Windows is missing, it is added now. Your computer may have to restart once, and then goes on by itself.
 3. The page opens by itself.
 OneClickarr gets a small Linux of its own, next to what you have. Your files and other programs stay as they are.
@@ -34,8 +35,8 @@ OneClickarr gets a small Linux of its own, next to what you have. Your files and
 - Other devices can open the page when Windows knows your network as a private one: Settings, Network and internet.
 **To take it away:** Settings, Apps, OneClickarr, Uninstall. Your files on the drives stay.
 ## A Mac
-1. Unpack the download. Open the folder, press Control and click **OneClickarr.command**, then choose Open.
-2. If the Mac refuses: System Settings, Privacy and Security, and press **Open Anyway** at the bottom.
+1. Open **Terminal**: press Command and the space bar, and type its name.
+2. Paste the line for the Mac from [the front page](https://github.com/ii-apache/oneclickarr#install) and press Enter.
 3. The page opens by itself.
 OneClickarr gets a small Linux of its own, made with the free program Lima. It never asks for your password.
 **Good to know**

@@ -4,6 +4,79 @@ Set up your own media server by clicking. OneClickarr runs in your browser. You 
 
 ![The Status page](docs/status.png)
 
+## Install
+
+Pick your computer. It takes about five minutes, and Docker is added when it is missing.
+
+| Your computer | What to do |
+| --- | --- |
+| **Linux, Raspberry Pi** | Paste [one line](#linux-and-raspberry-pi) into a terminal |
+| **Windows 10 and 11** | Download [**OneClickarr.cmd**](https://github.com/ii-apache/oneclickarr/releases/latest/download/OneClickarr.cmd) and double-click it ([what you see](#windows-10-and-11)) |
+| **Mac** | Paste [one line](#mac) into Terminal |
+| **NAS** | Paste [a few lines](#nas) into its Docker app |
+
+At the end you get an address and a setup code. Open the address in a browser and enter the code. Two short pages later you are in the App store. Start with Jellyfin.
+
+### Linux and Raspberry Pi
+
+```
+curl -fsSL https://raw.githubusercontent.com/ii-apache/oneclickarr/main/get.sh | sudo bash
+```
+
+Do you want to look first whether it fits on your computer? This line changes nothing:
+
+```
+curl -fsSL https://raw.githubusercontent.com/ii-apache/oneclickarr/main/get.sh | sudo bash -s -- --check
+```
+
+If port 8484 is in use, put another one at the end of the first line: `| sudo bash -s -- --port 8585`
+
+### Windows 10 and 11
+
+1. Download [OneClickarr.cmd](https://github.com/ii-apache/oneclickarr/releases/latest/download/OneClickarr.cmd) and double-click it.
+2. Windows may say that it protected your PC, because it does not know the file yet. Press **More info**, then **Run anyway**.
+3. If Linux for Windows (WSL) is missing, it is added, and the computer may have to restart once. The installation goes on by itself after that.
+
+### Mac
+
+Open **Terminal** (press Command and the space bar, and type `Terminal`), paste this line and press Enter. It never asks for your password.
+
+```
+curl -fsSL https://github.com/ii-apache/oneclickarr/releases/latest/download/OneClickarr.command -o ~/Downloads/OneClickarr.command && bash ~/Downloads/OneClickarr.command
+```
+
+### NAS
+
+1. Install Docker from the app center of your NAS. It can be called Docker, Container Manager or Container Station.
+2. Make a new project there: on UGREEN under **Docker, Project, Create**, on Synology under **Container Manager, Project, Create**, on Unraid under **Compose Manager, Add New Stack**, on TrueNAS under **Apps, Discover, Install via YAML**.
+3. Paste all the lines of [this file](nas/docker-compose.yml) and start it.
+4. Open the log of `oneclickarr-setup`. It shows the address and your setup code.
+
+### By hand
+
+Download [oneclickarr.tar.gz](https://github.com/ii-apache/oneclickarr/releases/latest/download/oneclickarr.tar.gz), unpack it, and run `sudo ./install.sh` in its folder. Next to `OneClickarr.cmd` or `OneClickarr.command`, the same file is used instead of a download.
+
+## What you need
+
+- A computer that can stay on. An old laptop, a small PC, a NAS or a Raspberry Pi 4 or 5 will do.
+- 4 GB of memory for a few apps, 8 GB for many.
+- An internet connection.
+
+A Docker you have already is used and left as it is. What is different on each system is in the guide [Your computer](catalog/systems.md).
+
+| System | Tried from start to end |
+| --- | --- |
+| Ubuntu 24.04, Linux Mint 22, Debian 12 and 13, Fedora 45 (also with SELinux), Arch | Yes |
+| openSUSE, Raspberry Pi 4 and 5 (64-bit) | Not tried yet |
+| Windows 10 and 11, Mac with Apple or Intel chip | Not tried yet |
+| UGREEN (UGOS Pro), Synology, QNAP, Unraid, TrueNAS, OpenMediaVault | Not tried yet |
+
+"Not tried yet" means that it was only tried in a copy of that system on another computer. If something does not work, please [open an issue](https://github.com/ii-apache/oneclickarr/issues/new/choose).
+
+## What it does
+
+![The App store](docs/store.png)
+
 - **App store** with 50 apps for movies, shows, music, books, audiobooks, comics, requests, downloads, photos, documents, files, ad blocking, a smart home and looking after the server. Stacks install everything for one purpose with one press. Nothing is installed until you choose it.
 - **One login** for all your apps. OneClickarr makes the accounts, so there are no default passwords left, and the Open button signs you in. If you like, Authelia comes along for real single sign on.
 - **Any app that runs in Docker**: paste its name, its link or its setup text, and it works like the ones from the App store.
@@ -37,72 +110,11 @@ Set up your own media server by clicking. OneClickarr runs in your browser. You 
 - **Compare page** for VPNs, Usenet providers and indexers, sorted by popularity or cost, with prices read from the companies' own pages.
 - **Careful updates**: settings are copied first, and the old version comes back by itself if the new one does not start. Let them run at night, or press the button yourself.
 
-![The App store](docs/store.png)
-
-## What you need
-
-- A computer that can stay on. An old laptop, a small PC, a NAS or a Raspberry Pi 4 or 5 will do.
-- 4 GB of memory for a few apps, 8 GB for many.
-- An internet connection.
-
-Docker runs the apps. The installer adds it when it is missing. A Docker you have already is used and left as it is.
-
-### Where it runs
-
-| System | How to install it | Tried from start to end |
-| --- | --- | --- |
-| Ubuntu 24.04, Linux Mint 22 | `install.sh` | Yes |
-| Debian 12 and 13 | `install.sh` | Yes |
-| Fedora 45, also with SELinux | `install.sh` | Yes |
-| Arch | `install.sh` | Yes |
-| openSUSE, Raspberry Pi 4 and 5 (64-bit) | `install.sh` | Not tried yet |
-| Windows 10 and 11 | `windows/OneClickarr.cmd` | Not tried yet |
-| Mac with Apple or Intel chip | `mac/OneClickarr.command` | Not tried yet |
-| UGREEN (UGOS Pro), Synology, QNAP, Unraid, TrueNAS, OpenMediaVault | `nas/docker-compose.yml` | Not tried yet |
-
-"Not tried yet" means that it was only tried in a copy of that system on another computer. The first look tells you what fits on yours, and changes nothing. If something does not work, please open an issue.
-
-## Install
-
-### Linux and Raspberry Pi
-
-Download and unpack it, open a terminal in its folder, and look first. This changes nothing:
-
-```
-sudo ./install.sh --check
-```
-
-Then install it:
-
-```
-sudo ./install.sh
-```
-
-If port 8484 is in use, pick another one: `sudo ./install.sh --port 8585`
-
-### Windows 10 and 11
-
-Double-click `OneClickarr.cmd` in the folder `windows`. If Linux for Windows (WSL) is missing, it is added, and the computer may have to restart once.
-
-### Mac
-
-Press Control, click `OneClickarr.command` in the folder `mac`, and choose Open. It never asks for your password.
-
-### NAS
-
-Install Docker from the app center of your NAS, make a new project there, and paste the text of `nas/docker-compose.yml`. The log of `oneclickarr-setup` tells you the rest.
-
-### After that
-
-You get an address and a setup code. Open the address in a browser and enter the code. Two short pages later you are in the App store. Start with Jellyfin.
-
-What is different on each system is in the guide [Your computer](catalog/systems.md).
-
 ## Update
 
 Your apps: on their own page under Settings, or all at once under Settings, Updates, where you can also let them update at night.
 
-OneClickarr itself: get the new version and install it again the same way. Your settings stay, and your apps keep running. On Linux you can unpack it in any folder: the installer finds the one that runs and goes on with its settings.
+OneClickarr itself: press **Update** under Settings, Updates. If the new version does not start, the old one comes back by itself. Installing it again the same way also updates it. That is the way on Windows, a Mac and a NAS. Your settings stay, and your apps keep running.
 
 ## Remove
 
@@ -112,7 +124,7 @@ One app: press the three dots next to it, then **Delete**. It asks for your pass
 
 Everything:
 
-- **Linux and Raspberry Pi:** `sudo ./install.sh --remove`
+- **Linux and Raspberry Pi:** the line from above with this end: `| sudo bash -s -- --remove`
 - **Windows:** Settings, Apps, OneClickarr, Uninstall
 - **Mac:** `bash ~/.oneclickarr/OneClickarr.command --remove`
 - **NAS:** write `remove` in the line `DO` of the project, and start it once more
@@ -125,7 +137,7 @@ This is for Linux. The guide [Signing in](catalog/signin.md) has the other syste
 
 ```
 sudo rm /opt/oneclickarr/page/account.json
-sudo ./install.sh
+curl -fsSL https://raw.githubusercontent.com/ii-apache/oneclickarr/main/get.sh | sudo bash
 ```
 
 The installer shows the setup code again, and you choose a new password.
@@ -179,3 +191,7 @@ No build step: Python's standard library and plain JavaScript. The only packages
 - `python3 -m unittest discover tests` checks the catalog and the guides.
 
 The icons are from [Lucide](https://lucide.dev) and [Simple Icons](https://simpleicons.org), the fonts are [Inter](https://rsms.me/inter/), [Nunito](https://github.com/googlefonts/nunito), [Source Serif](https://github.com/adobe-fonts/source-serif) and [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next). Their licenses are in `licenses/`. App names and logos belong to their owners. OneClickarr is not connected to any of them.
+
+## License
+
+OneClickarr is free software under the [GNU Affero General Public License, version 3](LICENSE). You may use, share and change it. Whoever gives a changed version to others, or lets others use it over a network, has to share the changes under the same license. It comes without a warranty.

@@ -14,7 +14,7 @@ exit /b %OC_END%
 $ErrorActionPreference = 'Stop'
 $env:WSL_UTF8 = '1'  # otherwise wsl.exe answers in an encoding that nothing else uses
 $Name = 'OneClickarr'
-$Repo = ''  # the project on GitHub, "owner/name". Empty: the file oneclickarr.tar.gz has to be next to this one
+$Repo = 'ii-apache/oneclickarr'  # the project on GitHub. Without it, the file oneclickarr.tar.gz has to be next to this one
 $Files = Join-Path $env:ProgramFiles 'OneClickarr'
 $Linux = Join-Path $env:LOCALAPPDATA 'OneClickarr'
 $Entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OneClickarr'
@@ -87,7 +87,7 @@ if (-not $pc.HypervisorPresent -and $chip.VirtualizationFirmwareEnabled -eq $fal
 $room = [math]::Floor((Get-PSDrive -Name $env:LOCALAPPDATA[0]).Free / 1GB)
 if ($room -lt 15) { $bad += "Only $room GB is free on drive $($env:LOCALAPPDATA[0]):. OneClickarr and its apps need at least 15 GB there." }
 $here = Split-Path $env:OC_SELF
-$tar = @("$here\oneclickarr.tar.gz", "$Files\oneclickarr.tar.gz") | Where-Object { Test-Path $_ } | Select-Object -First 1
+$tar = @("$here\oneclickarr.tar.gz", "$Files\oneclickarr.tar.gz") | Where-Object { (Test-Path $_) -and ($_ -ne "$Files\oneclickarr.tar.gz" -or -not $Repo) } | Select-Object -First 1
 if (-not $tar -and -not $Repo) { $bad += 'The file oneclickarr.tar.gz is missing. Unpack the whole download into one folder, and open OneClickarr.cmd there.' }
 $busy = Get-NetTCPConnection -State Listen -LocalPort 8484 -ErrorAction SilentlyContinue | Where-Object { $_.LocalAddress -in '0.0.0.0', '::', '127.0.0.1', '::1' }
 if ($busy -and -not (Has-Linux)) { $bad += 'Another program uses the number 8484, which the page of OneClickarr needs. Close that program first.' }
@@ -103,7 +103,8 @@ elseif (-not $tar) {
   Step 'Downloading OneClickarr'
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   $ProgressPreference = 'SilentlyContinue'  # its bar makes downloads many times slower
-  try { Invoke-WebRequest -UseBasicParsing "https://github.com/$Repo/releases/latest/download/oneclickarr.tar.gz" -OutFile "$Files\oneclickarr.tar.gz" } catch { Leave "The download did not work: $($_.Exception.Message) Is this computer online?" }
+  try { Invoke-WebRequest -UseBasicParsing "https://github.com/$Repo/releases/latest/download/oneclickarr.tar.gz" -OutFile "$Files\new.tar.gz"; Move-Item "$Files\new.tar.gz" "$Files\oneclickarr.tar.gz" -Force }
+  catch { if (-not (Test-Path "$Files\oneclickarr.tar.gz")) { Leave "The download did not work: $($_.Exception.Message) Is this computer online?" } }  # without a connection it goes on with the one from before
 }
 
 # ---- Linux on Windows ----

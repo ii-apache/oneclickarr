@@ -10,7 +10,9 @@ RUN pip install --no-cache-dir --no-index --no-deps --root-user-action ignore /t
 COPY oneclickarr oneclickarr
 COPY catalog catalog
 COPY static static
-COPY docker-compose.yml remove.sh ./
+COPY docker-compose.yml remove.sh LICENSE ./
+COPY licenses licenses
 RUN python3 -m oneclickarr.serve && python3 -m compileall -q oneclickarr && find . -type f -exec chmod 644 {} + && find . -type d -exec chmod 755 {} +
+LABEL org.opencontainers.image.source="https://github.com/ii-apache/oneclickarr" org.opencontainers.image.licenses="AGPL-3.0-only" org.opencontainers.image.title="OneClickarr" org.opencontainers.image.description="Set up your own media server by clicking"
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app
 CMD ["python3", "-m", "oneclickarr.page"]

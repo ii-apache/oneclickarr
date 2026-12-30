@@ -1,0 +1,21 @@
+name: Something does not work
+description: Tell what went wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please leave out passwords, setup codes, your address on the internet and names of people. For a security problem, use the page Security instead."
+  - type: textarea
+    id: what
+    attributes: {label: What happened, and what did you expect?}
+    validations: {required: true}
+  - type: input
+    id: system
+    attributes: {label: Your system, placeholder: "Linux Mint 22, Windows 11, UGOS Pro …"}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Version of OneClickarr, description: "Settings, About"}
+  - type: textarea
+    id: log
+    attributes: {label: Log, description: "On Linux: sudo docker logs --tail 50 oneclickarr-helper", render: text}
