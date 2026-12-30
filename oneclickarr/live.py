@@ -168,6 +168,8 @@ class Live:
     def set_health(self, a, state):
         if self.health.get(a, {}).get("state") != state:
             self.health[a] = {"state": state}
+            if a == "adguard" and state != "running":
+                self.dns_away = True  # see dns_back
             if state != "running":
                 self.numbers.pop(a, None)
                 self.usage.pop(a, None)

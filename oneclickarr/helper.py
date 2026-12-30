@@ -52,6 +52,7 @@ from .hardware import Hardware
 from .come import Come
 from .fresh import Fresh
 from .outsiders import Outsiders
+from .ownlist import OwnList
 from .patches import Patches, belongs
 from .people import People
 from .space import Space
@@ -241,7 +242,7 @@ class Box:
         os.chown(path, uid, gid)
 
 
-class Desk(Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, Bosses, Outside):
+class Desk(Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside):
     def __init__(self):
         self.order, self.apps = catalog.load()
         self.lock, self.waking, self.files_lock = threading.RLock(), threading.Lock(), threading.Lock()

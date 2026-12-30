@@ -7,6 +7,11 @@ if [ -z "${IN_BOX:-}" ] && [ -e /etc/systemd/resolved.conf.d/oneclickarr.conf ];
   rm -f /etc/systemd/resolved.conf.d/oneclickarr.conf
   systemctl restart systemd-resolved || true
 fi
+if [ -z "${IN_BOX:-}" ] && [ ! -L /etc/hosts ] && grep -q '^# OneClickarr: end of the easy addresses$' /etc/hosts 2>/dev/null; then  # the easy addresses in this computer's own list of names
+  cp -a /etc/hosts /etc/hosts.oneclickarr-new
+  sed '/^# OneClickarr: easy addresses\. /,/^# OneClickarr: end of the easy addresses$/d' /etc/hosts > /etc/hosts.oneclickarr-new
+  mv /etc/hosts.oneclickarr-new /etc/hosts || rm -f /etc/hosts.oneclickarr-new
+fi
 # The firewall list of CrowdSec lives in the system, not in the container. Nobody may stay blocked by it
 if guard=$(docker inspect -f '{{.Config.Image}}' oneclickarr-crowdsec-guard 2>/dev/null); then
   docker stop -t 15 oneclickarr-crowdsec-guard >/dev/null 2>&1 || true

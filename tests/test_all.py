@@ -2,6 +2,7 @@
 import base64
 import contextlib
 import datetime
+import hashlib
 import io
 import json
 import os
@@ -20,7 +21,7 @@ from unittest import mock
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HOME)
 from oneclickarr import line  # noqa: E402
-from oneclickarr import already, backup, bell, brings, bring, care, catalog, connect, drives, enter, family, far, feeds, files, folders, helper, live, mail, mend, more, net, others, people, plugins, prices, proxy, repair, hardware, look, safe, serve, patches, snmp, space, ups, vpn  # noqa: E402
+from oneclickarr import already, backup, bell, brings, bring, care, catalog, connect, dns, drives, enter, family, far, feeds, files, folders, helper, live, mail, mend, more, net, others, ownlist, people, plugins, prices, proxy, repair, hardware, look, safe, serve, patches, snmp, space, ups, vpn  # noqa: E402
 
 ORDER, APPS = catalog.load()
 LINK = re.compile(r"\]\(((?:guide|page|app|https?):[^)]*)\)")
@@ -841,6 +842,105 @@ class Names(unittest.TestCase):
         self.assertEqual(asked, [("GET", "proxy-hosts")], "nothing is sent when all is right")
         proxy.sync(call, {"radarr.home": ("http://vpn:7878", 0)}, mine)
         self.assertEqual(hosts[mine["radarr.home"]]["forward_host"], "vpn")
+
+
+class Sources(unittest.TestCase):
+    """What apt says when a source of programs does not work."""
+
+    def test_only_the_system_itself_counts(self):
+        other = "Hit:1 http://archive.ubuntu.com/ubuntu noble-security InRelease\nErr:2 https://repository.example.com stable InRelease\n  The following signatures couldn't be verified\nE: The repository 'https://repository.example.com stable InRelease' is not signed.\n"
+        self.assertEqual(patches.sources(other), (["repository.example.com"], False))
+        self.assertEqual(patches.sources("W: Failed to fetch http://security.ubuntu.com/ubuntu/dists/noble-security/InRelease  Could not resolve"), (["security.ubuntu.com"], True))
+        self.assertEqual(patches.sources("Err:1 http://security.ubuntu.com/ubuntu noble-security InRelease\n  Could not resolve\n"), (["security.ubuntu.com"], True))
+        self.assertEqual(patches.sources("Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nAll packages are up to date."), ([], False))
+        self.assertIn("update || true;", patches.GET)
+
+
+class OwnList(unittest.TestCase):
+    """The easy addresses in /etc/hosts of the computer. Everything else in that file belongs to the person."""
+
+    TEXT = "127.0.0.1\tlocalhost\n127.0.1.1  box\n\n# my own\n192.0.2.9 nas.home # the old one\n"
+
+    def test_only_its_own_lines_change(self):
+        one = ownlist.filled(self.TEXT, {"sonarr.home": "192.0.2.5", "nas.home": "192.0.2.5", "bad name; rm": "192.0.2.5"})
+        self.assertTrue(one.startswith(self.TEXT))
+        self.assertIn("\n192.0.2.5 sonarr.home\n", one)
+        self.assertEqual(one.count("nas.home"), 1, "a name of the person stays theirs")
+        self.assertNotIn("rm", one)
+        self.assertEqual(ownlist.filled(one, {"sonarr.home": "192.0.2.5", "nas.home": "192.0.2.5"}), one, "nothing to do the second time")
+        two = ownlist.filled(one + "192.0.2.7 later.home\n", {"radarr.home": "192.0.2.6"})
+        self.assertNotIn("sonarr", two)
+        self.assertIn("later.home", two)
+        self.assertEqual(ownlist.filled(one, {}), self.TEXT)
+
+    def test_a_lost_end_mark_takes_nothing_away(self):
+        one = ownlist.filled(self.TEXT, {"sonarr.home": "192.0.2.5"}).replace(ownlist.LAST + "\n", "") + "10.0.0.1  printer\n::1 six\n"
+        self.assertEqual(ownlist.filled(one, {}), self.TEXT + "10.0.0.1  printer\n::1 six\n")
+
+    def write(self, before, new, seen=None):
+        with tempfile.TemporaryDirectory() as d:
+            at = os.path.join(d, "hosts")
+            with open(at, "w") as f:
+                f.write(before)
+            os.chmod(at, 0o644)
+            mark = lambda t: hashlib.sha256(t.encode()).hexdigest()  # noqa: E731
+            got = subprocess.run(["sh", "-c", ownlist.PUT.format(file=at, mark=mark(seen or before), after=mark(new), text=base64.b64encode(new.encode()).decode())], capture_output=True, check=False)
+            with open(at) as f:
+                return got.returncode, f.read(), os.listdir(d), oct(os.stat(at).st_mode & 0o777)
+
+    def test_writing(self):
+        new = ownlist.filled(self.TEXT, {"sonarr.home": "192.0.2.5"})
+        self.assertEqual(self.write(self.TEXT, new), (0, new, ["hosts"], "0o644"))
+        code, now, *_ = self.write(self.TEXT, new, seen="something else")
+        self.assertEqual((code, now), (4, self.TEXT), "somebody changed it in the meantime")
+
+    def test_the_whole_way(self):
+        """From what OneClickarr knows to the file, and less and less often where it does not work."""
+        with tempfile.TemporaryDirectory() as d:
+            os.mkdir(os.path.join(d, "etc"))
+            at, ran, works = os.path.join(d, "etc/hosts"), [], [False]
+
+            class One(ownlist.OwnList):
+                state = {"names": {"told": {"sonarr.home": "192.0.2.5"}}}
+                on = True
+                nas_system = staticmethod(lambda: None)
+                care = lambda self, _: {"on": self.on}  # noqa: E731
+
+                def on_host(self, script, _):
+                    ran.append(script)
+                    got = subprocess.run(["sh", "-c", script.replace("/etc/hosts", at)], capture_output=True, text=True, check=False) if works[0] else None
+                    return (got.returncode == 0, got.stderr) if got else (False, "no")
+            with open(at, "w") as f:
+                f.write(self.TEXT)
+            one = One()
+            with mock.patch.object(ownlist, "HOST", d), self.assertLogs("helper"):
+                one.keep_own_list()
+                one.keep_own_list()
+                self.assertEqual(len(ran), 1, "it waits after a failure")
+                one.list_due, works[0] = 0, True
+                one.keep_own_list()
+                one.keep_own_list()
+                self.assertEqual(len(ran), 2, "nothing to do when all is right")
+                with open(at) as f:
+                    self.assertIn("192.0.2.5 sonarr.home", f.read())
+                one.on = False
+                one.keep_own_list()
+                with open(at) as f:
+                    self.assertEqual(f.read(), self.TEXT)
+                one.on, one.nas_system = True, lambda: "UGOS"
+                one.keep_own_list()
+                self.assertEqual(len(ran), 3, "on a NAS its maker keeps the list")
+
+    def test_back_to_adguard(self):
+        """Linux stays with the spare server after one slow moment."""
+        for now, back in (("192.0.2.5", ""), ("192.0.2.5#x", ""), ("", ""), ("9.9.9.9#dns.quad9.net", "back"), ("192.0.2.55", "back")):
+            with tempfile.TemporaryDirectory() as d:
+                for name, body in (("resolvectl", f"printf 'Global\\n  Current DNS Server: {now}\\n  DNS Servers: 192.0.2.5 9.9.9.9\\n\\nLink 2 (eth0)\\nCurrent DNS Server: 192.0.2.1\\n'"), ("systemctl", "exit 0")):
+                    with open(os.path.join(d, name), "w") as f:
+                        f.write("#!/bin/sh\n" + body + "\n")
+                    os.chmod(os.path.join(d, name), 0o755)
+                got = subprocess.run(["sh", "-c", dns.BACK.format(at="192.0.2.5")], env={"PATH": d + ":" + os.environ["PATH"]}, capture_output=True, text=True, check=False)
+            self.assertEqual(got.stdout.strip(), back, now)
 
 
 class Growing(unittest.TestCase):

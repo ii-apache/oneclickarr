@@ -28,6 +28,9 @@ PROVIDERS = {
 OWN = re.compile(r"(https://[a-z0-9.-]+\.[a-z0-9-]+(:\d{1,5})?/[\w./~-]*|(tls|quic)://[a-z0-9.-]+\.[a-z0-9-]+(:\d{1,5})?)", re.I)
 SAFE = ("https://", "tls://", "quic://", "h3://", "sdns://")
 FILE = "/etc/systemd/resolved.conf.d/oneclickarr.conf"
+# Which server does Linux use now? When it is not AdGuard Home, it starts again with the first of its list
+BACK = """now=$(LC_ALL=C resolvectl status --no-pager 2>/dev/null | sed -n '/^Global/,/^Link/s/.*Current DNS Server: *//p' | head -n 1)
+case "$now" in ''|{at}|{at}[:#%]*) ;; *) systemctl restart systemd-resolved && echo back ;; esac"""
 KEYS = ("upstream_dns", "bootstrap_dns", "fallback_dns")
 
 
@@ -210,6 +213,22 @@ class Dns:
             log.warning("The computer could not find names through AdGuard Home: %s", said[-200:])
         return worked
 
+    dns_away, dns_checked = False, 0
+
+    def dns_back(self):
+        """When AdGuard Home was slow once, Linux goes on with the spare server and never comes back by itself: no blocking, no easy addresses.
+
+        So after every pause of AdGuard Home, and now and then, this computer is asked which one it uses."""
+        since = time.time() - self.dns_checked
+        if since < (60 if self.dns_away else 900) or not self.dns_seen.get("ok") or self.health.get("adguard", {}).get("state") != "running" or self.told_here() is None:
+            return
+        self.dns_checked, self.dns_away = time.time(), False
+        at = self.my_address()
+        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", at):
+            _, said = self.on_host(BACK.format(at=at), 60)
+            if "back" in said:
+                log.info("This computer asks AdGuard Home again. It had gone on with the spare server")
+
     # ---- Is it still so? ----
 
     def look_at_dns(self):
@@ -248,6 +267,8 @@ class Dns:
                 if was != self.dns_seen.get("already"):
                     self.changed()
             return
+        if care["self"]:
+            self.dns_back()
         if since < (300 if self.dns_seen.get("ok") else 60):
             return
         if "adguard" not in self.state["apps"]:  # it was removed

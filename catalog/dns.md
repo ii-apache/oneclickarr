@@ -49,7 +49,7 @@ You can change it at any time. Your devices don't notice.
 
 The switch **This computer too** lets the server and all its apps ask AdGuard Home as well. It is there on Linux computers where the system allows it. On others, and on a NAS, the step with your router does the same.
 
-When AdGuard Home is stopped, the computer asks your provider directly, so it does not lose the internet.
+When AdGuard Home is stopped, the computer asks your provider directly, so it does not lose the internet. As soon as AdGuard Home is back, OneClickarr sends the computer back to it.
 ## And Unbound?
 
 [Unbound](guide:unbound) goes another way. It asks nobody in the middle, but walks through the address books of the internet itself. Nobody gets the whole list then, but these books can't be asked in an encrypted way, so your internet provider can read along.
@@ -78,4 +78,13 @@ Switch **Encrypted DNS** off in [Settings, Network](#/settings/network/dns). AdG
 
 - Settings shows a green mark. OneClickarr looks every few minutes whether all the servers in AdGuard Home are encrypted ones, and asks for a website to see that an answer comes.
 - In AdGuard Home, open **Query Log** and press on a line. It shows which server answered.
+- In AdGuard Home, open **Settings**, then **DNS**. The first box holds the server it asks. Its address starts with `https://` or `tls://`, and both are encrypted.
 - Quad9 has a [test page](https://on.quad9.net) that tells you whether your browser uses it.
+## AdGuard Home says it is off
+
+AdGuard Home has a page called **Protocols** (in older versions **Encryption settings**) with a switch **Encrypted DNS**. It is off, and that is fine. It means something else:
+
+- **From your home to the internet:** this is what OneClickarr encrypts. Your internet provider can't read it any more.
+- **From your phone or TV to AdGuard Home:** this is what that switch is for. These questions only travel inside your own home, through your own Wi-Fi, which is encrypted already.
+
+With that switch on, every single device would have to be set up by hand for it, and many TVs can't do it at all.

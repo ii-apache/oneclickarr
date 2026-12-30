@@ -31,7 +31,7 @@ WAITS = 3 * 86400  # that long a restart may be open before there is a message
 
 GET = """set -e
 export DEBIAN_FRONTEND=noninteractive
-[ -x /usr/bin/unattended-upgrade ] || {{ apt-get -q -o DPkg::Lock::Timeout=240 update; apt-get -q -y -o DPkg::Lock::Timeout=240 install --no-install-recommends unattended-upgrades; }}
+[ -x /usr/bin/unattended-upgrade ] || {{ apt-get -q -o DPkg::Lock::Timeout=240 update || true; apt-get -q -y -o DPkg::Lock::Timeout=240 install --no-install-recommends unattended-upgrades; }}
 cat > {file}.new <<'END'
 {text}END
 mv {file}.new {file}
@@ -50,6 +50,12 @@ grep -q '^upgrade_type' {DNF} && sed -i 's/^upgrade_type.*/upgrade_type = securi
 grep -q '^apply_updates' {DNF} && sed -i 's/^apply_updates.*/apply_updates = yes/' {DNF} || sed -i 's/^\\[commands\\]/[commands]\\napply_updates = yes/' {DNF}
 systemctl enable --now dnf5-automatic.timer 2>/dev/null || systemctl enable --now dnf-automatic.timer
 """
+
+
+def sources(text):
+    """([the sources of programs that did not work], is the one with the security updates among them)"""
+    bad = re.findall(r"^(?:Err:\d+ |E: The repository '|[EW]: Failed to fetch )\w+://([^/\s]+)(\S*)(?: (\S+))?", text, re.M)
+    return list(dict.fromkeys(host for host, *_ in bad)), any("-security" in f"{path} {suite}" for _, path, suite in bad)
 
 
 def read(path):
@@ -241,10 +247,17 @@ class Patches:
         worked, text = self.on_host(GET.format(file=FILE, text=config(linux)) if how == "apt" else GET_DNF, 900)
         if not worked:
             raise No(f"Your Linux said: {self.last_line(text)}")
+        broken, _ = sources(text)
         self.look_at_patches()
         if not self.patches["on"]:
             raise No("It was set up, but something else on this computer switches it off again. Look in /etc/apt/apt.conf.d for a file that sets Unattended-Upgrade to 0." if how == "apt" else "It was set up, but its timer does not run.")
         self.keep_patches(True)
+        self.tell_broken(job, broken)
+
+    def tell_broken(self, job, broken):
+        """Another maker's source, for example the one of a music player, does not stop the security updates of the system."""
+        if broken:
+            self.step(job, f"Your Linux can't use {' and '.join(broken[:3])}, where another program gets its updates. The security updates don't need it")
 
     def do_patches_off(self, job):
         self.step(job, "Changing the settings of your Linux")
@@ -267,13 +280,17 @@ class Patches:
         self.step(job, "Your Linux gets and installs them. This can take some minutes")
         apt = way(about())[0] == "apt"
         began = time.time()
-        worked, text = self.on_host("export DEBIAN_FRONTEND=noninteractive; apt-get -q -o DPkg::Lock::Timeout=240 update && unattended-upgrade" if apt else "systemctl start dnf5-automatic.service 2>/dev/null || systemctl start dnf-automatic.service", 3600)
+        worked, text = self.on_host("export DEBIAN_FRONTEND=noninteractive; apt-get -q -o DPkg::Lock::Timeout=240 update || true; unattended-upgrade" if apt else "systemctl start dnf5-automatic.service 2>/dev/null || systemctl start dnf-automatic.service", 3600)
         self.look_at_patches()
         last = self.patches["last"] or {}
         if not worked or last.get("when", 0) > began - 120 and last.get("ok") is False:
             raise No(f"Your Linux said: {last.get('error') or self.last_line(text)}")
+        broken, vital = sources(text)
+        if vital:
+            raise No(f"The security updates could not be looked up: {broken[0]} does not answer as it should. Is this computer online? Try it again later.")
         n = len(last.get("what", [])) if last.get("when", 0) > began - 120 else 0
         self.step(job, f"Installed {n} update{'' if n == 1 else 's'}" if n else "Everything is up to date" if apt else "Done")
+        self.tell_broken(job, broken)
 
     @staticmethod
     def last_line(text):
