@@ -36,6 +36,7 @@ CARE = {
     "report": {"on": False, "day": 6, "hour": 10},
     "updates": {"on": False, "hour": 5, "before": False, "skip": []},
     "brake": {"on": True, "gb": 10},
+    "anime": {"on": True, "theirs": False},  # theirs: also in a Sonarr from before, see anime.py
     "speed": {"on": False, "clock": True, "from": 8, "to": 23, "watching": True, "mbit": 20},
     "trial": {"on": True},
     "spare": {"on": True},  # small safety copies for Fix it, see spare.py
@@ -190,7 +191,7 @@ class Care:
         out = {part: self.care(part) for part in CARE}
         out["alerts"]["hook"] = "set" if out["alerts"]["hook"] else ""
         out["shown"].pop("key")
-        return {**out, "braked": sorted(self.state.get("braked", {})), "slowed": sorted(self.state.get("slowed", {})), "kinds": {k: name for k, name in KINDS.items() if (self.admins() if k == "owner" else COMES[k] in self.state["apps"] if k in COMES else k != "patches" or self.patches.get("can"))}, "held": len(self.state.get("held", []))}
+        return {**out, "braked": sorted(a for a in self.state.get("braked", {}) if a in self.state["apps"]), "slowed": sorted(a for a in self.state.get("slowed", {}) if a in self.state["apps"]), "kinds": {k: name for k, name in KINDS.items() if (self.admins() if k == "owner" else COMES[k] in self.state["apps"] if k in COMES else k != "patches" or self.patches.get("can"))}, "held": len(self.state.get("held", []))}
 
     # ---- The time where the person lives ----
 
@@ -693,5 +694,5 @@ class Care:
                     log.exception("%s failed", name)
 
 
-TITLES = {"others": "Other containers", "live": "Live Status page", "bell": "The bell", "fits": "Warn when an app is too much for this computer", "widgets": "Ask about widgets", "alerts": "Messages to your phone", "quiet": "Quiet hours", "report": "Weekly report", "updates": "Automatic updates", "brake": "Pause downloads when a disk is almost full", "speed": "Slower downloads", "trial": "Test the backup every month", "spare": "Small safety copies", "trash": "Trash for deleted apps", "history": "History", "whole": "The whole computer in Files", "strangers": "Open this page from the internet", "family": "Page for your family", "names": "Easy addresses", "dns": "Encrypted DNS", "locks": "Names with a lock", "seal": "Certificates made by this server", "enter": "The Open button signs you in", "shown": "Show this computer on another one", "self": "Look for new versions of OneClickarr", "patches": "Security updates of the server", "own_vpn": "Use your own Gluetun", "own_backup": "Show your own backups", "own_ups": "Use the UPS this computer has", "own_updates": "Leave updates to your own program", "own_names": "Use your own names"}
+TITLES = {"others": "Other containers", "live": "Live Status page", "bell": "The bell", "fits": "Warn when an app is too much for this computer", "widgets": "Ask about widgets", "alerts": "Messages to your phone", "quiet": "Quiet hours", "report": "Weekly report", "updates": "Automatic updates", "brake": "Pause downloads when a disk is almost full", "speed": "Slower downloads", "anime": "Anime in a folder of its own", "trial": "Test the backup every month", "spare": "Small safety copies", "trash": "Trash for deleted apps", "history": "History", "whole": "The whole computer in Files", "strangers": "Open this page from the internet", "family": "Page for your family", "names": "Easy addresses", "dns": "Encrypted DNS", "locks": "Names with a lock", "seal": "Certificates made by this server", "enter": "The Open button signs you in", "shown": "Show this computer on another one", "self": "Look for new versions of OneClickarr", "patches": "Security updates of the server", "own_vpn": "Use your own Gluetun", "own_backup": "Show your own backups", "own_ups": "Use the UPS this computer has", "own_updates": "Leave updates to your own program", "own_names": "Use your own names"}
 

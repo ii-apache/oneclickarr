@@ -61,8 +61,8 @@ class More(proxy.Proxy):
         if on and self.active():
             raise No("OneClickarr is busy just now. Try it again when that is done.")
         s = self.state["settings"]
-        if not on and s and self.state.get("untouched"):
-            self.make_folders(s["data"], s["uid"], s["gid"])  # what the first page left out
+        if not on and s:
+            self.make_folders(s["data"], s["uid"], s["gid"])  # what the first page and a newer version left out
             for kind, path in s.get("places", {}).items():
                 self.make_place(path, kind)
             with contextlib.suppress(No, engine.EngineError):

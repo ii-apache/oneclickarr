@@ -75,19 +75,26 @@ class Fast:
         return sort_of(self.real(path))
 
     def look_at_loads(self):
-        """The apps from before: does one of them download to another drive than the one with the films?"""
+        """The apps from before: does one of them download to another drive than the one with the films?
+
+        Either all of it is on the fast drive, or only what is not finished yet ("half"). Both count."""
         votes, _, _, loads = self.folder_votes()
-        media = [p for k in ("movies", "tv", "music") for p in votes.get(k, {})]
+        media = sorted({p for k in ("movies", "tv", "music") for p in votes.get(k, {})})
+
+        def drive(path):
+            with contextlib.suppress(OSError):
+                return os.stat(HOST + self.real(path)).st_dev
+            return None
         out = []
         for one in loads:
-            with contextlib.suppress(OSError):
-                on = os.stat(HOST + self.real(one["path"])).st_dev
-                to = []
-                for p in media:
-                    with contextlib.suppress(OSError):
-                        if os.stat(HOST + self.real(p)).st_dev != on:
-                            to.append(p)
-                out.append({**one, "sort": self.sort_of_place(one["path"]), "to": sorted(set(to)), "large": self.sort_of_place(to[0]) if to else ""})
+            for path, half in ((one["path"], False), (one.get("part"), True)):
+                on, sort = drive(path) if path else None, self.sort_of_place(path) if path else ""
+                to = [] if on is None else [p for p in ([one["path"]] if half else media) if drive(p) not in (None, on)]
+                if to and sort != "network":
+                    break
+            else:
+                path, sort, to, half = one["path"], self.sort_of_place(one["path"]), [], False
+            out.append({**one, "path": path, "sort": sort, "to": to, "large": self.sort_of_place(to[0]) if to else "", "half": half, "done": one["path"]})
         self.loads, fast = out, self.state.get("fast")
         self.fast_sort = self.sort_of_place(fast["path"]) if fast else ""
 
@@ -143,7 +150,7 @@ class Fast:
             path = self.usable(str(ask_.get("path") or ""))
             if (path + "/").startswith(s["data"] + "/") or (s["data"] + "/").startswith(path + "/") or any((path + "/").startswith(p + "/") or (p + "/").startswith(path + "/") for p in s.get("places", {}).values()):
                 raise No("This folder belongs to your media. Pick one of its own, on the fast drive.")
-            if any((path + "/").startswith(x["path"] + "/") or (x["path"] + "/").startswith(path + "/") for x in self.loads):
+            if any((path + "/").startswith(x["path"] + "/") or (x["path"] + "/").startswith(path + "/") for x in ({"path": p} for y in self.loads for p in (y["path"], y.get("part"), y.get("done")) if p)):
                 raise No("An app from before downloads into this folder. Pick one of its own next to it.")
             if self.disk_below(path) == self.disk_below(s["data"]) and self.disk_below(path) in {self.disk_below(catalog.home_of(catalog.SPOTS[k], s["data"], s.get("places", {}))) for k in ("movies", "tv")}:
                 raise No("Your media are on this drive too, so nothing would get faster. Pick another drive.")

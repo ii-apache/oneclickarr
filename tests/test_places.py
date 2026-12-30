@@ -145,6 +145,27 @@ class Faster(Case):
         d.look_at_loads()  # here all are on one drive
         self.assertEqual(d.fast_view(), {"on": None, "before": []})
 
+    def test_only_the_unfinished_ones_on_the_ssd(self):
+        """Finished downloads next to the films, and what is still loading on the SSD: that is a fast drive first, too"""
+        self.make("/ssd/half", "/nas/done", "/nas/films")
+        d = Small(apps={"radarr": {}})
+        one = {"app": "sabnzbd", "name": "SABnzbd", "path": "/nas/done", "part": "/ssd/half"}
+        d.votes, d.taken = {"movies": {"/nas/films": {"Radarr"}}}, [one]
+        where = mock.patch.object(fast.os, "stat", side_effect=lambda p, **_: mock.Mock(st_dev=1 if "/ssd" in str(p) else 2))
+        with where, mock.patch.object(fast, "sort_of", lambda p, lines=None: "ssd" if "/ssd" in p else "network"):
+            d.look_at_loads()
+            self.assertEqual([(x["path"], x["to"], x["sort"], x["large"], x["half"]) for x in d.fast_view()["before"]], [("/ssd/half", ["/nas/done"], "ssd", "network", True)])
+            for path in ("/ssd/half/x", "/nas/done/x"):
+                with self.assertRaises(No):
+                    d.op_fast({"what": "on", "path": path})
+            d.taken = [{**one, "part": "/nas/half"}]  # all on the NAS
+            d.look_at_loads()
+            self.assertEqual(d.fast_view()["before"], [])
+        with where, mock.patch.object(fast, "sort_of", lambda p, lines=None: "network"):  # half ones on another NAS are no fast drive
+            d.taken = [one]
+            d.look_at_loads()
+            self.assertEqual(d.fast_view()["before"], [])
+
     def test_what_kind_of_drive(self):
         self.make("/sys/class/block/sda/queue", "/sys/class/block/sda/sda1", "/sys/class/block/nvme0n1/queue")
         for name, says in (("sda", "1"), ("nvme0n1", "0")):

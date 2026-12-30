@@ -36,7 +36,8 @@
         "{data}:/data"
       ],
       "media": [
-        "tv"
+        "tv",
+        "anime"
       ]
     }
   },

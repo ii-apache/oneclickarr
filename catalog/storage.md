@@ -19,6 +19,10 @@ A movie can be in downloads and in media at the same time without taking double 
 2. Press **Change** next to the folder, and pick another one. OneClickarr asks whether your files should come along, and tells your apps.
 
 With **Add a folder**, one more folder shows up in the same place. That only shows its files here. It moves nothing, and your apps keep the folders they have.
+## Anime in a folder of its own
+Anime shows get their own folder and their own tile in Files. When you add a show, OneClickarr puts it in the right one of the two. As soon as you have the first anime, Jellyfin, Emby and Plex get a library for it.
+- Do you have a Sonarr from before with two folders, one of them called anime? Then OneClickarr shows under **Settings**, **Downloads and space** where each one is, and which shows are in the wrong folder. It changes nothing there until you switch on **Also sort in your own Sonarr**.
+- Anime films stay with your movies. Do you want them apart? Pick another folder in Radarr when you add one.
 ## Folders your apps had before OneClickarr
 
 If Sonarr, Radarr, Lidarr, Jellyfin or a download app ran on this computer already, OneClickarr reads which folders they use. What is in them shows up under Movies, TV shows, Music and so on by itself. A folder that does not belong there: press the pencil, then **Leave out**. Nothing is deleted by that.
@@ -33,7 +37,7 @@ Downloading and unpacking writes everything two or three times. An SSD does that
 
 - **How much room does it need?** 100 GB is fine for most. A large film in 4K can need more than that while it is unpacked.
 - **Torrents** stay where they are, unless you switch on **Torrents too**. A torrent stays on the SSD as long as you share it.
-- **Do you have this already?** Then OneClickarr shows how it is, and leaves it alone. When you install Sonarr or Radarr here, they get the same folder, so they can take over what your own SABnzbd finished.
+- **Do you have this already?** Then OneClickarr shows how it is, and leaves it alone. It also counts when only the unfinished downloads are on the SSD. When you install Sonarr or Radarr here, they get the same folder, so they can take over what your own SABnzbd finished.
 - **To stop:** press **Switch off** there. Everything goes back to the main folder.
 ## Look at the whole computer
 

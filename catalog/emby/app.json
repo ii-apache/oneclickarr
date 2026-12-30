@@ -38,6 +38,7 @@
       "media": [
         "movies",
         "tv",
+        "anime",
         "music"
       ],
       "media_read_only": true,

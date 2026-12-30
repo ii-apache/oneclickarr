@@ -18,7 +18,7 @@ import time
 import urllib.parse
 import zoneinfo
 
-from . import engine
+from . import anime, engine
 from .net import Refused, ask
 
 SORTS = {"sonarr": ("tv", "tvCategory", "/data/media/tv", "v3"), "radarr": ("movies", "movieCategory", "/data/media/movies", "v3"), "lidarr": ("music", "musicCategory", "/data/media/music", "v1")}
@@ -219,6 +219,10 @@ def set_up_arr(app, box):
             body.update(name="Music", defaultTags=[], defaultMonitorOption="all", defaultNewItemMonitorOption="all",
                         defaultQualityProfileId=arr(app, box, "qualityprofile")[0]["id"], defaultMetadataProfileId=arr(app, box, "metadataprofile")[0]["id"])
         arr(app, box, "rootfolder", "POST", body)
+    if app == "sonarr" and box.desk.care("anime")["on"] and not any(anime.is_folder(f["path"]) for f in arr(app, box, "rootfolder")):
+        if not box.desk.state["settings"].get("places", {}).get("anime"):
+            box.desk.make_folders(box.desk.state["settings"]["data"], *box.desk.owner())  # an older OneClickarr did not make this one
+        arr(app, box, "rootfolder", "POST", {"path": anime.PLACE})
     if not box.own(app).get("named"):
         naming = arr(app, box, "config/naming")
         naming[{"sonarr": "renameEpisodes", "radarr": "renameMovies", "lidarr": "renameTracks"}[app]] = True
@@ -276,7 +280,7 @@ def set_up_jellyfin(box):
         keys = [k for k in ask(f"{url}/Auth/Keys", headers=signed).json()["Items"] if k["AppName"] == "OneClickarr"]
         box.own("jellyfin")["secrets"]["api_key"] = keys[-1]["AccessToken"]
     known = {place for library in jelly(box, "/Library/VirtualFolders") for place in library["Locations"]}
-    for name, kind, place in (("Movies", "movies", "movies"), ("Shows", "tvshows", "tv"), ("Music", "music", "music")):
+    for name, kind, place in (("Movies", "movies", "movies"), ("Shows", "tvshows", "tv"), *([("Anime", "tvshows", "anime")] if box.desk.anime_used() else []), ("Music", "music", "music")):
         path = f"/data/media/{place}"
         if path not in known:
             jelly(box, f"/Library/VirtualFolders?name={name}&collectionType={kind}&refreshLibrary=false", "POST",
@@ -354,7 +358,7 @@ def set_up_emby(box):
         now = emby(box, "/System/Configuration")
         emby(box, "/System/Configuration", "POST", {**now, "ServerName": box.desk.state["settings"]["name"]})
     known = {place for library in emby(box, "/Library/VirtualFolders/Query")["Items"] for place in library["Locations"]}
-    for name, kind, place in (("Movies", "movies", "movies"), ("Shows", "tvshows", "tv"), ("Music", "music", "music")):
+    for name, kind, place in (("Movies", "movies", "movies"), ("Shows", "tvshows", "tv"), *([("Anime", "tvshows", "anime")] if box.desk.anime_used() else []), ("Music", "music", "music")):
         path = f"/data/media/{place}"
         if path not in known:
             emby(box, "/Library/VirtualFolders", "POST", {"Name": name, "CollectionType": kind, "RefreshLibrary": True, "Paths": [path], "LibraryOptions": {"EnableRealtimeMonitor": True, "PathInfos": [{"Path": path}]}})
@@ -381,7 +385,7 @@ def set_up_plex(box):
         box.own("plex").setdefault("options", {})["claim"] = ""
         token = key_of("plex", box)
     known = {place["path"] for library in plex(box, "/library/sections", token=token)["MediaContainer"].get("Directory", []) for place in library.get("Location", [])}
-    for name, kind, agent, scanner, place in (("Movies", "movie", "tv.plex.agents.movie", "Plex Movie", "movies"), ("TV Shows", "show", "tv.plex.agents.series", "Plex TV Series", "tv"), ("Music", "artist", "tv.plex.agents.music", "Plex Music", "music")):
+    for name, kind, agent, scanner, place in (("Movies", "movie", "tv.plex.agents.movie", "Plex Movie", "movies"), ("TV Shows", "show", "tv.plex.agents.series", "Plex TV Series", "tv"), *([("Anime", "show", "tv.plex.agents.series", "Plex TV Series", "anime")] if box.desk.anime_used() else []), ("Music", "artist", "tv.plex.agents.music", "Plex Music", "music")):
         path = f"/data/media/{place}"
         if path not in known:
             plex(box, "/library/sections?" + urllib.parse.urlencode({"name": name, "type": kind, "agent": agent, "scanner": scanner, "language": "en-US", "location": path}), "POST", token)
@@ -691,7 +695,12 @@ def media_of(app, box):
     known = arr(app, box, "rootfolder")
     if not known:
         raise Later(f"{box.name(app)} has no folder for its files yet. Add one there, under Settings, Media Management.")
-    return known[0]["path"].rstrip("/")
+    return next((f for f in known if not anime.is_folder(f["path"])), known[0])["path"].rstrip("/")
+
+
+def anime_of(box):
+    """The folder Sonarr keeps anime in, or None"""
+    return anime.roots([f["path"] for f in arr("sonarr", box, "rootfolder")])[1]
 
 
 def same_folder(box, a, b, path):
@@ -1575,6 +1584,11 @@ def link_seerr(app, box):
     if there and box.there("seerr"):
         return
     want = box.own(app).get("options", {}).get("quality") or "HD-1080p"
+    apart = anime_of(box) if app == "sonarr" and box.desk.care("anime")["on"] else None
+    for one in there if apart else ():  # requests for anime go to its own folder. What somebody picked there stays
+        if one["isDefault"] and not one["is4k"] and not one.get("activeAnimeDirectory"):
+            one.update(activeAnimeDirectory=apart, activeAnimeProfileId=one["activeProfileId"], activeAnimeProfileName=one["activeProfileName"], animeSeriesType="anime")
+            seerr(box, f"settings/{app}/{one['id']}", "PUT", {k: v for k, v in one.items() if k != "id"})
     if there and box.own(app).get("quality", "HD-1080p") == want:
         return
     profiles = arr(app, box, "qualityprofile")
@@ -1589,6 +1603,8 @@ def link_seerr(app, box):
     body = {"name": box.name(app), "hostname": host, "port": port, "apiKey": key_of(app, box), "useSsl": bool((box.there(app) or {}).get("safe")), "baseUrl": box.base(app), "activeProfileId": good["id"], "activeProfileName": good["name"],
             "activeDirectory": media_of(app, box), "is4k": False, "isDefault": True, "syncEnabled": True, "preventSearch": False}
     body.update({"minimumAvailability": "released"} if app == "radarr" else {"enableSeasonFolders": True})
+    if apart:
+        body.update(activeAnimeDirectory=apart, activeAnimeProfileId=good["id"], activeAnimeProfileName=good["name"], animeSeriesType="anime")
     seerr(box, f"settings/{app}", "POST", body)
 
 

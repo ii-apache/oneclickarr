@@ -100,6 +100,7 @@ A Docker you have already is used and left as it is. What is different on each s
 - **Messages on your phone** through ntfy, Discord or e-mail when something needs you, with quiet hours and a weekly report. OneClickarr looks several times before it says that something is wrong.
 - **Fix it**: one button that finds out why an app does not work and repairs it, from a wrong right on a folder to a damaged database. It keeps a copy first.
 - **History with undo**, and a trash that keeps deleted apps for 30 days.
+- **Anime in a folder of its own**: new anime goes to the anime folder and every other show to TV shows, whether it was added in Sonarr or in Seerr. What you put back yourself stays there.
 - **Download to a fast drive first**: downloading and unpacking happen on an SSD, and only finished files go to the NAS or the large disk. A setup that does this already is recognized and left as it is.
 - **Downloads that behave**: slower while somebody watches or during the day, and paused before a disk is full.
 - **What takes up space**: the largest titles, what nobody watched for a year, and what is there twice.
@@ -192,7 +193,7 @@ No build step: Python's standard library and plain JavaScript. The only packages
 - `oneclickarr/page.py` is the web page, and `helper.py` the part that talks to Docker. It is made of many small parts, and every file says in its first lines what it does.
   - **Apps:** `catalog.py` (the App store), `connect.py` (sets them up and links them), `plugins.py`, `people.py` and `bosses.py` (accounts and admins), `single.py` and `enter.py` (one login, the Open button), `anyapp.py` and `mine.py` (any other app), `line.py` (the install line)
   - **What was there before:** `bring.py`, `come.py`, `others.py`, `outsiders.py`, `already.py`
-  - **Files and drives:** `files.py` (the file explorer, in a container without internet; it can change your media, and only look at the rest of the computer), `storage.py`, `shelves.py` (folders from before), `fast.py` (downloads on an SSD first), `drives.py`, `boxes.py`, `nas.py`, `snmp.py`, and `wipe.py`, the only file that can erase a disk. Its rules are at the top.
+  - **Files and drives:** `files.py` (the file explorer, in a container without internet; it can change your media, and only look at the rest of the computer), `storage.py`, `shelves.py` (folders from before), `fast.py` (downloads on an SSD first), `anime.py` (anime apart from TV shows), `drives.py`, `boxes.py`, `nas.py`, `snmp.py`, and `wipe.py`, the only file that can erase a disk. Its rules are at the top.
   - **Network:** `proxy.py`, `dns.py`, `far.py`, `x509.py`, `seal.py` and `trust.py` (certificates)
   - **Looking after it:** `care.py` (watches, messages, updates at night), `mend.py`, `repair.py`, `heal.py` and `cures.py` (Fix it), `backup.py` with [restic](https://restic.net), `keep.py` (history, trash, test of the backup), `ups.py` with [NUT](https://networkupstools.org), `patches.py`, `able.py` (what works on this computer)
   - **Other systems:** `outside.py`, `begin.py`, and the folders `windows/`, `mac/` and `nas/`

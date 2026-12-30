@@ -555,13 +555,15 @@ class Storage:
     def watch_drives(self):
         """How much room each drive has, and whether it is there. In a thread of its own, because a NAS that is off can keep one waiting."""
         with contextlib.suppress(Exception):
-            if self.state["settings"]:
+            if self.state["settings"] and not self.state.get("look_only"):  # then they are made when it is switched off
                 self.make_folders(self.state["settings"]["data"], *self.owner())  # a newer version may want more folders
         with contextlib.suppress(Exception):
             self.look_at_shelves(start=False)
         self.start_files()
         with contextlib.suppress(Exception):
             self.look_at_loads()
+        with contextlib.suppress(Exception):
+            self.look_at_anime()
         turn = 0
         while True:
             try:

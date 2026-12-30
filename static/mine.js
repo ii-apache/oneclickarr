@@ -3,7 +3,7 @@ import { ask, back, copyable, h, icon, logo, pressed, toast } from "/ui.js";
 import { desk, jobs, refresh } from "/app.js";
 import { fieldFor, folderField } from "/fields.js";
 
-const KINDS = [["own", "A folder of its own"], ["movies", "Movies"], ["tv", "Shows"], ["music", "Music"], ["books", "Books"], ["comics", "Comics"], ["audiobooks", "Audiobooks"], ["podcasts", "Podcasts"], ["photos", "Photos"], ["games", "Games"], ["downloads", "Downloads"], ["media", "All my media"], ["pick", "Another folder"]];
+const KINDS = [["own", "A folder of its own"], ["movies", "Movies"], ["tv", "Shows"], ["anime", "Anime"], ["music", "Music"], ["books", "Books"], ["comics", "Comics"], ["audiobooks", "Audiobooks"], ["podcasts", "Podcasts"], ["photos", "Photos"], ["games", "Games"], ["downloads", "Downloads"], ["media", "All my media"], ["pick", "Another folder"]];
 let typed = "", got = null;
 export const addWith = (text) => { typed = text; got = null; location.hash = "#/store/add"; };
 // At the end of the App store, and when a search found nothing

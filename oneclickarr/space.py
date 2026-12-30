@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-from . import catalog, connect, drives, engine
+from . import anime, catalog, connect, drives, engine
 from .net import Refused, ask
 
 log = logging.getLogger("helper")
@@ -153,7 +153,7 @@ class Space:
                 for path, kind in found:
                     at = connect.outside(self.folders_in(a), path.rstrip("/"))
                     if at and os.path.isdir(HOST + at):
-                        out.setdefault(at.rstrip("/"), kind)
+                        out.setdefault(at.rstrip("/"), anime.kind_of(kind, at))
         return {p: k for p, k in out.items() if not any(p.startswith(o + "/") for o in out if o != p)}
 
     def space_sources(self):

@@ -51,7 +51,7 @@ const root = () => document.getElementById("app");
 export const backTabs = (now) => tabs("Bring things back", now, [["#/backups", "Backups"], ["#/history", "History and trash"]]);
 
 // ---- What takes up space ----
-const KINDS = { movies: ["Movies", "clapperboard", "#c2410c"], tv: ["TV shows", "tv", "#1d6fd1"], music: ["Music", "music", "#c4236b"], books: ["Books", "book-open", "#8a6d1d"], comics: ["Comics", "panels-top-left", "#7a4fc2"], audiobooks: ["Audiobooks", "headphones", "#0f766e"], podcasts: ["Podcasts", "podcast", "#8944ab"], games: ["Games", "gamepad-2", "#5b6472"], photos: ["Photos", "image", "#248a3d"], cloud: ["Nextcloud", "cloud", "#1d6fd1"], downloads: ["Downloads", "download", "#6b7280"] };
+const KINDS = { movies: ["Movies", "clapperboard", "#c2410c"], tv: ["TV shows", "tv", "#1d6fd1"], anime: ["Anime", "sparkles", "#be3f8c"], music: ["Music", "music", "#c4236b"], books: ["Books", "book-open", "#8a6d1d"], comics: ["Comics", "panels-top-left", "#7a4fc2"], audiobooks: ["Audiobooks", "headphones", "#0f766e"], podcasts: ["Podcasts", "podcast", "#8944ab"], games: ["Games", "gamepad-2", "#5b6472"], photos: ["Photos", "image", "#248a3d"], cloud: ["Nextcloud", "cloud", "#1d6fd1"], downloads: ["Downloads", "download", "#6b7280"] };
 export function spacePage() {
   let got = null, tab = "large", shown = 30, timer = 0;
   const body = h("div", { class: "stack", style: { gap: "28px" } }), again = h("button", { onclick: pressed(null, async () => { await look(true); }) }, icon("refresh-cw"), "Look again");

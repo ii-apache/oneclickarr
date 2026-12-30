@@ -9,6 +9,7 @@ import { bestShelf, fastCard, shelfDialog, shelfOf, shelfRow, shelvesOf } from "
 export const KINDS = {
   movies: { name: "Movies", icon: "film", color: "#c2410c", at: "media/movies", how: "One folder for each film: Big Buck Bunny (2008) / Big Buck Bunny (2008).mkv" },
   tv: { name: "TV shows", icon: "tv", color: "#1d6fd1", at: "media/tv", how: "One folder for each show, with one for each season: Pioneer One / Season 01 / Pioneer One S01E01.mkv" },
+  anime: { name: "Anime", icon: "sparkles", color: "#be3f8c", at: "media/anime", how: "The same as for TV shows: one folder for each show, with one for each season inside." },
   music: { name: "Music", icon: "music", color: "#c81e5b", at: "media/music", how: "One folder for each artist, with one for each album inside." },
   books: { name: "Books", icon: "book-open", color: "#8a5a2b", at: "media/books", how: "One folder for each author. EPUB works everywhere." },
   comics: { name: "Comics", icon: "book-marked", color: "#b45309", at: "media/comics", how: "One folder for each series, with CBZ or CBR files inside." },
@@ -109,7 +110,7 @@ export function connectDrive(done) {
   look();
 }
 // A folder on the drive that is there for this already, or a new one
-const FITS = { movies: /^(movies?|films?|filme)$/i, tv: /^(tv|shows?|series|serien|tv[ _-]?(shows?|series))$/i, music: /^(music|musik|musique)$/i, books: /^(e?-?books?)$/i, comics: /^(comics?|manga)$/i, audiobooks: /^(audio[ _-]?books?)$/i, podcasts: /^podcasts?$/i, games: /^(games?|roms?)$/i, photos: /^immich$/i, cloud: /^nextcloud$/i };
+const FITS = { movies: /^(movies?|films?|filme)$/i, tv: /^(tv|shows?|series|serien|tv[ _-]?(shows?|series))$/i, anime: /^animes?([ _-]?(shows?|series))?$/i, music: /^(music|musik|musique)$/i, books: /^(e?-?books?)$/i, comics: /^(comics?|manga)$/i, audiobooks: /^(audio[ _-]?books?)$/i, podcasts: /^podcasts?$/i, games: /^(games?|roms?)$/i, photos: /^immich$/i, cloud: /^nextcloud$/i };
 const guess = (kind, got) => `@${got.id}/${(got.folders || []).find((f) => FITS[kind].test(f)) || (KINDS[kind].keeper ? { photos: "Immich", cloud: "Nextcloud" }[kind] : KINDS[kind].name)}`;
 
 // ---- Another place for one kind of thing ----

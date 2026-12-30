@@ -14,13 +14,13 @@ import sqlite3
 import tempfile
 import urllib.parse
 
-from . import engine, others
+from . import anime, engine, others
 from .drives import No
 
 log = logging.getLogger("helper")
 HOST = os.environ.get("HOST_ROOT", "/host")
 # The media servers and managers whose folders are named after what is in them, when their settings can't be read
-KINDS = [("movies", r"movies?|films?"), ("tv", r"tv([-_ ]?shows?)?|shows?|series"), ("music", r"music"), ("audiobooks", r"audio[-_ ]?books?"), ("podcasts", r"podcasts?"), ("comics", r"comics?|manga"), ("books", r"(e[-_ ]?)?books?")]
+KINDS = [("movies", r"movies?|films?"), ("tv", r"tv([-_ ]?shows?)?|shows?|series"), ("anime", r"animes?"), ("music", r"music"), ("audiobooks", r"audio[-_ ]?books?"), ("podcasts", r"podcasts?"), ("comics", r"comics?|manga"), ("books", r"(e[-_ ]?)?books?")]
 MEDIA = {"jellyfin", "emby", "plex", "sonarr", "radarr", "lidarr", "bazarr", "audiobookshelf", "kavita", "komga", "navidrome", "tdarr"}
 LOADERS = {"sabnzbd", "nzbget", "qbittorrent", "transmission"}
 MOST = 400 << 20
@@ -189,6 +189,7 @@ class Imports:
                 continue
             count += 1
             for kind, path in of_app(app, mounts):
+                kind = anime.kind_of(kind, path)
                 votes.setdefault(kind, {}).setdefault(path, set()).add(self.apps[app]["name"])
             for path, part in loads_of(app, mounts):
                 votes.setdefault("downloads", {}).setdefault(path, set()).add(self.apps[app]["name"])

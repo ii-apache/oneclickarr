@@ -9,7 +9,7 @@ HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 SLOT = re.compile(r"\{([a-z0-9_]+(?:\.[a-z0-9_]+)?)\}")
 NETWORK = "oneclickarr-apps"
 # Every kind of thing, and its folder inside the main folder. Each can also be kept somewhere else, for example on a NAS.
-SPOTS = {**{k: f"media/{k}" for k in ("movies", "tv", "music", "books", "comics", "audiobooks", "podcasts", "games")}, "photos": "photos", "cloud": "cloud"}
+SPOTS = {**{k: f"media/{k}" for k in ("movies", "tv", "anime", "music", "books", "comics", "audiobooks", "podcasts", "games")}, "photos": "photos", "cloud": "cloud"}
 
 
 def load():

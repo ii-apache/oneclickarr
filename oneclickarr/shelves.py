@@ -16,7 +16,7 @@ from .drives import No
 
 log = logging.getLogger("helper")
 HOST = os.environ.get("HOST_ROOT", "/host")
-SORTS = ("movies", "tv", "music", "books", "comics", "audiobooks", "podcasts", "games", "downloads")
+SORTS = ("movies", "tv", "anime", "music", "books", "comics", "audiobooks", "podcasts", "games", "downloads")
 CLOSED = {"root", "adm", "disk", "docker", "kmem", "shadow", "sudo", "wheel", "lxd", "libvirt", "incus-admin", "systemd-journal", "tty", "mem"}  # groups that may do more than read some films
 
 

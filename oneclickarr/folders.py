@@ -7,7 +7,7 @@ import sys
 import time
 
 PART = ".oneclickarr-part"
-MEDIA = ("movies", "tv", "music", "books", "comics", "audiobooks", "podcasts")
+MEDIA = ("movies", "tv", "anime", "music", "books", "comics", "audiobooks", "podcasts")
 WANTED = [".oneclickarr-trash"] + [f"media/{k}" for k in MEDIA] + ["photos"] + [f"downloads/{t}/{k}" for t in ("torrents", "usenet") for k in ("movies", "tv", "music", "books", "incomplete")]
 
 

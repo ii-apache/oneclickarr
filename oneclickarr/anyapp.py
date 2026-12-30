@@ -391,7 +391,7 @@ def parse(text, get=None):
 
 # ---- From a setup to an app ----
 
-FOLDERS = [("movies", r"movies?|films?|kino"), ("tv", r"tv([-_ ]?shows?)?|shows?|series|anime"), ("music", r"music|songs|albums"), ("audiobooks", r"audio[-_ ]?books?"), ("podcasts", r"podcasts?"), ("books", r"(e[-_]?)?books?|calibre|epubs?"),
+FOLDERS = [("movies", r"movies?|films?|kino"), ("tv", r"tv([-_ ]?shows?)?|shows?|series"), ("anime", r"animes?"), ("music", r"music|songs|albums"), ("audiobooks", r"audio[-_ ]?books?"), ("podcasts", r"podcasts?"), ("books", r"(e[-_]?)?books?|calibre|epubs?"),
            ("comics", r"comics?|manga|mangas"), ("games", r"games?|roms?|romm"), ("photos", r"photos?|pictures?|originals"), ("downloads", r"downloads?|torrents?|completed?|nzb"), ("media", r"media|videos?|video|library")]
 HOST = {"/proc", "/sys", "/", "/etc/os-release", "/etc/passwd", "/etc/group", "/var/log", "/run/udev", "/etc/hostname", "/etc/lsb-release", "/run/dbus/system_bus_socket", "/var/run/dbus/system_bus_socket", "/var/lib/docker", "/var/lib/docker/containers", "/dev/disk", "/lib/modules"}
 CAN = {"SYS_ADMIN", "SYS_MODULE", "SYS_RAWIO", "SYS_PTRACE", "DAC_READ_SEARCH", "ALL", "SYS_BOOT", "BPF", "PERFMON"}
@@ -768,7 +768,7 @@ def placed(app, folders, answers):
             target = quote(f["target"])
             if to == "own":
                 lines.append("{config}/" + quote(f["sub"]) + f":{target}{how}")
-            elif to in ("movies", "tv", "music", "books", "comics", "audiobooks", "podcasts", "games"):
+            elif to in ("movies", "tv", "anime", "music", "books", "comics", "audiobooks", "podcasts", "games"):
                 lines.append("{data}/media/" + to + f":{target}{how}")
             elif to in ("photos", "downloads", "media"):
                 lines.append("{data}/" + to + f":{target}{how}")

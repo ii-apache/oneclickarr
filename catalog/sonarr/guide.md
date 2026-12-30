@@ -12,6 +12,11 @@ Follow the progress under **Activity**.
 ## Shows you already have
 1. Click **Library Import** on the left and choose `/data/media/tv`.
 2. Check that every folder has the right show next to it and press **Import**.
+## Anime
+Anime has a folder of its own, `/data/media/anime`, next to your TV shows. You don't have to pick it: OneClickarr looks at each new show and puts anime there, and every other show under TV shows. It does not matter whether you added it here or in Seerr.
+- **A show is in the wrong one?** Open it, click **Edit** and pick the other folder. OneClickarr leaves it there from then on.
+- **Shows you had before** stay where they are. Under **Settings**, **Downloads and space**, OneClickarr lists the ones in the wrong folder and moves them with one click.
+- Cartoons that are no anime stay with the TV shows.
 ## Good to know
 - Only download what you are allowed to. That depends on where you live.
 - Not sure which quality is good? [Recyclarr](guide:recyclarr) sets it up with advice that many people trust.

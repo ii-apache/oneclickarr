@@ -29,6 +29,7 @@ from .wipe import Wipe
 from .bring import LOGIN, Bring, can
 from .aftercare import Aftercare
 from .already import Already
+from .anime import Anime
 from .care import Care
 from .drives import No
 from .family import Family
@@ -276,7 +277,7 @@ class Box:
         os.chown(path, uid, gid)
 
 
-class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast):
+class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast, Anime):
     def __init__(self):
         self.order, self.apps = catalog.load()
         self.lock, self.waking, self.files_lock = threading.RLock(), threading.Lock(), threading.Lock()
@@ -929,6 +930,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         out["people"], out["links"] = self.people_view(), {k: v for k, v in self.state.get("links", {}).items() if all(a in self.state["apps"] for a in k.split())}
         out["able"], out["seal"], out["dns"], out["outside"] = self.able_view(), self.seal_view(), self.dns_view(), self.outside
         out["single"], out["shelves"], out["fast"] = self.single_view(), self.shelves_view(), self.fast_view()
+        out["anime"] = self.anime_view()
         out["owner_away"] = dict(self.state.get("owner_away", {}))
         out["enter"] = [a for a in self.state["apps"] if self.can_enter(a)]
         out["care"], out["trash"], out["look_only"], out["harmed"] = self.care_view(), self.trash_view(), bool(self.state.get("look_only")), self.state.get("harmed")
@@ -2124,6 +2126,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         self.outer = self.library_places()
         self.look_at_shelves()
         self.look_at_loads()
+        self.look_at_anime()
 
     def finish_halves(self):
         for name in engine.halves(lambda a: self.state["apps"].get(a, {}).get("off")):
@@ -2144,6 +2147,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
             self.try_again()
             self.look_for_news()
             self.come_in()
+            self.sort_anime()
             self.aftercare()
         if self.state["settings"]:
             self.look_what_works()
