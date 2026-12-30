@@ -123,7 +123,10 @@ class Seal:
 
     def keep_seal(self):
         """Every minute: is there one, does it know every name, does it last long enough?"""
-        if not self.state.get("settings") or self.state.get("look_only"):
+        if not self.state.get("settings"):
+            return None
+        self.show_safe()
+        if self.state.get("look_only"):
             return None
         if not self.care("seal")["on"]:
             for spot in ("/door", "/family"):

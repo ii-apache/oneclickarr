@@ -41,7 +41,7 @@ CARE = {
     "trash": {"on": True, "days": 30},
     "history": {"on": True},
     "family": {"on": False, "port": 8485, "news": "", "report": True},
-    "names": {"on": False, "ending": "home", "far": True},  # far: also through Tailscale
+    "names": {"on": False, "ending": "home", "far": True, "lock": True},  # far: also through Tailscale. lock: open the apps with https where that works
     "dns": {"on": False, "with": "quad9", "address": "", "self": True},  # encrypted DNS, see dns.py. self: this computer asks AdGuard Home too
     "shown": {"on": False, "key": ""},
     "self": {"on": True},
@@ -671,7 +671,7 @@ class Care:
             now = time.time()
             if not self.state["settings"] or self.state.get("look_only"):
                 continue
-            for name, every, work in (("already", 60, self.look_at_already), ("trouble", 60, lambda: self.look_for_trouble(now - last.get("smart", 0) > 1800)), ("brake", 60, self.brake), ("pace", 60, self.pace), ("night", 60, self.night), ("morning", 60, self.morning), ("trash", 3600, self.empty_old), ("mine", 3600, self.tidy_mine), ("mapped", 300, self.look_mapped), ("trial", 3600, self.trial_due), ("new", 6 * 3600, self.look_for_new), ("seal", 60, self.keep_seal), ("single", 60, self.keep_single), ("names", 60, self.keep_names), ("dns", 60, self.watch_dns), ("owner", 900, self.keep_owner), ("home", 60, self.keep_home), ("locks", 60, self.keep_locks), ("last words", 60, self.last_words)):
+            for name, every, work in (("already", 60, self.look_at_already), ("trouble", 60, lambda: self.look_for_trouble(now - last.get("smart", 0) > 1800)), ("brake", 60, self.brake), ("pace", 60, self.pace), ("night", 60, self.night), ("morning", 60, self.morning), ("trash", 3600, self.empty_old), ("mine", 3600, self.tidy_mine), ("mapped", 300, self.look_mapped), ("trial", 3600, self.trial_due), ("new", 6 * 3600, self.look_for_new), ("seal", 60, self.keep_seal), ("single", 60, self.keep_single), ("names", 60, self.keep_names), ("named", 20, self.look_named), ("dns", 60, self.watch_dns), ("owner", 900, self.keep_owner), ("home", 60, self.keep_home), ("locks", 60, self.keep_locks), ("last words", 60, self.last_words)):
                 if now - last.get(name, 0) < every:
                     continue
                 if name == "trouble" and now - last.get("smart", 0) > 1800:

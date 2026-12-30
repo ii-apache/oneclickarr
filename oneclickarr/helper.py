@@ -18,7 +18,7 @@ import threading
 import time
 import traceback
 
-from . import brings, catalog, connect, drives, engine, feeds, mail, others, outside, plugins, safe, vpn, widgets
+from . import brings, catalog, connect, drives, engine, feeds, mail, others, outside, plugins, pulse, safe, vpn, widgets
 from .backup import Backup
 from .bell import Bell
 from .bosses import Bosses
@@ -2095,6 +2095,13 @@ class Desk(Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Rep
         self.try_name()
 
 
+    def op_beat(self, _):
+        """See pulse.py."""
+        with self.telling:
+            self.view()
+        return {}
+
+
 class Talk(socketserver.StreamRequestHandler):
     def handle(self):
         line = self.rfile.readline(9 << 20)
@@ -2155,6 +2162,7 @@ def main():
     for what in (desk.open_family_door, desk.watch_self, desk.resume_line):
         careful(what)
     log.info("Ready")
+    pulse.watch(DOOR)
     door.serve_forever(60)
 
 

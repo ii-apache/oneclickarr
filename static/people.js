@@ -105,7 +105,7 @@ async function farDialog(first) {
 
 async function tellDialog(p) {
   const { password, home } = await ask("people", { what: "message", id: p.id }), mails = p.have.filter((a) => ["komga", "immich"].includes(a));
-  const local = ["localhost", "127.0.0.1"].includes(location.hostname), link = (a) => (local && home ? appUrl(a).replace(location.hostname, home) : appUrl(a));
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname), link = (a) => (local && home ? appUrl(a, "", true).replace(location.hostname, home) : appUrl(a, "", true));
   const others = p.have.filter((a) => (mails.includes(a) ? p.mails[a] : p.names[a]));
   const way = wayIn(p, desk.state.care.family.on && desk.state.tailnet?.on && (usable(p) || p.far) ? await pageOf(p) : null);
   const lines = [`Hi ${p.show}, here is your login.`, "", `Username: ${p.name}`, mails.some((a) => !others.includes(a)) && `In ${mails.filter((a) => !others.includes(a)).map(nameOf).join(" and ")}: ${p.sign_in}`, ...others.map((a) => `In ${nameOf(a)}: ${mails.includes(a) ? p.mails[a] : p.names[a]}`), `Password: ${password || "the one you already use"}`, "", ...p.have.filter((a) => appUrl(a)).map((a) => `${nameOf(a)}: ${link(a)}`), p.boss && ["", `You are an admin. This is the page of the server: ${local && home ? location.origin.replace(location.hostname, home) : location.origin}`].join("\n"), p.have.includes("jellyfin") && desk.state.apps.jellyfin?.moonfin && "On a phone or TV, get the app Moonfin. It asks for the address of Jellyfin.", "", "These addresses work on the home network.", ...(way.length ? ["", ...way] : [])].filter((l) => l || l === "");

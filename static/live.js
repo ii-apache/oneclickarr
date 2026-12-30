@@ -36,7 +36,7 @@ export const load = async () => take(await ask("state", { ...question(), mark: "
 function show() {
   if (!owed || busy()) return;
   owed = false;
-  paint();
+  try { paint(); } catch (e) { console.error(e); }  // one box that can't be drawn does not stop the others from being up to date
 }
 export async function refresh(quiet) {
   take(await ask("state", question()));

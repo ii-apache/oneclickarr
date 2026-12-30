@@ -6,6 +6,7 @@ import gzip
 import json
 import mimetypes
 import os
+import re
 
 STATIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
 PACK = (".js", ".css", ".html", ".svg", ".json", ".webmanifest")  # pictures and fonts are packed already
@@ -36,6 +37,17 @@ def file(name, headers):
         path, more = f"{path}.gz", [*more, ("Content-Encoding", "gzip")]
     with open(path, "rb") as f:
         return 200, f.read(), kind + ("; charset=utf-8" if kind.startswith("text/") else ""), more
+
+
+def front(name, headers, rules, spot):
+    """The page itself. It tries whether this device accepts the https of this server, so it may ask the addresses in this file of the helper, and no others."""
+    try:
+        with open(os.path.join(spot, "safe"), encoding="ascii") as f:
+            names = [f"{kind}://{n}" for n in f.read().split() if re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", n) for kind in ("https", "http")]
+    except (OSError, ValueError):
+        names = []
+    status, body, kind, more = file(name, {"Accept-Encoding": headers.get("Accept-Encoding", "")})  # always whole, because the rules can change while the file stays the same
+    return status, body, kind, [*((k, v) for k, v in more if k != "ETag"), ("Content-Security-Policy", rules.replace("connect-src 'self'", " ".join(["connect-src 'self'", *names])))]
 
 
 def build():

@@ -24,7 +24,7 @@ log = logging.getLogger("family")
 DOOR = os.environ.get("ONECLICKARR_FAMILY", "/family/family.sock")
 TOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC, DEVICES = os.path.join(TOP, "static"), os.path.join(TOP, "catalog", "devices.json")
-FILES = {"/": "family.html", "/family.js": "family.js", "/qr.js": "qr.js", "/ui.js": "ui.js", "/icons.js": "icons.js", "/look.js": "look.js", "/style.css": "style.css", **{f"/{f}.woff2": f"{f}.woff2" for f in ("inter", "nunito", "serif", "atkinson")}, "/icon.svg": "icon.svg"}
+FILES = {"/": "family.html", "/family.js": "family.js", "/qr.js": "qr.js", "/ui.js": "ui.js", "/icons.js": "icons.js", "/look.js": "look.js", "/secure.js": "secure.js", "/style.css": "style.css", **{f"/{f}.woff2": f"{f}.woff2" for f in ("inter", "nunito", "serif", "atkinson")}, "/icon.svg": "icon.svg"}
 ALWAYS = ("plex",)  # has accounts of its own, so OneClickarr can't know who uses it
 MOST = {"person": (4, 3600), "all": (30, 86400)}  # reports, so a child with a button does no harm
 
@@ -107,12 +107,12 @@ class Family:
                 continue
             state = "off" if own.get("off") else self.health.get(a, {}).get("state")
             mine = looks.get("apps", {}).get(a, {})
-            apps.append({"id": a, "name": mine.get("name") or self.apps[a]["name"], "text": self.apps[a]["tagline"], "icon": mine.get("icon") or self.apps[a].get("icon"), "color": mine.get("color") or self.apps[a].get("color"), "moonfin": a == "jellyfin" and self.moon, "port": own["port"], "path": (own.get("there") or {}).get("base", "") or "", "safe": bool((own.get("there") or {}).get("safe") or own.get("locked")), "user": p["email"] if a in ("komga", "immich") else (p.get("names") or {}).get(a, p["name"]),
+            apps.append({"id": a, "name": mine.get("name") or self.apps[a]["name"], "text": self.apps[a]["tagline"], "icon": mine.get("icon") or self.apps[a].get("icon"), "color": mine.get("color") or self.apps[a].get("color"), "named": a in self.by_name and self.by_name[a][1], "moonfin": a == "jellyfin" and self.moon, "port": own["port"], "path": (own.get("there") or {}).get("base", "") or "", "safe": bool((own.get("there") or {}).get("safe") or own.get("locked")), "user": p["email"] if a in ("komga", "immich") else (p.get("names") or {}).get(a, p["name"]),
                          "state": "works" if state == "running" else "busy" if not fresh or state in (None, "starting") else "broken"})
         f = self.care("family")
         net, invite = self.tailnet or {}, self.invite_of(p)
         away = {"host": net["name"], "here": far, "been": bool(p.get("far")), "invite": invite} if net.get("on") and (invite or p.get("far")) else None
-        return p, {"away": away, "style": {k: v for k, v in looks.get("style", {}).items() if k in ("accent", "corners", "font", "back", "cards", "shape") and v != "picture"}, "server": self.state["settings"]["name"], "name": p["show"], "news": f["news"], "report": f["report"], "apps": apps, "told": [r["app"] for r in self.state.get("reports", []) if r["who"] == p["show"]]}
+        return p, {"away": away, "safe": self.safe_doors(), "style": {k: v for k, v in looks.get("style", {}).items() if k in ("accent", "corners", "font", "back", "cards", "shape") and v != "picture"}, "server": self.state["settings"]["name"], "name": p["show"], "news": f["news"], "report": f["report"], "apps": apps, "told": [r["app"] for r in self.state.get("reports", []) if r["who"] == p["show"]]}
 
     moon, looked_again = False, 0
 
@@ -198,6 +198,9 @@ def helper(question):
         link.close()
 
 
+CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+
+
 class Page(http.server.BaseHTTPRequestHandler):
     server_version, sys_version, protocol_version, timeout = "OneClickarr", "", "HTTP/1.1", 30
 
@@ -209,7 +212,7 @@ class Page(http.server.BaseHTTPRequestHandler):
             body, more = serve.packed(json.dumps(body).encode(), self.headers)
         self.send_response(status)
         for key, value in {"Content-Type": kind, "Content-Length": str(len(body)), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex",
-                           "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'", **dict(more)}.items():
+                           "Content-Security-Policy": CSP, **dict(more)}.items():
             self.send_header(key, value)
         try:
             self.end_headers()
@@ -229,7 +232,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         name = FILES.get(path)
         if not name:
             return self.reply(404, {"error": "There is nothing here."})
-        return self.reply(*serve.file(name, self.headers))
+        return self.reply(*(serve.front(name, self.headers, CSP, os.path.dirname(DOOR)) if path == "/" else serve.file(name, self.headers)))
 
     do_HEAD = do_GET
 

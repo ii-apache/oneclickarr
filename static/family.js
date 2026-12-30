@@ -1,6 +1,7 @@
 // The page for family and friends: what works, their apps, how to set up a phone or TV, and a way to say that something is broken.
 import { h, icon, logo, pressed, toast } from "/ui.js";
 import { qr } from "/qr.js";
+import { httpsFor, tryHttps } from "/secure.js";
 
 const root = document.getElementById("app"), KEEP = "oneclickarr-family";
 const keep = (value) => { try { return value === undefined ? localStorage.getItem(KEEP) : localStorage.setItem(KEEP, value); } catch { return null; } };
@@ -16,7 +17,9 @@ async function send(path, body) {
   return got;
 }
 const host = () => (location.hostname.includes(":") ? `[${location.hostname.replace(/[[\]]/g, "")}]` : location.hostname);
-const address = (a, at = host()) => `http${a.safe ? "s" : ""}://${at}:${a.port}${a.path}`;
+// With https where this device opens that without a warning. An address for another place, or to type on a TV, has the number
+const address = (a, at) => (!at && a.named && httpsFor(a.id, seen.safe || []) ? `${httpsFor(a.id, seen.safe)}${a.path || "/"}` : byNumber(a, at || host()));
+const byNumber = (a, at = host()) => `http${a.safe ? "s" : ""}://${at}:${a.port}${a.path}`;
 const told = navigator.userAgent, touch = navigator.maxTouchPoints > 1;
 const HERE = /iPhone|iPad/.test(told) || (/Macintosh/.test(told) && touch) ? "iphone" : /Android/.test(told) ? (/TV|BRAVIA/.test(told) ? "googletv" : "android") : /Windows/.test(told) ? "windows" : /Macintosh/.test(told) ? "mac" : null; // what this page is open on
 const phone = ["iphone", "android"].includes(HERE) ? HERE : null;
@@ -101,7 +104,7 @@ function setUp() {
     h("div", {}, h("button", { onclick: () => goTo("device") }, "Another device"))];
 }
 function oneApp(a, way, d, here, open) {
-  const inBrowser = way.id === "browser", at = address(a), far = seen.away && !seen.away.here && address(a, seen.away.host), user = login(a), tv = d.like === "tv";
+  const inBrowser = way.id === "browser", at = inBrowser && d.id === HERE ? address(a) : byNumber(a), far = seen.away && !seen.away.here && address(a, seen.away.host), user = login(a), tv = d.like === "tv";
   const signIn = a.id === "plex" ? "Sign in with your own Plex account." : a.id === "vaultwarden" ? "Sign in, or press **Create account** the first time." : "Sign in with your username and password.";
   const steps = way.steps || (inBrowser
     ? [here ? "Press **Open**." : "Open the address below in the browser.", signIn, d.id === "iphone" ? "For an icon like an app, press the share sign and choose **Add to Home Screen**." : d.id === "android" ? "For an icon like an app, open the menu with the three dots and choose **Add to Home screen**." : "Save it as a bookmark, so you find it again."]
@@ -165,6 +168,7 @@ async function look() {
   let error = null;
   try { seen = await send("/look", {}); } catch (e) { error = e; if (!e.away) seen = null; }
   const now = JSON.stringify([seen, error?.message]);
+  if (seen) tryHttps(seen.safe || [], () => { if (seen && !document.querySelector("dialog")) redraw(); });
   if (now !== drawn) { drawn = now; if (seen) window.look.apply({ style: seen.style || {}, css: "", picture: "" }); redraw(error); }
 }
 addEventListener("hashchange", () => { key = location.hash.slice(1) || key; if (!preview) keep(key); seen = null; drawn = ""; look(); });

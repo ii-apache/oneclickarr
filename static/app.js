@@ -13,7 +13,7 @@ import { peoplePage } from "/people.js";
 import { addPage, appFile } from "/mine.js";
 import { pickNumbers } from "/numbers.js";
 import { checkPage, foundRows, historyPage, spacePage } from "/keep.js";
-import { settingsPage } from "/settings.js";
+import { farSteps, settingsPage } from "/settings.js";
 import { otherFor, otherPage } from "/others.js";
 import { bringPage, thereSettings } from "/bring.js";
 import { fieldFor } from "/fields.js";
@@ -21,6 +21,7 @@ import { already, canName, nameDialog, ownUrl } from "/already.js";
 import { appSide, appsPage, besideStore, inApps, inStore, kindSide, matesCard, pluginSide, pluginSides, stacksPage, storePage } from "/store.js";
 import { installApp } from "/install.js";
 import { widgetFields, widgetSwitch } from "/widgets.js";
+import { httpsFor, tryHttps } from "/secure.js";
 import { bringOver, firstOf, links, look, setStyle, style, wear } from "/looks.js";
 import { editApp } from "/custom.js";
 import { missing, missingNote } from "/able.js";
@@ -39,20 +40,24 @@ export const numberUrl = (id, path) => {
 };
 // Its name with a lock from Nginx Proxy Manager, if there is one
 export const lockOf = (id) => { const name = (desk.state.locks || []).find((n) => n.split(".")[0] === id); return name && `https://${name}/`; };
+// Its name with https, when this device opens those without a warning and the app answers there
+const safeUrl = (id) => { const { doors, named = [], names, locks = [] } = desk.state, url = named.includes(id) && httpsFor(id, doors.safe || []); return url && (url.slice(8) in names || locks.includes(url.slice(8))) ? url : null; };
 // The easy addresses only help on a device that finds them. The page itself was opened with one, or its own name works
 const doorOpens = () => location.hostname in desk.state.names || desk.state.doors.opens;
 const atHome = () => doorOpens() || fixedHost(location.hostname);
 const fixedHost = (name) => Object.values(desk.state.single.fixed).some((u) => new URL(u).hostname === name);
 // Where an app opens: the person's own name for it when there is one that works
-export const appUrl = (id, path) => {
+// others: for a message to somebody else, whose device may not know this server yet
+export const appUrl = (id, path, others) => {
+  const lock = others ? null : safeUrl(id);
   if (id === "vaultwarden" && !desk.state.apps[id]?.there) {  // it refuses to work without the lock
     const name = desk.state.seal.names && Object.keys(desk.state.names).find((n) => n.startsWith("vaultwarden."));
-    return lockOf(id) || (name && doorOpens() ? `https://${name}/` : numberUrl(id, path));
+    return (lock && `${lock}/`) || lockOf(id) || (name && doorOpens() ? `https://${name}/` : numberUrl(id, path));
   }
   const { fixed, safe } = desk.state.single;
-  if (!path && fixed[id] && atHome()) return fixed[id];  // the one login brings visitors back to this address only
-  const number = numberUrl(id, path), named = number && ownUrl(`app:${id}`);
-  return named ? (safe.includes(id) && desk.state.seal.names ? named.replace("http://", "https://") : named) + new URL(number).pathname + new URL(number).search + new URL(number).hash : number;
+  if (!path && fixed[id] && atHome() && !(lock && desk.state.enter.includes(id))) return fixed[id];  // the one login brings visitors back to this address only. Whoever is signed in by the Open button does not need it
+  const number = numberUrl(id, path), own = number && ownUrl(`app:${id}`), named = number && (own ? (safe.includes(id) && desk.state.seal.names ? own.replace("http://", "https://") : own) : lock);
+  return named ? named + new URL(number).pathname + new URL(number).search + new URL(number).hash : number;
 };
 // The Open button signs you in: just before a link to an app is followed, it goes past OneClickarr, which knows the login (enter.py)
 function signIn(e) {
@@ -258,16 +263,29 @@ export function guideLink(id) {
     return h("a", { href: /^https:/.test(to) ? to : "#", target: "_blank", rel: "noreferrer" }, text);
   };
 }
+// The easy address of an app, with https when this device opens it without a warning
+const easyUrl = (id) => { const name = `${id}.${desk.state.care.names.ending}`; return name in desk.state.names ? `${httpsFor(id, desk.state.doors.safe || []) === `https://${name}` || (id === "vaultwarden" && desk.state.seal.names) ? "https" : "http"}://${name}/` : null; };
 // The address of a port through Tailscale, once this server is signed in there
-const anywhere = (port, path = "") => (desk.state.tailnet?.on ? `http://${desk.state.tailnet.name}:${port}${path}` : null);
+const byNumber = (port, path = "") => (desk.state.tailnet?.on ? `http://${desk.state.tailnet.name}:${port}${path}` : null);
 function tailnetCard() {
   const net = desk.state.tailnet;
   if (!net) return null;
   if (!net.on) return h("div", { class: "card" }, h("h2", {}, net.waits ? "One step left: sign in" : "Tailscale is connecting"), net.waits && h("p", { class: "dim" }, "Use your Tailscale account, or make a free one there. This page notices by itself when you are done."), tailnetSignIn());
-  const open = desk.catalog.groups.flatMap((g) => g.apps).filter((a) => appUrl(a)), row = (item, port, path) => h("a", { href: anywhere(port, path), target: "_blank", rel: "noreferrer" }, item.icon ? logo(item) : h("img", { src: "/icon.svg", alt: "", width: 44, height: 44 }), h("div", { class: "tight grow" }, h("h3", {}, item.name), h("p", { class: "dim small address" }, anywhere(port))), icon("external-link"));
-  return h("div", { class: "card" }, h("h2", {}, "Reach your apps from anywhere"), h("p", { class: "dim" }, "Put Tailscale on your phone or laptop, sign in with the same account, and use these addresses. An app that you install later appears here by itself."), net.host && h("p", { class: "dim small" }, "This computer already had Tailscale, so OneClickarr uses that one. There is nothing to install."),
-    h("div", { class: "list" }, row({ name: "OneClickarr" }, location.port || 80), open.map((a) => row(desk.catalog.apps[a], desk.state.apps[a].port, desk.catalog.apps[a].open))),
-    h("p", { class: "dim small" }, net.ip && net.ip !== net.name && ["If the name does not work, use ", h("code", {}, net.ip), " in its place. "], net.ends && [`This sign-in ends on ${new Date(net.ends * 1000).toLocaleDateString()}. To keep it for good, press Disable key expiry for this computer on the `, h("a", { href: "https://login.tailscale.com/admin/machines", target: "_blank", rel: "noreferrer" }, "Machines page"), "."]));
+  const { names, care, far, doors } = desk.state, easy = care.names.on && care.names.far, ready = easy && far?.route === "ok" && far.names === "ok", all = desk.catalog.groups.flatMap((g) => g.apps).filter((a) => a !== "authelia" && appUrl(a));
+  const row = (item, url) => h("a", { href: url, target: "_blank", rel: "noreferrer" }, item.icon ? logo(item) : h("img", { src: "/icon.svg", alt: "", width: 56, height: 56 }), h("div", { class: "tight grow" }, h("h3", {}, item.name), h("p", { class: "dim small address" }, url.replace(/^https?:\/\//, "").replace(/\/.*/, ""))), icon("external-link"));
+  const number = (a) => { const at = new URL(numberUrl(a)); at.hostname = net.name; return at.href; }, own = { name: "OneClickarr" };
+  const lines = (named) => [row(own, named ? easyUrl("oneclickarr") : byNumber(doors.port)), ...all.map((a) => row(desk.catalog.apps[a], (named && easyUrl(a)) || number(a)))];
+  return h("div", { class: "card" }, h("h2", {}, "Reach your apps from anywhere"),
+    easy && easyUrl("oneclickarr") ? [
+      h("p", { class: "dim" }, "Put Tailscale on your phone or laptop and sign in with the same account. Then the same easy addresses open there as at home. An app that you install later appears here by itself."),
+      !ready && h("div", { class: "card inner" }, h("h3", {}, "So that the names work away from home"), farSteps()),
+      h("div", { class: "list" }, lines(true)),
+      fold("tailscale numbers", "Addresses with a number", h("p", { class: "dim small" }, `These work without the steps above, and for friends you only shared this server with.${net.ip && net.ip !== net.name ? ` If the name does not work, use ${net.ip} in its place.` : ""}`), h("div", { class: "list" }, lines(false)))]
+      : [h("p", { class: "dim" }, "Put Tailscale on your phone or laptop, sign in with the same account, and use these addresses. An app that you install later appears here by itself."),
+        !desk.state.look_only && h("div", { class: "note" }, icon("lightbulb"), h("div", {}, "Easier to remember: with easy addresses, these become jellyfin.home and so on. ", h("a", { href: "#/settings/network/names" }, care.names.on ? "Switch on Also away from home" : "Switch on Easy addresses"), ".")),
+        h("div", { class: "list" }, lines(false)), net.ip && net.ip !== net.name && h("p", { class: "dim small" }, "If the name does not work, use ", h("code", {}, net.ip), " in its place.")],
+    net.host && h("p", { class: "dim small" }, "This computer already had Tailscale, so OneClickarr uses that one. There is nothing to install."),
+    net.ends && h("p", { class: "dim small" }, `This sign-in ends on ${new Date(net.ends * 1000).toLocaleDateString()}. To keep it for good, press Disable key expiry for this computer on the `, h("a", { href: "https://login.tailscale.com/admin/machines", target: "_blank", rel: "noreferrer" }, "Machines page"), "."));
 }
 function appPage(id, tab) {
   const spec = desk.catalog.apps[id];
@@ -318,11 +336,11 @@ function appPage(id, tab) {
 const folded = new Set();
 const fold = (id, title, ...inside) => h("details", { open: folded.has(id), ontoggle: (e) => { if (e.target.open) folded.add(id); else folded.delete(id); } }, h("summary", {}, title), ...inside);
 function overview(id) {
-  const spec = desk.catalog.apps[id], own = desk.state.apps[id], url = appUrl(id), far = id !== "tailscale" && url && anywhere(own.port), { user, email } = desk.state.settings, short = (u) => u.replace(/\/web\/.*|\/Moonfin\/.*/, "/");
+  const spec = desk.catalog.apps[id], own = desk.state.apps[id], url = appUrl(id), net = desk.state.tailnet, whole = desk.state.far?.route === "ok" && desk.state.far.names === "ok" && easyUrl(id), far = id !== "tailscale" && url && net?.on && (whole || byNumber(own.port)), { user, email } = desk.state.settings, short = (u) => u.replace(/\/web\/.*|\/Moonfin\/.*/, "/");
   const name = own.there ? own.there.user : { login: own.user || spec.user || user, email: own.email || email || `${user}@example.com` }[spec.signin];
   const mine = desk.me && desk.state.people.find((p) => p.id === desk.me.id && p.have.includes(id)), as = mine && (["komga", "immich"].includes(id) ? mine.mails[id] || mine.sign_in : mine.names[id] || mine.name);
   const line = (title, value, text) => h("div", {}, h("div", { class: "tight grow" }, h("p", { class: "dim small" }, title), h("b", { class: "address" }, value), text && h("p", { class: "dim small" }, text)), copyable(value));
-  const more = [url && ownUrl(`app:${id}`) && line("With its number, at home", short(numberUrl(id))), lockOf(id) && !url?.startsWith("https") && line("With a lock", lockOf(id)), far && line("From anywhere, through Tailscale", far)].filter(Boolean);
+  const more = [url && (ownUrl(`app:${id}`) || url.startsWith(safeUrl(id) || "-")) && line("With its number, at home", short(numberUrl(id))), lockOf(id) && !url?.startsWith("https") && line("With a lock", lockOf(id)), far && line("From anywhere, through Tailscale", far)].filter(Boolean);
   const ways = [url && line("Address", short(url)), as ? line("Sign in as", as, "And your own password") : desk.me ? null : name && line(spec.signin === "email" && !own.there ? "Sign in with this e-mail address" : "Sign in as", name, own.there ? "And the password you already had" : "And your app password, the one for all your apps")].filter(Boolean);
   const todo = [...(own.snags || []).map((t) => [t, "settings"]), ...(own.todo || []).map((t) => [t, "guide"])];
   return [
@@ -339,7 +357,7 @@ export function appMenu(id, here) {
   const power = (what, name, i) => ({ icon: i, name, off, run: () => start("power", { app: id, what }) });
   return [
     !here && Boolean(url) && own.state !== "stopped" && { icon: "external-link", name: `Open ${own.moonfin ? "Moonfin" : spec.name}`, href: url, out: true },
-    Boolean(ownUrl(`app:${id}`)) && own.state !== "stopped" && { icon: "globe", name: "Open with its number", href: numberUrl(id), out: true },
+    Boolean(ownUrl(`app:${id}`) || (url && url.startsWith(safeUrl(id) || "-"))) && own.state !== "stopped" && { icon: "globe", name: "Open with its number", href: numberUrl(id), out: true },
     canName(id) && { icon: "at-sign", name: "Easy address", off, run: () => nameDialog(id) },
     !here && { icon: "info", name: "Overview", href: `#/app/${id}` }, !here && { icon: "book-marked", name: "Guide", href: `#/app/${id}/guide` }, !here && { icon: "settings", name: "Settings", href: `#/app/${id}/settings` },
     !here && null,
@@ -458,7 +476,8 @@ function logView(id) {
 export const MORE_GUIDES = [["help", "Getting help", "What to try first, and who to ask", "life-buoy", "#c2410c"], ["grows", "How OneClickarr grows", "What each app adds, and how they connect", "blocks", "#0f766e"], ["look", "Make it look like yours", "Colors, text size, menu, names and your own picture", "palette", "#c2348b"], ["stacks", "Stacks", "Everything for one purpose, in one press", "layers", "#7b5cc4"], ["already", "What you already have", "Your own VPN, backups, UPS, updates and names", "package-open", "#9a5b13"], ["anyapp", "Add any app", "What is not in the App store", "package-plus", "#46518c"], ["systems", "Your computer", "Linux, NAS, Windows, Mac and Raspberry Pi", "monitor", "#3a5a72"], ["signin", "Signing in", "Your two logins, one login for all, and what to do when you forgot one", "key-round", "#b07a12"], ["dns", "Encrypted DNS", "Nobody reads which websites you look up", "lock", "#1f7a4d"], ["storage", "NAS, RAID and USB disks", "Keep your movies on other drives", "server", "#3a5a72"], ["people", "Accounts for other people", "Everybody gets their own login", "users", "#8944ab"], ["family", "A page for your family", "What works, their apps, and help for a phone or TV", "smartphone", "#c4236b"], ["alerts", "Messages on your phone", "Know when something needs you", "bell", "#c4231b"], ["safety", "Safety, undo and a server in use", "Look only, Fix it, the trash and updates", "shield-check", "#248a3d"], ["names", "Easy addresses", "jellyfin.home instead of a number", "globe", "#0f766e"], ["backup", "Backups", "Copies on a USB disk, a NAS or online", "archive", "#0f766e"], ["ups", "UPS and power cuts", "Shut down safely when the power is out", "battery-charging", "#248a3d"]];
 // ---- Which page ----
 const comparing = (a) => { const v = chooseView(a, desk); return [v, { side: kindSide, here: v.kind }]; };
-function open(fresh) {
+function open(fresh) { try { openPage(fresh); } catch (e) { broke(e); } }
+function openPage(fresh) {
   if (!desk.state.ready) { root.replaceChildren(setupPage(async (whole) => { await refresh(true); const to = whole ? "#/" : "#/store"; if ((location.hash || "#/") === to) open(); else location.hash = to; })); view = null; return; }
   const [, page, a, b] = (location.hash || "#/").split("/");
   view?.leave?.();
@@ -486,6 +505,12 @@ function redraw() {
   const focused = document.activeElement?.getAttribute?.("aria-label"), at = document.activeElement?.closest?.("#app") && focused;
   draw();
   if (at && document.activeElement === document.body) root.querySelector(`[aria-label="${CSS.escape(at)}"]`)?.focus();
+}
+// A page that can't be shown says so, and the menu stays, so that nobody is stuck on it
+function broke(e) {
+  console.error(e);
+  view = null;
+  frame(h("main", { class: "narrow" }, h("div", { class: "card" }, h("h2", {}, "This page can't be shown right now"), h("p", { class: "dim" }, "Your apps are not affected. Load the page again, and if it stays, send this line with your question for help."), h("code", {}, `${e.name}: ${e.message}`.slice(0, 300)), h("div", {}, h("button", { class: "main", onclick: () => location.reload() }, "Load again")))));
 }
 let lastPlace = "";
 addEventListener("hashchange", () => { const parts = location.hash.split("/"), place = parts.slice(0, parts[1] !== "guides" ? 3 : { app: 4, plugin: 5 }[parts[2]] || 3).join("/"); open(place !== lastPlace); if (place !== lastPlace) view?.land?.(); lastPlace = place; });
@@ -517,5 +542,9 @@ async function enter() {
   if (!location.hash && first && first !== "#/" && !window.look.plain) history.replaceState(null, "", first);
   open();
   begin(redraw, () => Boolean(root.querySelector("dialog")));
+  const https = (now) => tryHttps(desk.state.doors?.safe || [], () => { if (!root.querySelector("dialog") && !document.activeElement?.closest?.("input, textarea, select")) open(); }, now);
+  https(true);
+  setInterval(https, 5000);  // it asks nothing as long as nothing is different, see secure.js
+  addEventListener("focus", () => https(!httpsFor("x", desk.state.doors?.safe || [])));  // back from the page that shows how a device gets to know the server
 }
 enter().catch((e) => root.replaceChildren(h("main", { class: "narrow" }, h("p", { class: "bad" }, e.message))));

@@ -234,7 +234,7 @@ class Page(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
-        if path == "/healthz":
+        if path in ("/healthz", "/.oneclickarr/healthz"):  # the second one is asked on the name of an app, see static/secure.js
             return self.reply(200, {"ok": True}, extra=[("Cross-Origin-Resource-Policy", "cross-origin")])  # /trust asks for it with the lock
         if path == "/api/session":
             keeper = self.server.keeper
@@ -263,7 +263,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         name = FILES.get(path)
         if not name:
             return self.reply(404, {"error": "There is nothing here."})
-        return self.reply(*serve.file(name, self.headers))
+        return self.reply(*(serve.front(name, self.headers, HEADERS["Content-Security-Policy"], os.path.dirname(DOOR)) if path == "/" else serve.file(name, self.headers)))
 
     do_HEAD = do_GET
 

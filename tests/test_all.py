@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
@@ -19,7 +20,7 @@ from unittest import mock
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HOME)
 from oneclickarr import line  # noqa: E402
-from oneclickarr import already, backup, bell, brings, bring, care, catalog, connect, drives, family, far, feeds, files, folders, helper, live, mail, mend, more, net, others, people, plugins, prices, proxy, repair, hardware, look, safe, serve, patches, snmp, space, ups, vpn  # noqa: E402
+from oneclickarr import already, backup, bell, brings, bring, care, catalog, connect, drives, enter, family, far, feeds, files, folders, helper, live, mail, mend, more, net, others, people, plugins, prices, proxy, repair, hardware, look, safe, serve, patches, snmp, space, ups, vpn  # noqa: E402
 
 ORDER, APPS = catalog.load()
 LINK = re.compile(r"\]\(((?:guide|page|app|https?):[^)]*)\)")
@@ -1540,6 +1541,114 @@ class InstallLine(unittest.TestCase):
         again.resume_line()
         self.assertEqual([j["title"] for j in again.jobs], ["Finishing what was interrupted", "Installing 2 apps", "Installing Dozzle"])
         self.assertEqual(again.next_job()["apps"], ["sonarr"])
+
+
+
+class Https(unittest.TestCase):
+    """An app only opens with https where that works: on the server (try_named) and on the device (secure.js, which may ask what serve.front lets it)."""
+
+    def desk(self, **care):
+        d = helper.Desk.__new__(helper.Desk)
+        d.apps = {a: {"open": "/web/"} if a == "jellyfin" else {} for a in ("jellyfin", "adguard", "proxy", "homeassistant")}
+        d.state = {"apps": {a: {"port": 1} for a in d.apps}, "care": {"names": {"on": True, **care}}, "names": {"locked": True, "hosts": {f"{a}.home": n for n, a in enumerate(d.apps, 1)}}}
+        d.health, d.by_name = {a: {"state": "running"} for a in d.apps}, {}
+        d.gateway, d.changed, d.box = lambda: "gate", lambda: None, lambda: types.SimpleNamespace(url=lambda a: f"http://{a}:1")
+        return d
+
+    def test_which_name_a_device_tries(self):
+        self.assertEqual(self.desk().safe_doors(), ["adguard.home"])
+        self.assertEqual(self.desk(lock=False).safe_doors(), [])
+        d = self.desk()
+        d.state["names"]["locked"] = False
+        self.assertEqual(d.safe_doors(), [])
+        d.state["locks"] = {"mine": {"jellyfin.example.org": 5}}
+        self.assertEqual(d.safe_doors(), ["jellyfin.example.org"])
+        d.state["names"]["locked"] = True
+        self.assertEqual(d.safe_doors(), ["jellyfin.example.org", "adguard.home"])
+
+    def test_an_app_that_refuses_its_name_keeps_its_number(self):
+        d, asked = self.desk(), []
+
+        def answer(url, headers=None, **_):
+            asked.append(url)
+            name = headers.get("Host")
+            if name == "proxy.home":
+                raise net.Refused(0, "no answer")
+            return types.SimpleNamespace(status=400 if name == "homeassistant.home" else 401 if "adguard" in (name or url) else 200)
+        with mock.patch.object(more, "ask", answer):
+            d.try_named()
+            self.assertEqual(d.more_named(), ["adguard", "jellyfin"])
+            self.assertIn("http://gate/web/", asked)
+            before = len(asked)
+            d.try_named()  # only the one without an answer is asked again
+            self.assertEqual(len(asked) - before, 2)
+            d.state["names"]["hosts"].pop("jellyfin.home")
+            d.try_named()
+            self.assertEqual(d.more_named(), ["adguard"])
+
+    def test_the_page_may_only_ask_what_the_helper_wrote_down(self):
+        with tempfile.TemporaryDirectory() as spot:
+            rules = "default-src 'none'; connect-src 'self'; form-action 'none'"
+            said = lambda: dict(serve.front("index.html", {"If-None-Match": "*"}, rules, spot)[3])["Content-Security-Policy"]  # noqa: E731
+            self.assertEqual(said(), rules)
+            with open(f"{spot}/safe", "w") as f:
+                f.write("adguard.home evil.org;script-src x_y")
+            self.assertEqual(said(), "default-src 'none'; connect-src 'self' https://adguard.home http://adguard.home; form-action 'none'")
+
+
+class Guard(unittest.TestCase):
+    """The helper is started again when it is stuck, and only then."""
+
+    def run_it(self, stuck):
+        with tempfile.TemporaryDirectory() as spot:
+            code = f"""
+import sys, threading, time, socketserver
+sys.path.insert(0, {os.path.dirname(os.path.dirname(os.path.abspath(__file__)))!r})
+from oneclickarr import pulse
+lock = threading.Lock()
+class Talk(socketserver.StreamRequestHandler):
+    def handle(self):
+        self.rfile.readline()
+        with lock:
+            self.wfile.write(b'{{"ok": false, "error": "x"}}\\n')
+class Door(socketserver.ThreadingUnixStreamServer):
+    daemon_threads = True
+door = Door({spot!r} + "/s", Talk)
+threading.Thread(target=door.serve_forever, daemon=True).start()
+pulse.watch({spot!r} + "/s", every=0.1, limit=1)
+time.sleep(0.5)
+def holds_it():
+    lock.acquire(); time.sleep(60)
+if {stuck}:
+    threading.Thread(target=holds_it, daemon=True).start()
+time.sleep(3)
+print("still there")
+"""
+            return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30)
+
+    def test_a_stuck_one_ends_and_says_where(self):
+        got = self.run_it(True)
+        self.assertNotEqual(got.returncode, 0)
+        self.assertNotIn("still there", got.stdout)
+        self.assertIn("holds_it", got.stderr)
+
+    def test_a_healthy_one_goes_on(self):
+        got = self.run_it(False)
+        self.assertEqual((got.returncode, got.stdout.strip()), (0, "still there"), got.stderr)
+
+
+class Entering(unittest.TestCase):
+    def test_a_click_does_not_wait_for_a_slow_app(self):
+        d, asked, go = types.SimpleNamespace(entering={}), [], threading.Event()
+        d.sign_in_for = lambda a, origin, who: (asked.append(a), go.wait(5), {"cookies": ["x=1"]})[2]
+        soon = lambda: enter.Enter.sign_in_soon(d, "kavita", "http://x", None)  # noqa: E731
+        with mock.patch.object(enter, "PATIENCE", 0.1):
+            for _ in range(2):
+                with self.assertRaises(TimeoutError):
+                    soon()
+        self.assertEqual(asked, ["kavita"])  # the second click waited for the same one
+        go.set()
+        self.assertEqual(soon(), {"cookies": ["x=1"]})
 
 
 if __name__ == "__main__":

@@ -251,6 +251,7 @@ class Proxy:
         with self.lock:
             self.state["locks"] = {"mine": mine, "want": {n: list(v) for n, v in want.items()}, "told": told}
             self.save()
+        self.show_safe()
         if mine and fresh:
             self.tell_new_names(lambda text: self.step(job, text))
         if "vaultwarden" in self.state["apps"] and not self.brought("vaultwarden"):

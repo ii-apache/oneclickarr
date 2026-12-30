@@ -10,6 +10,7 @@ import { patchCard } from "/patches.js";
 import { tour } from "/tour.js";
 import { widgetFields } from "/widgets.js";
 import { lookPage } from "/custom.js";
+import { httpsFor, whyNot } from "/secure.js";
 import { ownStyle, style } from "/looks.js";
 
 const care = (part) => desk.state.care[part];
@@ -202,21 +203,22 @@ const outside = (href, text) => h("a", { class: "button", href, target: "_blank"
 const task = (done, title, ...body) => h("div", { class: `task${done ? " done" : ""}` }, h("span", { class: "tick-off", "aria-label": done ? "Done" : "To do" }, done && icon("check")), h("div", { class: "stack" }, h("h3", {}, title), !done && body));
 const value = (label, text) => h("div", { class: "value" }, h("span", { class: "dim small" }, label), h("code", {}, text), copyable(text));
 // The same names away from home. What is still missing is read from Tailscale itself.
-function namesFar() {
+export function farSteps() {
   const n = care("names"), net = desk.state.tailnet, far = desk.state.far, name = net?.on && net.name.split(".")[0];
-  const ways = () => {
-    if (!net) return [h("p", { class: "dim small" }, "For this you need Tailscale, a free private line between your devices and this server."), jobs("tailscale").length ? jobs("tailscale") : h("div", {}, h("button", { class: "main", onclick: pressed(null, async () => { await getTailscale(); }) }, "Get Tailscale"))];
-    if (!net.on) return [h("p", { class: "dim small" }, "One step left for Tailscale itself: sign in, or make a free account there."), tailnetSignIn()];
-    if (!far) return [h("p", { class: "row dim small" }, h("span", { class: "spin" }), "Looking at Tailscale")];
-    if (far.route === "ok" && far.names === "ok") return [h("div", { class: "note good" }, icon("check"), h("div", {}, `Tailscale knows the names. Jellyfin.${n.ending} and the others open on every device where Tailscale is on.`.replace("Jellyfin.", "jellyfin.")))];
-    const blind = !far.at;
-    if (blind) return [note("OneClickarr can't read the settings of this Tailscale, so it can't say whether the names work away from home. ", h("a", { href: "#/guides/names/away-from-home" }, "The guide"), " shows the two steps.")];
-    return [h("p", { class: "dim small" }, "Two steps on the website of Tailscale, once. The marks here change by themselves a few seconds after you press Save there."),
-      far.route === "offer" ? task(false, "Share the address of this server", h("p", { class: "dim small" }, `This computer had Tailscale before OneClickarr, so nothing is changed there without you. This lets it pass on one address, ${far.at}, and nothing else of your home.`), h("div", {}, h("button", { class: "main", onclick: pressed(null, async () => { await ask("far", { what: "offer" }); await refresh(true); redrawNames(); }) }, "Do it")))
-        : task(far.route === "ok", "Allow the address of this server", h("p", { class: "dim small" }, "On the Machines page, press the three dots next to ", h("b", {}, name), " and choose ", h("b", {}, "Edit route settings"), " (it can also be called Edit subnet routes). Tick ", h("b", {}, `${far.at}/32`), " and press ", h("b", {}, "Save"), "."), h("div", {}, outside(`${ADMIN}/machines`, "Open the Machines page"))),
-      task(far.names === "ok", "Say who knows the names", far.names === "other" && note(`Tailscale asks ${far.other} for names that end in .${n.ending}. That has to be this server.`), far.names === null && note("OneClickarr can't see whether this step is done."), h("p", { class: "dim small" }, "On the DNS page, press ", h("b", {}, "Add nameserver"), ", then ", h("b", {}, "Custom"), ". Fill in the address, switch on ", h("b", {}, "Restrict to domain"), ", fill in the ending, and press ", h("b", {}, "Save"), "."), value("Nameserver", far.at), value("Domain", n.ending), h("div", {}, outside(`${ADMIN}/dns`, "Open the DNS page")))];
-  };
-  return [toggle("Also away from home", "The same names, on every device where Tailscale is on.", n.far, async (on) => { await save("names", { far: on }); redrawNames(); }, false), n.far && ways()];
+  if (!net) return [h("p", { class: "dim small" }, "For this you need Tailscale, a free private line between your devices and this server."), jobs("tailscale").length ? jobs("tailscale") : h("div", {}, h("button", { class: "main", onclick: pressed(null, async () => { await getTailscale(); }) }, "Get Tailscale"))];
+  if (!net.on) return [h("p", { class: "dim small" }, "One step left for Tailscale itself: sign in, or make a free account there."), tailnetSignIn()];
+  if (!far) return [h("p", { class: "row dim small" }, h("span", { class: "spin" }), "Looking at Tailscale")];
+  if (far.route === "ok" && far.names === "ok") return [h("div", { class: "note good" }, icon("check"), h("div", {}, `Tailscale knows the names. Jellyfin.${n.ending} and the others open on every device where Tailscale is on.`.replace("Jellyfin.", "jellyfin.")))];
+  const blind = !far.at;
+  if (blind) return [note("OneClickarr can't read the settings of this Tailscale, so it can't say whether the names work away from home. ", h("a", { href: "#/guides/names/away-from-home" }, "The guide"), " shows the two steps.")];
+  return [h("p", { class: "dim small" }, "Two steps on the website of Tailscale, once. The marks here change by themselves a few seconds after you press Save there."),
+    far.route === "offer" ? task(false, "Share the address of this server", h("p", { class: "dim small" }, `This computer had Tailscale before OneClickarr, so nothing is changed there without you. This lets it pass on one address, ${far.at}, and nothing else of your home.`), h("div", {}, h("button", { class: "main", onclick: pressed(null, async () => { await ask("far", { what: "offer" }); await refresh(true); redrawNames(); }) }, "Do it")))
+      : task(far.route === "ok", "Allow the address of this server", h("p", { class: "dim small" }, "On the Machines page, press the three dots next to ", h("b", {}, name), " and choose ", h("b", {}, "Edit route settings"), " (it can also be called Edit subnet routes). Tick ", h("b", {}, `${far.at}/32`), " and press ", h("b", {}, "Save"), "."), h("div", {}, outside(`${ADMIN}/machines`, "Open the Machines page"))),
+    task(far.names === "ok", "Say who knows the names", far.names === "other" && note(`Tailscale asks ${far.other} for names that end in .${n.ending}. That has to be this server.`), far.names === null && note("OneClickarr can't see whether this step is done."), h("p", { class: "dim small" }, "On the DNS page, press ", h("b", {}, "Add nameserver"), ", then ", h("b", {}, "Custom"), ". Fill in the address, switch on ", h("b", {}, "Restrict to domain"), ", fill in the ending, and press ", h("b", {}, "Save"), "."), value("Nameserver", far.at), value("Domain", n.ending), h("div", {}, outside(`${ADMIN}/dns`, "Open the DNS page")))];
+}
+function namesFar() {
+  const n = care("names");
+  return [toggle("Also away from home", "The same names, on every device where Tailscale is on.", n.far, async (on) => { await save("names", { far: on }); redrawNames(); }, false), n.far && farSteps()];
 }
 // OneClickarr itself: its name, and the number that opens it whatever happens to the names
 function ownDoor() {
@@ -225,11 +227,20 @@ function ownDoor() {
   return h("div", { class: "card inner" }, h("div", { class: "row" }, h("img", { src: "/icon.svg", alt: "", width: 40, height: 40 }), h("div", { class: "tight grow" }, h("h3", {}, "OneClickarr"), h("p", {}, link(doors.name))), h("span", { class: `pill${doors.opens ? " good" : doors.opens === false ? " bad" : ""}` }, doors.opens ? "Works" : doors.opens === false ? "Does not open" : "Being checked")),
     doors.numbers.length > 0 && h("div", { class: "note" }, icon("shield-check"), h("div", {}, "You can't be locked out: ", doors.numbers.map((n, i) => [i ? " and " : "", h("b", {}, link(n))]), doors.numbers.length > 1 ? " open" : " opens", " this page even when AdGuard Home or the names have a problem. Save it as a bookmark.")));
 }
+// The apps open with https on devices that know this server. This says how it is with the one in front of you
+function withLock() {
+  const n = care("names"), { doors } = desk.state;
+  return [toggle("Open apps with https", "The icons and buttons lead to https, on every device that knows this server. On others they open without, so nobody gets a warning.", n.lock, async (on) => { await save("names", { lock: on }); redrawNames(); }, false),
+    n.lock && (!desk.state.seal.names ? note("Your easy addresses have no https yet. ", h("a", { href: "#/settings/network/seal" }, "See why"), ".")
+      : httpsFor("x", doors.safe || []) ? h("div", { class: "note good" }, icon("lock"), h("div", {}, "This device knows your server, so your apps open with https here."))
+        : whyNot() === "certificate" ? h("div", { class: "note" }, icon("info"), h("div", { class: "row wrap grow" }, h("span", { class: "grow" }, "This device does not know your server yet, so your apps open without https here."), h("a", { class: "button", href: "/trust", target: "_blank" }, "Set up this device")))
+          : whyNot() === "name" ? note("This device does not find the easy addresses, so your apps open with their numbers here. It has to ask AdGuard Home, which your router can tell it. ", h("a", { href: "#/guides/app/adguard/then-for-the-whole-house" }, "Show me how"), ".") : null)];
+}
 function namesPart() {
   const n = care("names"), told = Object.keys(desk.state.names || {}).sort(), work = jobs("adguard");
   return part("names", "Easy addresses", `Open your apps as jellyfin.${n.ending} and so on, without numbers. AdGuard Home tells your devices the names, so your router has to use it.`, () => [
     work, ownDoor(), told.length ? h("div", { class: "facts cols" }, told.filter((t) => `http://${t}` !== desk.state.doors.name).map((t) => h("div", { class: "yes" }, icon("check"), h("a", { href: `http://${t}/`, target: "_blank", rel: "noreferrer" }, t)))) : h("p", { class: "dim small" }, "The names are being set up."),
-    choose("names", "ending", "Ending", [["home", ".home"], ["home.arpa", ".home.arpa (the official one)"], ["lan", ".lan"], ["internal", ".internal"]], "Type a / after the address the first time, or your browser may search for it instead."), namesFar(), note("Your old addresses go on working too.")], () => (work.length ? work : null), turnNames);
+    choose("names", "ending", "Ending", [["home", ".home"], ["home.arpa", ".home.arpa (the official one)"], ["lan", ".lan"], ["internal", ".internal"]], "Type a / after the address the first time, or your browser may search for it instead."), withLock(), namesFar(), note("Your old addresses go on working too.")], () => (work.length ? work : null), turnNames);
 }
 // Encrypted DNS: one press puts in what is missing, tries it and switches it on. See dns.py
 const ASKED = { quad9: ["Quad9", "Non-profit from Switzerland. Does not keep who asked, and blocks dangerous websites too"], cloudflare: ["Cloudflare", "Company from the US, very fast. Deletes its records within 25 hours"], adguard: ["AdGuard DNS", "Company from Cyprus. The one without blocking, because your AdGuard Home does that"], own: ["Another one", "Type the address your provider shows"] };
@@ -290,7 +301,7 @@ function locksPart() {
 }
 // This card follows what happens, without touching the rest of the page
 let namesSeen = "";
-const namesNow = () => JSON.stringify([care("names"), desk.state.names, desk.state.doors, desk.state.far, desk.state.tailnet, desk.state.apps.adguard?.state, jobs("adguard").length, desk.state.jobs.filter((j) => j.apps.some((a) => ["adguard", "tailscale"].includes(a)))]);
+const namesNow = () => JSON.stringify([care("names"), whyNot(), desk.state.seal.names, desk.state.names, desk.state.doors, desk.state.far, desk.state.tailnet, desk.state.apps.adguard?.state, jobs("adguard").length, desk.state.jobs.filter((j) => j.apps.some((a) => ["adguard", "tailscale"].includes(a)))]);
 function redrawNames() { namesSeen = namesNow(); document.getElementById("names")?.replaceWith(namesPart()); }
 const followNames = () => { const card = document.getElementById("names"); if (card && namesNow() !== namesSeen && !(card.contains(document.activeElement) && document.activeElement.tagName === "SELECT")) redrawNames(); };
 function network() {

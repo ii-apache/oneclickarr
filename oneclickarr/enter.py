@@ -5,11 +5,13 @@ ENTER = {app: fn(box) -> {"cookies": [what the app sets]} or {"store": {what its
 a browser shares them between all numbers of one computer. What a page keeps itself ("store") only works with an easy address, where
 OneClickarr can answer on the app's own name.
 """
+import concurrent.futures
 import contextlib
 import json
 import logging
 import re
 import secrets
+import threading
 import time
 import urllib.parse
 
@@ -22,6 +24,7 @@ from .proxy import DOOR
 
 log = logging.getLogger("helper")
 ROOM = 30  # seconds between pressing Open and arriving
+PATIENCE = 6  # seconds a click waits for the sign-in. A browser asks one server only six things at a time, so a few slow apps would hold up the whole page
 KEPT = 4 * 3600  # a sign-in is used again for this long, so that the apps don't collect them
 
 
@@ -269,7 +272,24 @@ def fitting(cookie, lock):
 
 
 class Enter:
-    tickets, entered = {}, {}
+    tickets, entered, entering = {}, {}, {}
+
+    def sign_in_soon(self, a, origin, who):
+        """The sign-in, if it comes quickly. A slow one goes on by itself, so that the next click has it. Never two at once for the same app and person."""
+        mark = (a, origin, who["name"] if who else "")
+        now = self.entering.get(mark)
+        if not now:
+            now = self.entering[mark] = concurrent.futures.Future()
+
+            def go():
+                try:
+                    now.set_result(self.sign_in_for(a, origin, who))
+                except Exception as e:  # the one who waits gets it
+                    now.set_exception(e)
+                finally:
+                    self.entering.pop(mark, None)
+            threading.Thread(target=go, daemon=True).start()
+        return now.result(PATIENCE)
 
     def started_at(self, a):
         """When the container of an app came up."""
@@ -297,7 +317,10 @@ class Enter:
         if not self.state.get("names", {}).get("door") if named else a in KEEPS:
             return {}
         try:
-            got = self.sign_in_for(a, f"{at.scheme}://{at.netloc}", who)
+            got = self.sign_in_soon(a, f"{at.scheme}://{at.netloc}", who)
+        except concurrent.futures.TimeoutError:
+            log.info("Open %s without signing in: it takes too long just now", self.apps[a]["name"])
+            return {}
         except (Refused, Snag, KeyError, ValueError, TypeError, IndexError, OSError) as e:
             log.info("Open %s without signing in: %s", self.apps[a]["name"], connect.plain(e)[:160])
             return {}

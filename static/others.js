@@ -65,7 +65,7 @@ function addresses(o) {
   const line = (title, url, text) => h("div", {}, h("div", { class: "tight grow" }, h("p", { class: "dim small" }, title), h("b", { class: "address" }, url || text), url && text && h("p", { class: "dim small" }, text)), url && copyable(url));
   return h("section", {}, h("h2", {}, "How to open it"), h("div", { class: "card" }, h("div", { class: "list" }, [
     o.address && line("Easy address", `http://${o.address}/`), line(o.address ? "With its number, at home" : "At home", number),
-    net?.on && line("From anywhere, through Tailscale", `${o.web.safe ? "https" : "http"}://${net.name}:${o.web.port}/`),
+    net?.on && line("From anywhere, through Tailscale", o.address && desk.state.far?.route === "ok" && desk.state.far.names === "ok" ? `http://${o.address}/` : `${o.web.safe ? "https" : "http"}://${net.name}:${o.web.port}/`),
     on && !o.address && o.refuses && line("Easy address", null, "It only answers to names it knows, so it has none. Its number works.")].filter(Boolean))));
 }
 // Only when there is one: nothing is downloaded before you say so

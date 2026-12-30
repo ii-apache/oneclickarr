@@ -14,7 +14,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from . import REPO, VERSION, connect, drives, engine, proxy
+from . import REPO, VERSION, connect, drives, engine, proxy, seal
 from .care import low
 from .drives import No
 from .net import Refused, ask
@@ -25,7 +25,7 @@ IMAGE = os.environ.get("ONECLICKARR_IMAGE", "oneclickarr:local")
 RELEASES = os.environ.get("ONECLICKARR_RELEASES", "https://api.github.com/repos")
 NAMES = f"{HOME}/names"
 # What may be asked while OneClickarr only looks. "what" words that change something are left out.
-LOOKING = {"state": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look",), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look",), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",)}
+LOOKING = {"state": None, "beat": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look",), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look",), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",)}
 OFF = "Look only is switched on, so OneClickarr changes nothing on this computer. Switch it off in Settings first."
 
 
@@ -216,6 +216,8 @@ class More(proxy.Proxy):
         for a, own in self.state["apps"].items():
             if a == "nextcloud" and self.brought(a):
                 continue  # it refuses names it does not know, and its settings are not OneClickarr's to change
+            if a == "authelia":
+                continue  # it only signs people in at the one address in its settings, see single.py
             if own.get("port") and not self.apps[a].get("no_page"):
                 with contextlib.suppress(engine.EngineError, KeyError, TypeError):
                     at = urllib.parse.urlsplit(box.url(a))
@@ -237,7 +239,58 @@ class More(proxy.Proxy):
                 self.own_port = next(p[0]["HostPort"] for p in engine.inspect("oneclickarr")["NetworkSettings"]["Ports"].values() if p)
         port, name = self.own_port or "8484", self.name_of("oneclickarr")
         told = self.care("names")["on"] and name in self.state.get("names", {}).get("told", {})
-        return {"port": port, "numbers": [f"http://{at}:{port}" for at in self.home_addresses()], "name": f"http://{name}" if told else None, "opens": self.name_opens if told else None}
+        return {"port": port, "numbers": [f"http://{at}:{port}" for at in self.home_addresses()], "name": f"http://{name}" if told else None, "opens": self.name_opens if told else None, "safe": self.safe_doors()}
+
+    def safe_doors(self):
+        """Names of apps with https that a browser can try (static/secure.js), the best kind first: those that everybody accepts, then those with a certificate of this server."""
+        names, locks, out = self.state.get("names", {}), self.state.get("locks", {}).get("mine", {}) if self.proxy_mine() else {}, []
+        for some in (locks, names.get("hosts", {}) if self.care("names")["on"] and names.get("locked") else {}):
+            of = {n.split(".")[0]: n for n in sorted(some)}
+            pick = next((of[a] for a in ["adguard", *self.state["apps"]] if a in of), None)
+            if pick and self.care("names")["lock"]:
+                out.append(pick)
+        return out
+
+    def show_safe(self):
+        """The two web pages may only ask addresses they were told about, so they get them in a file."""
+        text = " ".join(self.safe_doors()).encode()
+        for spot in ("/door", "/family"):
+            if os.path.isdir(spot):
+                with contextlib.suppress(OSError):
+                    if seal.read(f"{spot}/safe") != text:
+                        seal.write(f"{spot}/safe", text, 0o444, (10001, 10001))
+
+    by_name = {}  # {app: (what was tried, does it answer there like with its number, when)}
+
+    def more_named(self):
+        return sorted(a for a, x in list(self.by_name.items()) if x[1])
+
+    def look_named(self):
+        if self.proxy_up():
+            self.aside("named", self.try_named)
+
+    def try_named(self):
+        """An app only opens with its easy address when it answers there as it does with its number. Some apps refuse a name, or a proxy they don't know."""
+        door, box, now = f"http://{self.gateway()}", self.box(), time.time()
+        told = {n.split(".")[0]: n for n in (self.state.get("names", {}).get("hosts", {}) if self.care("names")["on"] else self.state.get("locks", {}).get("mine", {}))}
+        for a in list(self.state["apps"]):
+            had = self.by_name.get(a)
+            if a not in told or self.apps[a].get("no_page"):
+                self.by_name.pop(a, None)
+                continue
+            if self.health.get(a, {}).get("state") != "running":
+                continue
+            with contextlib.suppress(Refused, connect.Snag, engine.EngineError, KeyError, TypeError):
+                url = box.url(a)
+                if had and had[0] == (told[a], url) and now - had[2] < (3600 if had[1] else 300):
+                    continue
+                path = urllib.parse.urlsplit(self.apps[a].get("open") or "/").path
+                number = ask(f"{url}{path}", timeout=8, ok=False, headers={"Accept": "text/html"}).status
+                name = ask(f"{door}{path}", timeout=8, ok=False, headers={"Accept": "text/html", "Host": told[a]}).status
+                works = name < 400 or name == number and name in (401, 403, 404)
+                self.by_name[a] = ((told[a], url), works, now)
+                if not had or had[1] != works:
+                    self.changed()
 
     def try_name(self):
         """Does the name of this page really lead here? Two misses in a row count, so that a restart is not an alarm."""
@@ -295,6 +348,7 @@ class More(proxy.Proxy):
         with self.lock:
             self.state["names"] = {"told": {n: at for n in want}, "hosts": hosts, "leads": want, "locked": bool(locked), "door": door, "mark": self.state["seal"]["mark"] if locked else None}
             self.save()
+        self.show_safe()
         if on and fresh:
             self.tell_new_names(step)
         self.far = self.look_far()
@@ -489,7 +543,7 @@ class More(proxy.Proxy):
             threading.Thread(target=wait, daemon=True).start()
 
     def more_view(self):
-        return {"locks": sorted(self.state.get("locks", {}).get("mine", {})) if self.proxy_mine() else [], "computers": self.computers_view(), "self": self.self_view(), "names": self.state.get("names", {}).get("told", {}) if self.care("names")["on"] else {}, "doors": self.doors(), "alarms": [d["path"] for d in self.machine.get("disks", []) if low(d["free"], d["size"])]}
+        return {"locks": sorted(self.state.get("locks", {}).get("mine", {})) if self.proxy_mine() else [], "computers": self.computers_view(), "self": self.self_view(), "names": self.state.get("names", {}).get("told", {}) if self.care("names")["on"] else {}, "doors": self.doors(), "named": self.more_named(), "alarms": [d["path"] for d in self.machine.get("disks", []) if low(d["free"], d["size"])]}
 
 
 GO = r"""#!/bin/bash

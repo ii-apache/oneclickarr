@@ -26,6 +26,8 @@ Two apps from the App store share the work. [AdGuard Home](guide:adguard) tells 
 
 Every easy address also opens with a lock, such as `https://jellyfin.home`. This server makes the certificates for that by itself, so you don't have to buy a domain. Each phone and computer gets to know your server once: press **Set up a device** under [Settings, Network](#/settings/network/seal).
 
+From then on, the icons and buttons in OneClickarr open your apps with https on that device. OneClickarr tries it first. A device that does not know your server yet opens them without, so you never land on a warning. You can switch this off with **Open apps with https**.
+
 - **Your apps** accept these certificates by themselves, also when they talk to each other.
 - **TVs** mostly can't learn a new certificate. Use the address without the lock there, such as `http://jellyfin.home`. It goes on working.
 - **Is it safe?** The certificate only counts for addresses in a home, never for a website. The key stays on your server.

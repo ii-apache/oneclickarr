@@ -35,8 +35,12 @@ export DEBIAN_FRONTEND=noninteractive
 cat > {file}.new <<'END'
 {text}END
 mv {file}.new {file}
+n=0
+until said=$(unattended-upgrade --dry-run --debug 2>&1) && echo "$said" | grep -i "allowed origins"; do
+  n=$((n+1)); [ $n -lt 12 ] || {{ echo "$said" | tail -n 5; exit 1; }}
+  sleep 10
+done
 systemctl enable --now apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
-unattended-upgrade --dry-run --debug 2>&1 | grep -i "allowed origins"
 """
 GET_DNF = f"""set -e
 [ -e /usr/lib/systemd/system/dnf5-automatic.timer ] || [ -e /usr/lib/systemd/system/dnf-automatic.timer ] || dnf -y install dnf5-plugin-automatic || dnf -y install dnf-automatic

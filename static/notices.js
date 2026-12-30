@@ -10,6 +10,7 @@ import { holdButton, inLine, seeButton, theLine } from "/line.js";
 import { desk, hideJob, openJobs, refresh, shownJobs, start } from "/app.js";
 import { upsTodos } from "/ups.js";
 import { restart, restartNeeded } from "/patches.js";
+import { asked, stopAsking, whyNot } from "/secure.js";
 
 // How many things need somebody. The menu shows it on every page.
 export const troubles = () => new Set(todos().filter(([, , , , , small]) => !small).map(([id, title]) => id || title)).size;
@@ -78,6 +79,7 @@ function all() {
   out.push(...list.filter((t) => !t[5]).map(note));
   const { doors } = desk.state;
   if (doors?.opens === false) out.push({ key: "door", tone: "warn", look: { icon: "globe", color: "#0f766e" }, title: `${doors.name.replace("http://", "")} does not open`, text: `Use ${doors.numbers[0]?.replace("http://", "") || "the number"} for OneClickarr until this is solved. That one always works.`, to: "#/settings/network/names" });
+  if (whyNot() === "certificate" && !asked()) out.push({ key: "https", look: { icon: "lock", color: "#0f766e" }, title: "Open your apps with https", text: "This device has to get to know your server first. It takes a minute, once.", act: ["Set up this device", async () => { window.open("/trust", "_blank", "noreferrer"); }, "lock"], gone: async () => stopAsking() });
   if (look_only) out.push({ key: "look", look: { icon: "eye", color: "#5b6472" }, title: "Look only is on", text: "OneClickarr changes nothing. Switch it off when you are ready.", to: "#/settings/safety" });
   else if (!desk.state.jobs.some((j) => j.state === "running")) { const news = foundNews(); if (news) out.push({ key: mark(`found${news.title}`), small: true, look: { icon: "package-open", color: "#1d6fd1" }, title: news.title, text: news.text, to: "#/bring" }); }
   const came = Object.keys(apps).filter((a) => apps[a].there);
@@ -93,7 +95,8 @@ function all() {
   const way = steps(), left = way.filter((s) => !s[3]);
   if (!look_only && Object.keys(apps).length && left.length && !(board().away || []).includes("first")) out.push({ key: "first", small: true, look: { icon: "compass", color: "#248a3d" }, title: `First steps, ${way.length - left.length} of ${way.length} done`, text: `Next: ${left[0][0]}`, to: left[0][2], percent: Math.round((100 * (way.length - left.length)) / way.length), way });
   const rank = { work: 0, bad: 1, warn: 2 };
-  return out.sort((a, b) => (rank[a.tone] ?? 3) - (rank[b.tone] ?? 3));
+  const place = (n) => rank[n.tone] ?? (n.key === "https" ? 3 : 4);
+  return out.sort((a, b) => place(a) - place(b));
 }
 
 export function notices() {

@@ -5,7 +5,7 @@ Does this computer have Tailscale already? Then OneClickarr finds it and uses it
 ## Set it up
 1. Install Tailscale here and press **Sign in to Tailscale** on [its page](page:app/tailscale).
 2. Sign in with a Google, Apple or Microsoft account. It makes a free Tailscale account if you have none. Then press **Connect**.
-3. Come back to this page. It now lists the address of every app.
+3. Come back to this page. It now lists the address of every app. With [easy addresses](#/guides/names), these are the same ones as at home, such as jellyfin.home, and the page shows the two steps that are left for them.
 4. On the [Machines page](https://login.tailscale.com/admin/machines), click the three dots next to this computer, then **Disable key expiry**. Otherwise you have to sign in again after half a year.
 ## On your phone
 1. Install the app **Tailscale** and sign in with the same account.
@@ -17,7 +17,7 @@ Open [Accounts](#/people) and press **At their home** next to a name. OneClickar
 On a phone, Tailscale can stay on all the time. It only carries what goes to your own devices, so the battery hardly notices. On an iPhone, **VPN On Demand** in the settings of the app switches it on by itself.
 # Do more with it
 ## Names instead of numbers
-With [easy addresses](#/guides/names/away-from-home), jellyfin.home also opens on the road. It takes two steps on the website of Tailscale, once, and [Settings, Network](#/settings/network) shows when they are done.
+With [easy addresses](#/guides/names/away-from-home), jellyfin.home also opens on the road. It takes two steps on the website of Tailscale, once. [The page of Tailscale](page:app/tailscale) shows them and puts a mark on each one that is done.
 ## Words you will see
 - **Tailnet:** your own private network, with all your devices in it.
 - **MagicDNS:** gives each device a name, so you do not need its number.
@@ -35,4 +35,4 @@ The widget on your [Status page](page:) shows which of your devices are online. 
 - **Slow.** At home, switch Tailscale off for a test. If it is much faster then, your devices are relayed. It often helps to switch on **UPnP** in the router.
 ## It does not open
 - Is Tailscale switched on, on the phone? Its app shows a switch at the top.
-- If only the name fails, use the address that starts with `100.` instead. This page shows both.
+- If only the names fail, open **Addresses with a number** on this page and use one of those. They work without any extra step.
