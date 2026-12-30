@@ -845,6 +845,29 @@ class Names(unittest.TestCase):
         self.assertEqual(hosts[mine["radarr.home"]]["forward_host"], "vpn")
 
 
+class Steady(unittest.TestCase):
+    """The installer only says that OneClickarr runs when the helper stays up, too."""
+
+    def stays(self, answers):
+        with open(os.path.join(HOME, "install.sh")) as f:
+            part = re.search(r"^steady\(\) \{.*?^\}$", f.read(), re.S | re.M)[0]
+        with tempfile.TemporaryDirectory() as d:
+            with open(f"{d}/answers", "w") as f:
+                f.write("\n".join(answers) + "\n")
+            fake = f'docker() {{ head -1 {d}/answers; if [ "$(wc -l < {d}/answers)" -gt 1 ]; then sed -i 1d {d}/answers; fi; }}; sleep() {{ :; }}'
+            return subprocess.run(["bash", "-euo", "pipefail", "-c", f"{fake}\n{part}\nsteady"], check=False).returncode == 0
+
+    def test_it_runs_and_stays(self):
+        self.assertTrue(self.stays(["running a"]))
+
+    def test_one_bad_start_is_fine(self):
+        self.assertTrue(self.stays(["running a", "restarting a", "running b"]))
+
+    def test_it_ends_again_and_again(self):
+        self.assertFalse(self.stays([x for n in range(20) for x in (f"running {n}", f"restarting {n}")]))
+        self.assertFalse(self.stays(["exited a"]))
+
+
 class Getting(unittest.TestCase):
     """The one line that installs OneClickarr. A stand-in for the internet gives it a small version of the program."""
 

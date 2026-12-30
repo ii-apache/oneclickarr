@@ -240,6 +240,19 @@ LOG=$(docker compose build --pull --quiet 2>&1) || { say "$LOG"; stop "OneClicka
 up() { docker compose up -d --force-recreate page helper >/dev/null 2>&1 || return 1; for _ in $(seq 90); do if docker exec oneclickarr wget -qO- http://127.0.0.1:8484/healthz >/dev/null 2>&1; then return 0; fi; sleep 1; done; return 1; }  # an older Docker looks at its health only after two minutes
 up || { docker compose logs --tail 20; stop "OneClickarr did not start. The lines above say why."; }
 
+# The page can answer while the helper, which does the work, ends again and again
+steady() {  # one bad start is fine, as long as it then stays up for 6 seconds
+  local before="" now="" same=0
+  for _ in $(seq 20); do
+    now=$(docker inspect -f '{{.State.Status}} {{.State.StartedAt}}' oneclickarr-helper 2>/dev/null || true)
+    case "$now" in "running "*) if [ "$now" = "$before" ]; then same=$((same + 1)); else same=0; fi ;; *) same=0 ;; esac
+    if [ "$same" -ge 3 ]; then return 0; fi
+    before="$now"; sleep 2
+  done
+  return 1
+}
+steady || { docker logs --tail 20 oneclickarr-helper 2>&1; stop "One part of OneClickarr, the helper, does not keep running. The lines above say why."; }
+
 CARD=$(ip -4 route show default table main 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1 || true)  # not where the internet is reached, which can be a VPN
 ADDRESS=$(ip -4 -o addr show dev "${CARD:-none}" scope global 2>/dev/null | sed -n 's/.* inet \([0-9.]*\).*/\1/p' | head -1 || true)
 [ -n "$ADDRESS" ] || ADDRESS=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1 || true)
