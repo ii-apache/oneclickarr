@@ -31,10 +31,10 @@ main() {  # all of it is read before anything happens, so a download that breaks
   case "$folder" in *[!A-Za-z0-9/._-]*|*..*) stop "The folder can only have letters, numbers, dots and dashes in its name." ;; esac
 
   tmp=$(mktemp -d); trap 'rm -rf "${tmp:?}"' EXIT
-  from="https://github.com/$REPO/releases/latest/download/oneclickarr.tar.gz"
+  fetch() { if command -v curl >/dev/null; then curl -fsSL --retry 3 "$1" -o "$tmp/new.tar.gz" 2>/dev/null; else wget -qO "$tmp/new.tar.gz" "$1"; fi; }
   echo "Downloading OneClickarr."
-  if command -v curl >/dev/null; then curl -fsSL --retry 3 "$from" -o "$tmp/new.tar.gz" || stop "The download did not work. Is this computer online? Nothing was changed."
-  else wget -qO "$tmp/new.tar.gz" "$from" || stop "The download did not work. Is this computer online? Nothing was changed."; fi
+  # The file of the newest release. In the minutes before GitHub has added it, the same thing straight from the project
+  fetch "https://github.com/$REPO/releases/latest/download/oneclickarr.tar.gz" || fetch "https://github.com/$REPO/archive/refs/heads/main.tar.gz" || stop "The download did not work. Is this computer online? Nothing was changed."
   mkdir "$tmp/new"
   tar xzf "$tmp/new.tar.gz" -C "$tmp/new" --strip-components=1 --no-same-owner 2>/dev/null && [ -f "$tmp/new/install.sh" ] && [ -f "$tmp/new/docker-compose.yml" ] || stop "The download is not complete. Run it again. Nothing was changed."
   export ONECLICKARR_LINE="$LINE"
