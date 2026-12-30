@@ -1,7 +1,7 @@
 // The topic of ntfy: what it is, and connecting a phone to it, step by step.
 import { ask, copyable, h, icon, pressed, send, sureWithPassword, toast } from "/ui.js";
 import { desk, refresh } from "/app.js";
-import { ownUrl } from "/already.js";
+import { already, ownUrl } from "/already.js";
 import { qr } from "/qr.js";
 
 const agent = navigator.userAgent, here = /Android/.test(agent) ? "android" : /iPhone|iPad/.test(agent) ? "iphone" : null;
@@ -47,9 +47,9 @@ function steps(online, redraw) {
 
 // An ntfy from before OneClickarr: the topic that the phone follows there already
 function ownTopic(redraw, first) {
-  const c = desk.state.channel, spot = h("div", {}), go = h("button", { class: "main" }, "Use this topic"), input = (more) => h("input", { autocapitalize: "none", spellcheck: "false", autocomplete: "off", ...more }), name = input({ type: "text", maxlength: 64, placeholder: "The topic you follow in ntfy" }), token = input({ type: "password", placeholder: c.token ? "Leave empty to keep it" : "tk_…" });
+  const c = desk.state.channel, spot = h("div", {}), go = h("button", { class: "main" }, "Use this topic"), input = (more) => h("input", { autocapitalize: "none", spellcheck: "false", autocomplete: "off", ...more }), name = input({ type: "text", maxlength: 64, placeholder: "The topic you follow in ntfy", list: "found-topics" }), token = input({ type: "password", placeholder: c.token ? "Leave empty to keep it" : "tk_…" });
   const what = () => ({ what: "set", topic: name.value.trim(), ...(token.value ? { token: token.value.trim() } : {}) });
-  const form = h("form", { class: "stack" }, h("label", { class: "field" }, "Your topic", h("span", { class: "hint" }, "Exactly as it is in the ntfy app on your phone. Capital letters count."), name),
+  const form = h("form", { class: "stack" }, h("label", { class: "field" }, "Your topic", h("span", { class: "hint" }, "Exactly as it is in the ntfy app on your phone. Capital letters count."), name, h("datalist", { id: "found-topics" }, (already().ntfy?.topics || []).map((t) => h("option", { value: t.topic }, t.by.join(", "))))),
     h("label", { class: "field" }, "Access token", h("span", { class: "hint" }, "Only when your ntfy asks for a login. You make one in ntfy, on the page Account."), token), spot,
     h("div", { class: "row wrap" }, go, first && fresh("own", redraw, "Make a random one for me")));
   form.addEventListener("submit", pressed(go, async () => {
@@ -71,7 +71,7 @@ export function phoneCard(online = false) {
     const why = h("details", {}, h("summary", {}, "What is a topic?"), h("div", { class: "stack" }, meaning));
     if (!c.topic) return card.replaceChildren(h("div", { class: "tight" }, h("h3", {}, "Which topic do you follow?"), h("p", { class: "dim small" }, "You had ntfy before OneClickarr. Type the topic your phone follows there, and the messages come to the same place.")), ownTopic(draw, true), why);
     const more = h("details", {}, h("summary", {}, "Make a new topic"), h("div", { class: "stack" }, h("p", { class: "dim small" }, "For when somebody knows the topic who should not. The new one is random again. OneClickarr tells all your apps by itself, only your phones have to follow it."), h("div", {}, fresh(kind, draw)), !online && c.before && h("details", {}, h("summary", {}, "Use a topic I follow already"), ownTopic(draw))));
-    if (c.followed && !open[kind]) return card.replaceChildren(h("div", { class: "row wrap" }, h("span", { class: "dot running" }), h("div", { class: "tight grow" }, h("h3", {}, "Your phone is connected"), h("p", { class: "dim small" }, `It gets the messages through ${what}.`)), h("button", { onclick: () => { open[kind] = true; draw(); } }, icon("plus"), "Another phone")), h("details", {}, h("summary", {}, "Show the topic"), h("div", { class: "stack" }, ways(online).map((w) => !online && value(w.name === "At home" ? "Server" : "Server, with Tailscale", w.url)), value("Topic", c.topic))), why, more);
+    if (c.followed && !open[kind]) return card.replaceChildren(h("div", { class: "row wrap" }, h("span", { class: "dot running" }), h("div", { class: "tight grow" }, h("h3", {}, "Your phone is connected"), h("p", { class: "dim small" }, `It gets the messages through ${what}.${!online && c.found ? ` OneClickarr found your topic ${c.topic} by itself${c.found.length ? `, because ${c.found.slice(0, 3).join(", ").replace(/, ([^,]*)$/, " and $1")} ${c.found.length > 1 ? "write" : "writes"} to it` : ""}.` : ""}`)), h("button", { onclick: () => { open[kind] = true; draw(); } }, icon("plus"), "Another phone")), h("details", {}, h("summary", {}, "Show the topic"), h("div", { class: "stack" }, ways(online).map((w) => !online && value(w.name === "At home" ? "Server" : "Server, with Tailscale", w.url)), value("Topic", c.topic))), why, more);
     card.replaceChildren(h("div", { class: "tight" }, h("h3", {}, "Connect your phone"), h("p", { class: "dim small" }, `Three steps, about two minutes. The messages come through ${what}.`)),
       ...[c.moved && !c.followed && h("div", { class: "note warn" }, icon("bell"), h("div", {}, "Your topic was called ", h("b", {}, "server"), ", which was easy to guess. It has a new name now, so follow the new one on your phone and delete the old one there.")), h("div", { class: "topic" }, h("h3", {}, "Your topic"), value("Topic", c.topic), meaning), ...steps(online, draw), more].filter(Boolean));
   };

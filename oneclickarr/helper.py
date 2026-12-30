@@ -55,6 +55,7 @@ from .more import OFF, More, allowed
 from .net import Refused, ask, ask_socket
 from .hardware import Hardware
 from .imports import Imports
+from .intact import Intact
 from .come import Come
 from .fresh import Fresh
 from .outsiders import Outsiders
@@ -283,7 +284,7 @@ class Box:
         os.chown(path, uid, gid)
 
 
-class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast, Anime, Same, Photos):
+class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast, Anime, Same, Photos, Intact):
     def __init__(self):
         self.order, self.apps = catalog.load()
         self.lock, self.waking, self.files_lock = threading.RLock(), threading.Lock(), threading.Lock()
@@ -1270,7 +1271,8 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
                 new = not os.path.exists(f"{HOME}/config/{a}")
                 with self.lock:
                     self.state["apps"][a] = own
-                    self.state["links"] = {k: v for k, v in self.state.get("links", {}).items() if a not in k.split()}
+                    for what in ("links", "join"):
+                        self.state[what] = {k: v for k, v in self.state.get(what, {}).items() if a not in k.split()}
                     self.state.setdefault("remembered", {})[a] = {s: own["secrets"][s] for s in self.apps[a].get("secrets", []) if s in own["secrets"]}
                 if new:
                     self.clear_spot(job, a)
@@ -1377,8 +1379,9 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
             elif a in here and b in here and (a in names or b in names) and (b != "ntfy" or self.channel()) and (b != "authelia" or self.single_on()) and connect.may_link(a, b, bool(self.brought(a)), bool(self.brought(b))) and not self.needs_login(a) and not self.needs_login(b) and self.may_change(job, a, b):
                 self.step(job, f"Connecting {self.apps[a]['name']} to {self.apps[b]['name']}")
                 self.links[f"{a} {b}"] = self.one_step(job, snags, a if a in names else b, how, box, f"{self.apps[a]['name']} and {self.apps[b]['name']}", 1 if self.is_down(a) or self.is_down(b) else 4)
-                if self.links[f"{a} {b}"] == "ok" and (job.get("kept") or {}).get(a):
-                    job["kept"][a]["to"].append(b)
+                into = self.theirs_in(a, b)
+                if self.links[f"{a} {b}"] == "ok" and (job.get("kept") or {}).get(into):
+                    job["kept"][into]["to"].append(b if into == a else a)
         self.tell_kept(job)
         m = self.state.get("mail")
         mark = hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()[:16] if m else None

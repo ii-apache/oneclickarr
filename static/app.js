@@ -18,6 +18,7 @@ import { otherFor, otherPage } from "/others.js";
 import { bringPage, thereSettings } from "/bring.js";
 import { fieldFor } from "/fields.js";
 import { already, canName, nameDialog, ownUrl } from "/already.js";
+import { joinCard } from "/join.js";
 import { appSide, appsPage, besideStore, inApps, inStore, kindSide, matesCard, pluginSide, pluginSides, stacksPage, storePage } from "/store.js";
 import { installApp } from "/install.js";
 import { widgetFields, widgetSwitch } from "/widgets.js";
@@ -348,7 +349,7 @@ function overview(id) {
     figures(id),
     (ways.length > 0 || spec.signin === "own") && h("div", { class: "card" }, h("h2", {}, "Sign in"), !name && spec.signin === "own" && !own.there && h("p", { class: "dim" }, spec.mine ? "Most apps ask you to make an account when you first open them. If this one wants a name and password right away, its website says which." : "This app has its own account, which you make when you first open it."), h("div", { class: "list" }, ways),
       more.length > 0 && fold(`${id} ways`, "Other addresses", h("div", { class: "list" }, more)), own.moonfin && own.state === "running" && h("p", { class: "dim small" }, "Moonfin is the page you see. ", h("a", { href: appUrl(id, "/web/index.html"), target: "_blank", rel: "noreferrer" }, "Open Jellyfin's own page"), ".")),
-    matesCard(id), !desk.state.look_only && h("div", { class: "card" }, widgetSwitch(id)),
+    joinCard(id), matesCard(id), !desk.state.look_only && h("div", { class: "card" }, widgetSwitch(id)),
   ].filter(Boolean);
 }
 // Everything that can be done with an installed app. The same list stands behind the dots everywhere.
@@ -428,7 +429,7 @@ function aboutApp(id) {
     h("div", { class: "strip" }, facts.map(([k, v]) => h("div", {}, h("span", {}, k), h("b", {}, v)))),
     spec.risk && h("div", { class: "note warn" }, icon("circle-alert"), h("div", {}, spec.risk)), compare && h("div", {}, h("a", { class: "button", href: `#/choose/${compare[0]}` }, icon("scale"), compare[1])),
     desk.state.left.includes(id) && h("div", { class: "note" }, icon("info"), h("div", { class: "stack" }, "The settings from last time are still here. They come back when you install it again.", h("div", {}, h("button", { class: "danger", onclick: () => deleteApp(id) }, icon("trash-2"), "Delete them")))),
-    matesCard(id), h("details", { class: "card fold" }, h("summary", {}, h("span", { class: "grow" }, "What OneClickarr sets up for you"), icon("chevron-right")), h("div", { class: "facts" }, spec.does.map((d) => h("div", { class: "yes" }, icon("check"), h("span", {}, d))))),
+    joinCard(id), matesCard(id), h("details", { class: "card fold" }, h("summary", {}, h("span", { class: "grow" }, "What OneClickarr sets up for you"), icon("chevron-right")), h("div", { class: "facts" }, spec.does.map((d) => h("div", { class: "yes" }, icon("check"), h("span", {}, d))))),
     h("details", { class: "card fold" }, h("summary", {}, h("span", { class: "grow" }, "The guide"), icon("chevron-right")), guide(spec.guide, guideLink(id)), madeBy(spec))].filter(Boolean);
 }
 // Installed apps that can't go on without this one. As long as there are any, it can't be removed.

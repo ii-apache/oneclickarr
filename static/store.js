@@ -11,6 +11,7 @@ import { already } from "/already.js";
 import { found } from "/bring.js";
 import { haveAlready } from "/notices.js";
 import { othersList, othersSection } from "/others.js";
+import { isSet } from "/parts.js";
 
 const GROUP = { watch: ["tv", "#7b5cc4"], read: ["book-marked", "#c07a3a"], collect: ["inbox", "#1d6fd1"], download: ["download", "#b8860b"], files: ["image", "#c4236b"], home: ["shield-check", "#0f766e"], care: ["activity", "#248a3d"], plugins: ["puzzle", "#7a4fc2"], mine: ["package-plus", "#46518c"] };
 const KINDS = { vpn: "VPNs", usenet: "Usenet providers", indexer: "Indexers" };
@@ -133,13 +134,17 @@ export function storePage(which) {
 const place = (f) => (f.to === "#/" ? "On your Status page" : "Open");
 // What can be added to OneClickarr itself: parts with a container of their own, and what apps bring along
 function features() {
-  const { parts, adds: all } = desk.catalog.features, care = desk.state.care;
-  const on = { backups: desk.state.backups.length > 0, names: care.names.on, family: care.family.on, ups: Boolean(desk.state.ups?.on) };
+  const { parts, adds: all } = desk.catalog.features;
   const bringer = (f) => f.by.filter(own), theirs = { tunnel: already().tunnel && "your own Gluetun", far: desk.state.tailnet?.host && "the Tailscale of this computer" }, rest = all.filter((f) => !bringer(f).length && !theirs[f.id]), have = all.filter((f) => bringer(f).length || theirs[f.id]);
   const from = (f) => h("div", { class: "row wrap from above" }, h("span", { class: "dim small" }, "Comes with"), f.by.slice(0, 4).map((a) => h("a", { class: "button small", href: `#/app/${a}` }, logo(spec(a)), spec(a).name)), f.by.length > 4 && h("span", { class: "dim small" }, `and ${f.by.length - 4} more`));
+  const part = (p) => {
+    const is = isSet(p.id), word = is ? "Open" : "Set up";
+    return h("div", { class: "app" }, h("div", { class: "top" }, logo(p), h("div", { class: "tight grow" }, h("h3", { class: "setup" }, h("a", { class: "over", href: p.to }, p.name), is?.done && h("span", { class: "isset", role: "img", "aria-label": "Set up" }, icon("circle-check"))), h("p", { class: "dim small" }, p.text),
+      is ? h("p", { class: `brings${is.warn ? " warn" : is.done ? " good" : ""}` }, icon(is.warn ? "circle-alert" : is.done ? "check" : "info"), h("span", {}, `${is.text.replace(/\.$/, "")}.`)) : h("p", { class: "dim small" }, p.with)), h("a", { class: "button get above", href: p.to, "aria-label": `${word} ${p.name}` }, word)));
+  };
   const line = (f, end) => h("div", { class: "app" }, h("div", { class: "top" }, logo(f), h("div", { class: "tight grow" }, h("h3", {}, f.name), h("p", { class: "dim small" }, f.text), end)));
   return [h("div", { class: "head" }, h("h1", {}, "More for OneClickarr"), h("p", {}, "OneClickarr starts small, so it leaves your server to your apps. It learns new things from the apps you add.")),
-    h("section", {}, h("h2", {}, "Parts you can switch on"), h("div", { class: "card applist" }, parts.map((p) => h("div", { class: "app" }, h("div", { class: "top" }, logo(p), h("div", { class: "tight grow" }, h("h3", {}, h("a", { class: "over", href: p.to }, p.name)), h("p", { class: "dim small" }, p.text), h("p", { class: "dim small" }, p.with)), h("a", { class: "button get above", href: p.to, "aria-label": `${on[p.id] ? "Open" : "Set up"} ${p.name}` }, on[p.id] ? "Open" : "Set up")))))),
+    h("section", {}, h("h2", {}, "Parts of OneClickarr"), h("div", { class: "card applist" }, parts.map(part))),
     rest.length > 0 && h("section", {}, h("div", { class: "tight" }, h("h2", {}, "Comes with an app"), h("p", { class: "dim" }, "Install one of the apps, and it is there.")), h("div", { class: "card applist" }, rest.map((f) => line(f, from(f))))),
     have.length > 0 && h("section", {}, h("h2", {}, "You have these"), h("div", { class: "card applist" }, have.map((f) => h("div", { class: "app" }, h("div", { class: "top" }, logo(f), h("div", { class: "tight grow" }, h("h3", {}, h("a", { class: "over", href: f.to }, f.name)), h("p", { class: "dim small" }, f.text), h("p", { class: "brings" }, icon("check"), `From ${theirs[f.id] && !bringer(f).length ? theirs[f.id] : bringer(f).map((a) => spec(a).name).join(", ").replace(/, ([^,]*)$/, " and $1")}`)), h("span", { class: "dim small only-wide" }, place(f))))))),
   ].filter(Boolean);

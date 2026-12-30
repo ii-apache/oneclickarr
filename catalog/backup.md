@@ -27,7 +27,7 @@ It keeps the copies of the last 7 days, 4 weeks and 6 months, and checks once a 
 # More about it
 ## You make backups already
 
-Do restic, Borg, Duplicati, Kopia or a job of your own run on this computer? OneClickarr finds the common ones and shows how old the newest copy is, and it tells you when one is late. It never starts, changes or deletes any of them. See [What you already have](#/guides/already).
+Do restic, Borg, Duplicati, Kopia or a job of your own run on this computer? OneClickarr finds the common ones and shows how old the newest copy is, and it tells you when one is late. It never starts, changes or deletes any of them. If you pick a folder that one of them uses, OneClickarr makes a folder of its own in there. See [What you already have](#/guides/already).
 ## Backblaze B2, step by step
 
 1. Make an account at [Backblaze](https://www.backblaze.com/cloud-storage). The first 10 GB are free.

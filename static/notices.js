@@ -1,4 +1,5 @@
 // The small notices next to the widgets of the Status page: what runs, what needs somebody, and what is left to do.
+import { answer, wishes, wishText, wishTitle } from "/join.js";
 import { ago, ask, h, icon, logo, pressed, size, toast } from "/ui.js";
 import { backupTodos } from "/backup.js";
 import { foundNews, locked, waiting } from "/bring.js";
@@ -84,6 +85,7 @@ function all() {
   if (harmed) out.push({ key: "harmed", tone: "bad", look: { icon: "shield-alert", color: "#8a3b2f" }, title: harmed.names.length === 1 ? `${harmed.names[0]} stopped running` : `${harmed.names.length} containers stopped running`, text: `${harmed.names.length > 1 ? `${harmed.names.join(", ")}. ` : ""}To be safe, OneClickarr only looks again and changes nothing. What it did is in the history.`, to: "#/history", gone: async () => { await ask("look_only", { on: look_only, seen: true }); await refresh(); } });
   if (look_only) out.push({ key: "look", look: { icon: "eye", color: "#5b6472" }, title: "Look only is on", text: "OneClickarr changes nothing. Switch it off when you are ready.", to: "#/settings/safety" });
   else if (!desk.state.jobs.some((j) => j.state === "running")) { const news = foundNews(); if (news) out.push({ key: mark(`found${news.title}`), small: true, look: { icon: "package-open", color: "#1d6fd1" }, title: news.title, text: news.text, to: "#/bring" }); }
+  if (!look_only) for (const w of wishes()) out.push({ key: mark(`join${w.keys.join()}`), small: true, look: desk.catalog.apps[w.theirs], title: wishTitle(w), text: wishText(w), to: `#/app/${w.theirs}`, act: ["Connect", () => answer(w.keys, true)], gone: () => answer(w.keys, false) });
   const came = Object.keys(apps).filter((a) => apps[a].there);
   if (came.length) out.push({ key: mark(`came${came.sort().join()}`), small: true, look: { icon: "package-open", color: "#1d6fd1" }, title: came.length === 1 ? `${nameOf(came[0])} was here already` : `${came.length} of your apps were here already`, text: "OneClickarr looks after them now. They run the way they did.", to: "#/apps" });
   const had = look_only ? [] : foundWords();

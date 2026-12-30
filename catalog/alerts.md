@@ -19,6 +19,9 @@ Below the switches is a card with three steps:
 3. **Send a test**, and press **It arrived** when the phone rings. If it does not, the page tells you what to look at.
 
 The topic is long and random, because it works like a password: whoever knows it can read the messages. If somebody saw it, press **Make a new topic** and type your OneClickarr password. The new one is random again. Your apps follow by themselves, only your phone has to be told.
+## You had ntfy before
+
+OneClickarr finds your topic by itself and uses it, so your phone needs nothing new. See [What you already have](#/guides/already/your-own-ntfy).
 ## What you are told
 
 With [Uptime Kuma](guide:uptime-kuma) installed, that one tells your ntfy when an app stops, because it looks every minute. OneClickarr then keeps quiet about the same thing, and takes over again if Uptime Kuma itself stops. There is a switch for it.

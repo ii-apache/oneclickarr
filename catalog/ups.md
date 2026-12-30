@@ -43,6 +43,6 @@ If the power comes back while the server is off but the UPS is not empty yet, th
 
 - **It is not found:** use the cable that came with it, and another USB port. The flat cable of older APC models looks like a network cable, but it is not one.
 - **It does not answer:** unplug the USB cable for ten seconds and plug it in again.
-- **Another program has it:** some desktops watch a UPS too. OneClickarr takes it over while it is connected here.
+- **Another program has it:** two programs on one cable cut each other off, so OneClickarr leaves it to the one that was there first and says which one it is. With NUT, let it answer other programs on this computer (`LISTEN 127.0.0.1 3493` in its `upsd.conf`), and OneClickarr listens along. With PowerPanel or another one, close it first if you want OneClickarr to watch the UPS.
 ## More about UPS models
 - [The list of all models that work](https://networkupstools.org/stable-hcl.html). OneClickarr uses the same program, called NUT.

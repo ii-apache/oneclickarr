@@ -160,13 +160,14 @@ class Power:
     def ups_view(self):
         """For the page: the UPS in use, and one that is plugged in but not used yet."""
         mine = self.state.get("ups")
-        return {"mine": mine and {**{k: mine.get(k) for k in ("kind", "host", "percent", "minutes", "after", "off", "theirs", "by")}, **self.ups, "since": self.out_since, "turning_off": self.turning_off}, "seen": [] if mine or self.state.get("no_ups") else [{"id": u["id"], "name": u["name"]} for u in self.ups_seen]}
+        return {"mine": mine and {**{k: mine.get(k) for k in ("kind", "host", "percent", "minutes", "after", "off", "theirs", "by")}, **self.ups, "since": self.out_since, "turning_off": self.turning_off}, "watched": None if mine else self.ups_theirs and self.ups_theirs["by"], "seen": [] if mine or self.state.get("no_ups") or self.ups_theirs else [{"id": u["id"], "name": u["name"]} for u in self.ups_seen]}
 
     def op_ups(self, ask_):
         what = ask_.get("what")
         if what == "find":
             self.ups_seen = plugged_in()
-            return {"usb": self.ups_seen, "here": bool(self.their_ups()) or 3493 in self.ports_taken()}
+            self.ups_theirs = self.ups_watcher()
+            return {"usb": [] if self.ups_theirs else self.ups_seen, "here": bool(self.their_ups()) or 3493 in self.ports_taken(), "by": self.ups_theirs and self.ups_theirs["by"]}
         if what == "hide":
             with self.lock:
                 self.state["no_ups"] = True
@@ -217,6 +218,11 @@ class Power:
             ups = {"kind": "usb", "id": one["id"], "name": one["name"], "driver": one["driver"], **base}
         else:
             raise No("Unknown kind of UPS.")
+        there = self.ups_watcher()
+        if there and kind == "usb":
+            raise No(f"{there['by']} watches this UPS already. Two programs on one cable would cut both off, so nothing was changed.")
+        if there and there["ends"]:  # it shuts this computer down by its own rules
+            ups.update(off=False, by=there["by"])
         if kind == "net":
             self.first_words(ups, 1)
             self.use(ups)

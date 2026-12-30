@@ -12,7 +12,7 @@ import socket
 import struct
 import time
 
-from . import connect
+from . import connect, engine
 from .connect import Snag
 from .drives import No
 
@@ -94,9 +94,19 @@ def look_up(host, name, port=53, wait=2):
         return None
 
 
+def plain_lines(upstreams):
+    """The servers for everything. Lines for single domains and notes are left out."""
+    return [u.strip() for u in upstreams if u.strip() and not u.lstrip().startswith(("#", "["))]
+
+
+def own_lines(upstreams):
+    """Lines for single domains, such as those of the home, and notes. They stay, whoever answers the rest."""
+    return [u for u in upstreams if u.lstrip().startswith(("#", "["))]
+
+
 def encrypted(upstreams):
     """Is every one of them asked in an encrypted way? Lines for single domains, such as those of the home, don't count."""
-    plain = [u.strip() for u in upstreams if u.strip() and not u.lstrip().startswith(("#", "["))]
+    plain = plain_lines(upstreams)
     return bool(plain) and all(u.startswith(SAFE) for u in plain)
 
 
@@ -129,6 +139,12 @@ class Dns:
             raise No(self.state["able"]["got"]["names"]["why"])
         self.dns_wanted(new)
         own = self.state["apps"].get("adguard")
+        if not self.care("dns")["on"]:
+            self.dns_theirs = self.find_dns(engine.containers())
+            if self.dns_theirs and self.dns_theirs["chosen"]:
+                if ask_.get("over") is not True:
+                    raise No("Your AdGuard Home has its servers already, so nothing was changed.")
+                new["self"] = False  # how this computer itself finds names was set up before too
         if own and not own.get("off"):
             return {"job": self.queue("Setting up encrypted DNS", lambda job: self.do_dns(job, new), ["adguard"])}
         if own:
@@ -166,6 +182,7 @@ class Dns:
         own = self.state["apps"]["adguard"]
         before = own.get("before_dns") or {k: now.get(k) or [] for k in KEYS}
         self.step(job, "Switching AdGuard Home to it")
+        want["upstream_dns"] = [*own_lines(now.get("upstream_dns") or []), *want["upstream_dns"]]
         connect.adguard(box, "dns_config", want)
         if not any(self.asks_through(box) for _ in range(4)):
             connect.adguard(box, "dns_config", {k: now.get(k) or [] for k in KEYS})
@@ -330,4 +347,4 @@ class Dns:
 
     def dns_view(self):
         unbound = "unbound" in self.state["apps"]
-        return {**{k: v for k, v in self.dns_seen.items() if k != "at"}, "can": self.dns_can(), "unbound": unbound}
+        return {**{k: v for k, v in self.dns_seen.items() if k != "at"}, "can": self.dns_can(), "unbound": unbound, "theirs": None if self.care("dns")["on"] else self.dns_theirs}

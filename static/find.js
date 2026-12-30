@@ -1,4 +1,5 @@
 // One search for everything: apps, plugins, settings, guides, pages and things to do.
+import { isSet } from "/parts.js";
 import { link, looks, others } from "/others.js";
 import { h, icon, logo, toast } from "/ui.js";
 import { appUrl, desk, MORE_GUIDES, start } from "/app.js";
@@ -39,7 +40,7 @@ export function things() {
   const act = (name, text, i, color, go, words) => out.push({ kind: "Do something", name, text, look: { icon: i, color }, ...(typeof go === "string" ? { to: go } : { run: go }), words, weight: 2 });
   act("Add a person", "One login for all the apps you pick", "user", "#8944ab", "#/people", "account family friend new");
   act("Connect a NAS or a disk", "On the Files page", "server", "#3a5a72", "#/files", "drive usb raid network smb nfs synology truenas");
-  if (!desk.state.backups.length) act("Set up backups", "On a USB disk, a NAS or online", "archive", "#0f766e", "#/backups", "copy safe");
+  if (!isSet("backups")) act("Set up backups", "On a USB disk, a NAS or online", "archive", "#0f766e", "#/backups", "copy safe");
   act("Bring in apps you already have", "Containers from before OneClickarr", "download", "#5b6472", "#/bring", "import existing docker");
   if (Object.values(desk.state.apps).some((o) => o.there)) act("Use one login in the apps you had", "Your name, e-mail address and password", "users", "#5b6472", "#/bring", "account username password email same change");
   act("Look for problems", "Ports, room and what else runs here", "search", "#248a3d", "#/check", "check health");

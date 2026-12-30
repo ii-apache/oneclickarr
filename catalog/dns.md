@@ -24,6 +24,8 @@ For downloads, use a [VPN](guide:vpn) as well. The two work well together.
 2. Pick who answers, or leave it at Quad9, and press **Set it up**.
 3. If you don't have [AdGuard Home](guide:adguard) yet, a small window opens. OneClickarr installs it for you. It asks for all your devices, and blocks ads as well.
 
+Did you choose servers in your own AdGuard Home before? Then there is no **Set it up**. The page shows whom it asks and whether that is encrypted, and changes nothing. If it is not encrypted, a button replaces the servers after it asked you. Lines for single names, such as those of your home, stay.
+
 OneClickarr tries it before it keeps it. When it does not work in your network, everything goes back to how it was, and you read why.
 ## Tell your router
 

@@ -31,6 +31,7 @@ IMAGE = "restic/restic:latest"
 CACHE = f"{HOME}/backups/restic"
 LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 WORKER = "oneclickarr-backup"
+OWN_FOLDER = "OneClickarr backup"
 KEEP = ["--keep-daily", "7", "--keep-weekly", "4", "--keep-monthly", "6"]
 OWN = ("photos", "cloud")  # what only this server has. Its apps keep a list of every file, so both are saved together
 LIVE = {"adguard", "unbound", "tailscale", "vpn", "proxy", "flaresolverr", "watchtower", "portainer"}  # others in the house need these at night too
@@ -291,6 +292,9 @@ class Backup:
         place = self.read_place(ask_)
         key, typed = self.state.get("backup_key") or new_key(), tidy_key(ask_.get("key") or "")
         now = self.open_place(place, typed or key)
+        if ask_.get("apart") is True or self.used_by_others(place, now, typed or key):  # a folder of its own in there, so the copies of another program never meet these
+            place = self.inside_it(place)
+            now = self.open_place(place, typed or key)
         if now == "locked":
             if typed:
                 raise No("The backup there does not open with this recovery key.")
@@ -309,6 +313,30 @@ class Backup:
             self.state.setdefault("backups", {})[b] = {"place": place, "what": [k for k in OWN if self.keeper(k)], "hour": 4, "every": "day", "limit": 0, "last": None, "good": None, "misses": 0, "since": int(time.time())}
             self.save()
         return {"id": b, "key": key if fresh else None, "again": now == "ready"}
+
+    def used_by_others(self, place, now, key):
+        """Is something in this place that OneClickarr did not put there, such as the copies of another backup program?"""
+        if now == "ready":  # one of restic: whose copies are in it?
+            worked, text = self.restic(place, ["snapshots"], key=key, timeout=120)
+            if not worked:
+                raise No(explain(text, place))
+            return any(s.get("hostname") != "oneclickarr" for x in self.result(text) if isinstance(x, list) for s in x)
+        if place["kind"] != "folder":
+            return False
+        way, *_ = self.reach(place)
+        worked, text = engine.command(["run", "--rm", *way, "--entrypoint", "ls", IMAGE, "-A", "/to"], timeout=60)
+        if not worked:
+            raise No(explain(text, place))
+        there = set(text.split("\n")) - {"", "lost+found", ".DS_Store", "Thumbs.db", "@eaDir", "#recycle"}
+        return bool(there) if now == "new" else "keys" not in there
+
+    @staticmethod
+    def inside_it(place):
+        if place["kind"] == "folder":
+            return {**place, "path": f"{place['path'].rstrip('/')}/{OWN_FOLDER}", "name": f"{place['name']}/{OWN_FOLDER}"}
+        if place["kind"] == "sftp":
+            return {**place, "folder": f"{place['folder']}/{OWN_FOLDER}"}
+        raise No("Another program keeps its copies there. Pick another place, so the two never meet.")
 
     def keeper(self, kind):
         return any(kind in catalog.holds(self.apps[a]) for a in self.state["apps"])
@@ -439,10 +467,10 @@ class Backup:
                 got, off = self.copy(back, media, "media", run, "Saving your " + ", ".join({"tv": "shows"}.get(k, k) for k in media))
                 added, size, notes = added + got["data_added"], size + got["total_bytes_processed"], notes + off
             self.saving.update(text="Tidying up old copies", percent=None, left=None)
-            self.restic(back["place"], ["forget", "--tag", "first", "--unsafe-allow-remove-all"], timeout=600)
+            self.restic(back["place"], ["forget", "--host", "oneclickarr", "--tag", "first", "--unsafe-allow-remove-all"], timeout=600)
             prune = time.time() - back.get("pruned", 0) > 6.5 * 86400
             for tag in ("settings", "media"):
-                self.restic(back["place"], ["forget", "--tag", tag, "--group-by", "host", *KEEP], timeout=600)
+                self.restic(back["place"], ["forget", "--host", "oneclickarr", "--tag", tag, "--group-by", "host", *KEEP], timeout=600)
             if prune:
                 for step in (["prune", "--max-unused", "10%"], ["check"]):
                     worked, text = self.restic(back["place"], step, name=WORKER, timeout=6 * 3600)

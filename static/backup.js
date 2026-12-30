@@ -39,7 +39,7 @@ export function choosePlace(old, done) {
     const got = await back(old ? "open" : "add", { ...place, key });
     if (!got.locked) { close(); await refresh(true).catch(() => {}); return done(got); }
     const spot = h("div", {}), [field, box] = typed("Recovery key", "Six groups of four letters and numbers. OneClickarr showed it when the backup was made.", { placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", autocapitalize: "characters" });
-    const go = h("button", { class: "main" }, "Open"), form = h("form", { class: "stack" }, h("p", { class: "dim" }, key ? "This key does not fit. Compare it letter by letter." : old ? "Found it. It is locked, so nobody else can read it." : "There is a backup of OneClickarr in this place already. Type its recovery key to go on with it, or go back and pick an empty folder."), field, spot, h("div", { class: "row wrap" }, again(), cancel(), go));
+    const go = h("button", { class: "main" }, "Open"), form = h("form", { class: "stack" }, h("p", { class: "dim" }, key ? "This key does not fit. Compare it letter by letter." : old ? "Found it. It is locked, so nobody else can read it." : "There is a backup of OneClickarr in this place already. Type its recovery key to go on with it, or go back and pick an empty folder."), field, spot, !old && h("div", {}, h("button", { type: "button", onclick: pressed(null, () => take({ ...place, apart: true }), spot) }, "It is not from OneClickarr, make a separate folder")), h("div", { class: "row wrap" }, again(), cancel(), go));
     form.addEventListener("submit", pressed(go, () => { if (!box.value.trim()) throw new Error("Type the recovery key first."); return take(place, box.value); }, spot));
     body.replaceChildren(form);
     box.value = key || "";

@@ -60,7 +60,9 @@ export function foundWords() {
   const a = already(), ups = desk.state.ups.mine?.theirs, out = [];
   if (a.vpn.length) out.push("Gluetun");
   if (a.backups.length) out.push(a.backups.length > 1 ? `${a.backups.length} backups` : "a backup");
-  if (ups) out.push("a UPS");
+  if (ups || desk.state.ups.watched) out.push("a UPS");
+  if (desk.state.channel?.found) out.push("your ntfy topics");
+  if (desk.state.dns?.theirs?.chosen) out.push("your DNS servers");
   const by = [...new Set(a.updates.filter((u) => !u.mine).map((u) => u.kind))];
   out.push(...by);
   if (a.names && Object.keys(a.names.for).length) out.push(`names in ${a.names.by}`);

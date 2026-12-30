@@ -6,12 +6,14 @@ What it found is under [Settings, Already on this computer](#/settings/already).
 
 OneClickarr sees every container on this computer, also the ones it did not make.
 
-- **Apps it knows**, such as your own Sonarr or Jellyfin, are taken in by themselves. They get their widget, their plugins and accounts, and are connected to the apps from the App store. Nothing is moved, restarted or made anew.
+- **Apps it knows**, such as your own Sonarr or Jellyfin, are taken in by themselves. They get their widget, their plugins and accounts. Nothing is moved, restarted or made anew, and nothing is written into their settings.
 - **Apps it does not know** are shown with their name, icon, log and a button to restart them. You can also [pick a number](#/guides/anyapp/show-a-number-on-the-status-page) for the Status page, and put them into the backup.
 - **Their updates stay off** until you switch them on.
 - **Apps without a web page**, such as Diun and Unbound, come in too. OneClickarr then only looks whether they run.
 - **An app that has no login**, such as an AdGuard Home without users, comes in without asking you for one.
-- **Transmission and NZBGet** are not in the App store. If you have one, Radarr, Sonarr and the others use it.
+- **Transmission and NZBGet** are not in the App store. If you have one, Radarr, Sonarr and the others from the App store use it.
+- **A new app that could work with yours** asks first. When you install Jellyfin next to your own Sonarr, for example, the Status page asks **Connect your Sonarr to Jellyfin?** Press **Connect**, and OneClickarr saves a copy of Sonarr's settings and adds what is needed. Press **Leave it as it is**, and nothing happens. The page of the app has the button for later.
+- **Your download apps** are never paused or slowed by OneClickarr, unless you switch that on under [Downloads and space](#/settings/downloads).
 
 The App store shows a card on top while something is still waiting: **You already have 3 of these apps**, for example. Press **Bring them in**, take the tick off what should stay out, and press the button. That also works while **Look only** is on, because the button switches it off after you typed your OneClickarr password. **Not now** puts the card away until another app turns up.
 
@@ -58,10 +60,20 @@ OneClickarr knows restic, Borg, Kopia, Duplicati, rsnapshot and similar programs
 
 Is yours missing? Add its folder under [Your own backups](#/settings/already/own_backup). OneClickarr then looks how old the newest file in it is.
 
+If you also let OneClickarr make a backup and pick a folder that another program uses, it makes a folder of its own in there, called `OneClickarr backup`. The copies of the other program are never touched.
+
 It only looks. Bringing something back is done with the program that made the copy.
 ## Your UPS
 
-If this computer already watches a UPS with NUT or apcupsd, the battery is on the Status page, also when the UPS hangs on another computer or a NAS. Shutting down stays the job of the program you have, so there are never two that switch the server off.
+If this computer already watches a UPS with NUT or apcupsd, the battery is on the Status page, also when the UPS hangs on another computer or a NAS. Shutting down stays the job of the program you have, so there are never two that switch the server off. A UPS on a USB cable that another program holds is not taken over either.
+## Your own ntfy
+
+If you had ntfy before, OneClickarr reads which topics your apps write to, and which ones have messages. It takes the one most of them use, so its own messages arrive where the others do, and the bell on the Status page shows all of them. If your ntfy asks for a login, it uses the access token that your apps have for it. It sends nothing for this and changes nothing, in ntfy or in your apps.
+
+Is it the wrong topic? Pick another one under [Messages](#/settings/alerts/phone). The switch **Use the topics of your own ntfy** is under [Already on this computer](#/settings/already/own_ntfy).
+## Your own DNS
+
+An AdGuard Home whose servers you chose yourself keeps them. OneClickarr shows whom it asks and whether that way is encrypted, also when Unbound stands in between. See [Encrypted DNS](#/settings/network/dns).
 ## Automatic updates
 
 You have Watchtower, or a Diun that tells you about updates? Then there is a list of what it looks after. Apps you brought in and that Watchtower covers are left out of OneClickarr's own updates at night, so nothing is updated twice.

@@ -114,9 +114,12 @@ class Come:
 
     def may_change(self, job, a, b):
         """Before OneClickarr writes into an app from before for the first time. False: leave it alone."""
-        own = self.state["apps"][a]
-        if not self.brought(a) or self.links.get(f"{a} {b}") == "ok":
+        if not self.may_join(a, b):  # nobody said yes to it yet, see intact.py
+            return False
+        if self.links.get(f"{a} {b}") == "ok" or not self.theirs_in(a, b):
             return True
+        a = self.theirs_in(a, b)
+        own = self.state["apps"][a]
         if own.get("alone"):
             return False
         kept = job.setdefault("kept", {})

@@ -35,9 +35,9 @@ CARE = {
     "quiet": {"on": False, "from": 22, "to": 7},
     "report": {"on": False, "day": 6, "hour": 10},
     "updates": {"on": False, "hour": 5, "before": False, "skip": []},
-    "brake": {"on": True, "gb": 10},
+    "brake": {"on": True, "gb": 10, "theirs": False},  # theirs: also the download apps from before
     "anime": {"on": True, "theirs": False},  # theirs: also in a Sonarr from before, see anime.py
-    "speed": {"on": False, "clock": True, "from": 8, "to": 23, "watching": True, "mbit": 20},
+    "speed": {"on": False, "clock": True, "from": 8, "to": 23, "watching": True, "mbit": 20, "theirs": False},
     "trial": {"on": True},
     "spare": {"on": True},  # small safety copies for Fix it, see spare.py
     "trash": {"on": True, "days": 30},
@@ -63,6 +63,7 @@ CARE = {
     "own_backup": {"on": True, "folder": "", "days": 0, "skip": []},  # days: warn when the last copy is older. 0: what fits how often it runs
     "own_ups": {"on": True},
     "own_updates": {"on": True},
+    "own_ntfy": {"on": True},  # finds the topics by itself, see intact.py
     "own_names": {"on": True, "unsure": False},  # unsure: also names that this computer itself can't look up
 }
 LIMITS = {"from": (0, 23), "to": (0, 23), "hour": (0, 23), "day": (0, 6), "gb": (1, 2000), "mbit": (1, 10000), "days": (0, 365), "port": (1024, 65535)}
@@ -237,16 +238,21 @@ class Care:
     def channel_view(self):
         """For the page: the topic of the ntfy here, and whether the phone follows it."""
         own, c = self.state["apps"].get("ntfy"), self.channel()
-        return own and {"topic": c["topic"] if c else "", "token": bool(c and c["token"]), "followed": bool(c and c.get("followed")), "before": bool(own.get("there")), "moved": bool(c and connect.OLD_TOPIC in c["former"] and own.get("moved"))}
+        return own and {"topic": c["topic"] if c else "", "token": bool(c and c["token"]), "followed": bool(c and c.get("followed")), "before": bool(own.get("there")), "found": (c or {}).get("found"), "moved": bool(c and connect.OLD_TOPIC in c["former"] and own.get("moved"))}
 
     def op_topic(self, ask_):
         """The topic in ntfy: a new one, one that the person has already, or the word that the phone follows it."""
         what, own = ask_.get("what"), self.state["apps"].get("ntfy")
         first = what == "set" and own and own.get("there") and not self.channel()  # a phone follows this one already, OneClickarr only learns its name
-        if what != "followed" and not first and ask_.get("sure") is not True:
+        if what not in ("followed", "theirs") and not first and ask_.get("sure") is not True:
             raise No("Type your OneClickarr password to change the topic.")
         if what == "set" and own and not own.get("there"):
             raise No("OneClickarr makes the topic itself, so that nobody can guess it.")
+        if what == "theirs":  # one at ntfy.sh that the person's own apps write to
+            if ask_.get("topic") not in [o["topic"] for o in (self.ntfy_theirs or {}).get("online", [])]:
+                raise No("This topic is not there any more.")
+            self.set_care("alerts", {**self.care("alerts"), "online": True, "topic": ask_["topic"], "followed": True})
+            return {}
         if what == "online":  # the one at ntfy.sh
             self.set_care("alerts", {**self.care("alerts"), "topic": connect.new_topic(), "followed": False})
             return {}
@@ -286,7 +292,7 @@ class Care:
         """Only what sends messages, so nothing else is touched."""
         box, here = self.box(), self.state["apps"]
         for a, b, how in connect.pairs():
-            if b == "ntfy" and a in here and not here[a].get("off") and connect.may_link(a, b, bool(self.brought(a)), bool(self.brought(b))):
+            if b == "ntfy" and a in here and not here[a].get("off") and connect.may_link(a, b, bool(self.brought(a)), bool(self.brought(b))) and self.may_join(a, b):
                 self.step(job, f"Telling {self.apps[a]['name']}")
                 self.one_step(job, {a: here[a].setdefault("snags", [])}, a, how, box, f"{self.apps[a]['name']} and {self.apps[b]['name']}")
         if "uptime-kuma" in here:
@@ -528,8 +534,11 @@ class Care:
 
     # ---- Room for downloads ----
 
-    def download_apps(self):
-        return [a for a in connect.DOWN if a in self.state["apps"] and not self.state["apps"][a].get("off") and self.health.get(a, {}).get("state") == "running"]
+    def download_apps(self, part="speed"):
+        """Those that may be paused or slowed. One from before only when the person wants that, or while it is still held."""
+        theirs = self.care(part)["theirs"]
+        held = {**self.state.get("braked", {}), **self.state.get("slowed", {})}
+        return [a for a in connect.DOWN if a in self.state["apps"] and (theirs or a in held or not self.brought(a)) and not self.state["apps"][a].get("off") and self.health.get(a, {}).get("state") == "running"]
 
     def room_for(self, a):
         """Free bytes where an app puts its downloads, or None when that can't be told."""
@@ -551,13 +560,14 @@ class Care:
     def brake(self):
         """Holds downloads before a disk is full. Only what it held itself goes on later."""
         b, held, now, stopped, gone_on = self.care("brake"), self.state.setdefault("braked", {}), time.time(), [], []
-        for a in self.download_apps():
-            free = self.room_for(a) if b["on"] else None
+        for a in self.download_apps("brake"):
+            mine = b["on"] and (b["theirs"] or not self.brought(a))
+            free = self.room_for(a) if mine else None
             on = ("brake", a) in self.brake_sure.on or a in held
             if a in held:
                 self.brake_sure.on.add(("brake", a))
-            wrong = False if not b["on"] else None if free is None else free < (b["gb"] * GB if not on else b["gb"] * 1.2 * GB + GB)
-            said = "good" if not b["on"] and a in held else self.brake_sure.look(("brake", a), wrong, now)
+            wrong = False if not mine else None if free is None else free < (b["gb"] * GB if not on else b["gb"] * 1.2 * GB + GB)
+            said = "good" if not mine and a in held else self.brake_sure.look(("brake", a), wrong, now)
             with contextlib.suppress(Refused, connect.Snag, KeyError, ValueError):
                 if said == "bad" or a in held and said != "good":
                     self.hold(a, held)
@@ -621,11 +631,11 @@ class Care:
 
     def pace(self):
         """Makes downloads slower, and gives them the speed back that they had."""
-        s, slowed, slow = self.care("speed"), self.state.setdefault("slowed", {}), self.slow_now()
+        s, slowed, slow_ = self.care("speed"), self.state.setdefault("slowed", {}), self.slow_now()
         before = copy.deepcopy(slowed)
         for a in self.download_apps():
             with contextlib.suppress(Refused, connect.Snag, KeyError, ValueError, TypeError):
-                want = int(s["mbit"] * 125000)
+                want, slow = int(s["mbit"] * 125000), slow_ and (s["theirs"] or not self.brought(a))
                 if slow and slowed.get(a, {}).get("to") != want:
                     old = slowed[a]["old"] if a in slowed else self.limit_of(a)
                     if old and old <= want and a not in slowed:
@@ -696,5 +706,5 @@ class Care:
                     log.exception("%s failed", name)
 
 
-TITLES = {"others": "Other containers", "live": "Live Status page", "bell": "The bell", "fits": "Warn when an app is too much for this computer", "widgets": "Ask about widgets", "alerts": "Messages to your phone", "quiet": "Quiet hours", "report": "Weekly report", "updates": "Automatic updates", "brake": "Pause downloads when a disk is almost full", "speed": "Slower downloads", "anime": "Anime in a folder of its own", "trial": "Test the backup every month", "spare": "Small safety copies", "trash": "Trash for deleted apps", "history": "History", "whole": "The whole computer in Files", "strangers": "Open this page from the internet", "family": "Page for your family", "names": "Easy addresses", "dns": "Encrypted DNS", "locks": "Names with a lock", "seal": "Certificates made by this server", "enter": "The Open button signs you in", "shown": "Show this computer on another one", "self": "Look for new versions of OneClickarr", "patches": "Security updates of the server", "own_vpn": "Use your own Gluetun", "own_backup": "Show your own backups", "own_ups": "Use the UPS this computer has", "own_updates": "Leave updates to your own program", "own_names": "Use your own names"}
+TITLES = {"own_ntfy": "Use the topics of your own ntfy", "others": "Other containers", "live": "Live Status page", "bell": "The bell", "fits": "Warn when an app is too much for this computer", "widgets": "Ask about widgets", "alerts": "Messages to your phone", "quiet": "Quiet hours", "report": "Weekly report", "updates": "Automatic updates", "brake": "Pause downloads when a disk is almost full", "speed": "Slower downloads", "anime": "Anime in a folder of its own", "trial": "Test the backup every month", "spare": "Small safety copies", "trash": "Trash for deleted apps", "history": "History", "whole": "The whole computer in Files", "strangers": "Open this page from the internet", "family": "Page for your family", "names": "Easy addresses", "dns": "Encrypted DNS", "locks": "Names with a lock", "seal": "Certificates made by this server", "enter": "The Open button signs you in", "shown": "Show this computer on another one", "self": "Look for new versions of OneClickarr", "patches": "Security updates of the server", "own_vpn": "Use your own Gluetun", "own_backup": "Show your own backups", "own_ups": "Use the UPS this computer has", "own_updates": "Leave updates to your own program", "own_names": "Use your own names"}
 

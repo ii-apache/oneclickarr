@@ -288,6 +288,7 @@ class Already:
                 except Exception:
                     log.exception("Looking for what was here before failed (%s)", part)
             self.already = out
+            self.look_intact(found)
             if time.time() > self.ups_retry:
                 self.ups_retry = time.time() + 3600
                 self.use_their_ups()
@@ -295,7 +296,7 @@ class Already:
     def op_already(self, ask_):
         what = ask_.get("what")
         if what == "look":
-            self.ups_retry = 0
+            self.ups_retry = self.ntfy_tried = 0
             self.look_at_already(True)
             self.check_names()
             return {}
@@ -307,7 +308,7 @@ class Already:
 
     def already_view(self):
         a = self.already
-        return {"vpn": a["vpn"], "backups": a["backups"] if self.care("own_backup")["on"] else [], "backups_seen": len(a["backups"]), "updates": a["updates"], "names": self.names_shown(), "tunnel": self.tunnel(), "ups": bool((self.state.get("ups") or {}).get("theirs"))}
+        return {"vpn": a["vpn"], "backups": a["backups"] if self.care("own_backup")["on"] else [], "backups_seen": len(a["backups"]), "updates": a["updates"], "names": self.names_shown(), "ntfy": self.ntfy_found_view(), "tunnel": self.tunnel(), "ups": bool((self.state.get("ups") or {}).get("theirs"))}
 
     # ---- Gluetun ----
 
