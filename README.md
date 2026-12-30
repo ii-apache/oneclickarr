@@ -23,6 +23,8 @@ At the end you get an address and a setup code. Open the address in a browser an
 curl -fsSL https://raw.githubusercontent.com/ii-apache/oneclickarr/main/get.sh | sudo bash
 ```
 
+If it says that `curl` was not found, write `wget -qO-` instead of `curl -fsSL`.
+
 Do you want to look first whether it fits on your computer? This line changes nothing:
 
 ```
