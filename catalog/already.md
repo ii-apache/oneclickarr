@@ -12,6 +12,13 @@ OneClickarr sees every container on this computer, also the ones it did not make
 - **Transmission and NZBGet** are not in the App store. If you have one, Radarr, Sonarr and the others use it.
 
 You don't want that for one of them? Press its three dots, then **Let go**. The container goes on as before. The switch for all of them is in [Settings](#/settings).
+## Your folders and settings
+
+1. On the first page, OneClickarr shows the folders for movies, shows, music and books that your apps already use. Leave **Use the folders you already have** switched on, and nothing has to be moved.
+2. Did you skip that? [Already on this computer](#/settings/already) offers them again under **Your folders**.
+3. An app that comes in keeps all its own settings: libraries, quality profiles, indexers and accounts stay as they are.
+
+It reads this from the settings files of Sonarr, Radarr, Lidarr, Jellyfin, Emby, Plex, Audiobookshelf, Kavita and Komga. Photos of Immich and files of Nextcloud are left out on purpose, because a second app in those folders would harm them.
 ## Your own Gluetun
 
 Download apps from the App store can go through the Gluetun you have.

@@ -170,6 +170,16 @@ def helper(ask):
         link.close()
 
 
+ONLY_OWNER = "Only the owner of this server can look at the whole computer."
+
+
+def names_computer(what):
+    """Does a request for the file explorer lead to the whole computer? Its own files, such as keys, are nothing for an admin."""
+    if isinstance(what, str):
+        return "@computer" in what
+    return any(map(names_computer, what.values() if isinstance(what, dict) else what)) if isinstance(what, (dict, list, tuple)) else False
+
+
 class _Files(http.client.HTTPConnection):
     """The way to the file explorer, which is a container of its own."""
 
@@ -301,6 +311,8 @@ class Page(http.server.BaseHTTPRequestHandler):
             return self.reply(401, {"error": "Sign in first."})
         if self.headers.get("Sec-Fetch-Site") not in (None, "same-origin", "none"):
             return self.reply(403, {"error": "Open OneClickarr itself to do this."})
+        if self.server.keeper.who(self.token()) and names_computer(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)):
+            return self.reply(403, {"error": ONLY_OWNER})
         link = _Files()
         try:
             link.request("GET", "/get?" + urllib.parse.urlsplit(self.path).query, headers={"Range": self.headers["Range"]} if self.headers.get("Range") else {})
@@ -386,6 +398,8 @@ class Page(http.server.BaseHTTPRequestHandler):
             wrong = keeper.change(str(ask.get("old", "")), str(ask.get("new", "")), who)
             return self.reply(403, {"error": wrong}) if wrong else self.reply(200, {"ok": True})
         if path == "/api/files":
+            if me and names_computer(ask):
+                return self.reply(403, {"error": ONLY_OWNER})
             body = json.dumps(ask).encode()
             return self.pass_on("/do", body, len(body))
         if path == "/api/prices":

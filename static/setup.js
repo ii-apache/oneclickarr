@@ -5,10 +5,12 @@ import { checkRows } from "/keep.js";
 import { choosePlace } from "/backup.js";
 import { connectDrive, spoken } from "/files.js";
 import { driveText, folderField } from "/fields.js";
+import { foldersFound } from "/imports.js";
 
 export function setupPage(done) {
   const main = h("main", { class: "narrow" });
   const answers = {};
+  const found = ask("already", { what: "settings" }).then((got) => got.found).catch(() => ({ folders: [] })); // what the apps from before know
   const page = (step, title, text, body, word, work, back) => {
     const spot = h("div", {}), button = h("button", { class: "main" }, word);
     const form = h("form", { class: "stack" }, body, h("div", { class: "row wrap" }, back && h("button", { type: "button", onclick: back }, "Back"), button), spot);
@@ -31,13 +33,24 @@ export function setupPage(done) {
       field.set(one.suggest);
       show(found);
     }) }, icon("plug"), h("span", { class: "tight grow" }, h("b", {}, "Use a NAS or another disk"), h("span", { class: "dim small" }, "OneClickarr finds it and connects it for you")), icon("chevron-right")));
-    const nasNote = h("p", { class: "note", hidden: true });
+    const nasNote = h("p", { class: "note", hidden: true }), yours = h("div", {});
+    let touched = Boolean(answers.data);
+    field.el.addEventListener("input", () => { touched = true; });
+    const full = h("p", { class: "dim small" }, "Do you already have a folder full of movies? Install your apps first, then point OneClickarr to it on the Files page.");
+    const theirs = found.then((got) => {
+      if (!got.folders.length) return;
+      full.hidden = true;
+      const use = h("input", { type: "checkbox", checked: answers.places !== null, onchange: () => { answers.places = use.checked ? places : null; } }), places = Object.fromEntries(got.folders.map((f) => [f.kind, f.path]));
+      if (answers.places !== null) answers.places = places;
+      yours.replaceChildren(h("div", { class: "card" }, h("label", { class: "check" }, h("span", {}, "Use the folders you already have", h("span", { class: "hint" }, "Your apps know them, so there is nothing to move. OneClickarr changes no file in them.")), use), foldersFound(got.folders)));
+      if (!touched && got.data) { answers.near = got.data; field.set(got.data); }
+    });
     ask("drives").then(({ drives: found, system }) => {
       if (system) { nasNote.textContent = `This is a NAS with ${system}. Make a shared folder for media on its own page first, then pick that folder here. This way you also see your movies in the file app of the NAS.`; nasNote.hidden = false; }
-      if (!answers.data && found[0]) field.set(found[0].suggest);
+      theirs.then(() => { if (!touched && !answers.near && found[0]) field.set(found[0].suggest); show(found); });
       show(found);
     }).catch(() => show([]));
-    page(1, "Where should your media go?", "Pick a place with a lot of room. Movies and shows take much of it.", h("div", { class: "stack" }, nasNote, drives, h("div", { class: "card" }, field.el), h("p", { class: "dim small" }, "Do you already have a folder full of movies? Install your apps first, then point OneClickarr to it on the Files page."), h("p", { class: "dim small" }, "Moving from another computer? ", h("button", { type: "button", class: "link", onclick: () => choosePlace(true, whole) }, "I have a backup"), ".")), "Continue", async () => { if (!field.value()) throw new Error("Choose a folder first."); answers.data = field.value(); login(); });
+    page(1, "Where should your media go?", "Pick a place with a lot of room. Movies and shows take much of it.", h("div", { class: "stack" }, nasNote, yours, drives, h("div", { class: "card" }, field.el), full, h("p", { class: "dim small" }, "Moving from another computer? ", h("button", { type: "button", class: "link", onclick: () => choosePlace(true, whole) }, "I have a backup"), ".")), "Continue", async () => { if (!field.value()) throw new Error("Choose a folder first."); answers.data = field.value(); login(); });
   };
 
   // Everything from a backup of another computer
@@ -51,11 +64,12 @@ export function setupPage(done) {
   };
 
   const login = () => {
+    found.then((got) => { if (got.user && !user.value) user.value = got.user; });
     const user = h("input", { type: "text", value: answers.user || "", autocapitalize: "none", spellcheck: "false", autocomplete: "username" }), word = h("input", { type: "password", autocomplete: "new-password", value: answers.password || "" }), email = h("input", { type: "email", autocomplete: "email", value: answers.email || "", placeholder: "you@example.com" }), name = h("input", { type: "text", value: answers.name || "Media server", maxlength: 40 });
     page(2, "One login for all your apps", "OneClickarr makes an account with this name and password in each app you install, so you don't have to.", h("div", { class: "card" }, h("label", { class: "field" }, "Username", h("span", { class: "hint" }, "Small letters and numbers, starting with a letter."), user), h("label", { class: "field" }, "Password", h("span", { class: "hint" }, "At least 12 characters, without spaces. Use another one than for your e-mail."), word), h("label", { class: "field" }, "E-mail address, if you like", h("span", { class: "hint" }, "Some apps use an e-mail address as the sign-in name or ask for one. OneClickarr fills it in for you. It stays on this computer."), email), h("label", { class: "field" }, "Name of this server", name)), answers.only ? "Show me my server" : "Go to the App store", async () => {
       Object.assign(answers, { user: user.value.trim().toLowerCase(), password: word.value, email: email.value.trim(), name: name.value });
       if (answers.only) await ask("look_only", { on: true });
-      await ask("setup", { data: answers.data, name: answers.name, host: location.hostname.replace(/[[\]]/g, "").includes(":") ? "localhost" : location.hostname, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Etc/UTC", login: { user: answers.user, password: answers.password, email: answers.email } });
+      await ask("setup", { data: answers.data, ...(answers.places && { places: answers.places }), name: answers.name, host: location.hostname.replace(/[[\]]/g, "").includes(":") ? "localhost" : location.hostname, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Etc/UTC", login: { user: answers.user, password: answers.password, email: answers.email } });
       await done(answers.only);
     }, folder);
   };

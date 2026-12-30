@@ -50,7 +50,10 @@ main() {  # all of it is read before anything happens, so a download that breaks
   if [ -d "$place" ]; then mv "$place" "$place.old"; fi
   mv "$place.new" "$place"
   if bash "$place/install.sh" "$@" </dev/null; then rm -rf "${place:?}.old"; return; fi
-  if [ -d "$place.old" ]; then rm -rf "${place:?}"; mv "$place.old" "$place"; fi
+  if [ -d "$place.old" ]; then rm -rf "${place:?}"; mv "$place.old" "$place"
+  elif ! docker inspect oneclickarr >/dev/null 2>&1 && ! docker inspect oneclickarr-helper >/dev/null 2>&1; then  # nothing of it runs, so nothing stays behind
+    rm -rf "${place:?}"; rmdir "$folder" 2>/dev/null || true
+  fi
   exit 1
 }
 

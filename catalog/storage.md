@@ -13,6 +13,21 @@ The main folder you picked during the setup holds everything. You see it under [
 A movie can be in downloads and in media at the same time without taking double the room. It is one file with two names, as long as both folders are on the same disk.
 
 **To send somebody a file with a link**, use [Nextcloud](guide:nextcloud). Put the file in it and press the share button next to it. The file explorer here is only for you.
+## Look at the whole computer
+
+Under your media, [Files](#/files) has a part called **The whole computer**. It shows:
+
+- **This computer's own drive**, with every folder on it.
+- **Every other drive** that is connected, USB sticks as well.
+- **Every network folder** this computer uses, such as one from a NAS.
+
+There you can look around, open files, download them, and copy them to your media. Press the three dots next to a file, then **Copy to a folder**.
+
+Nothing can be changed or deleted there, so you can't break anything by accident. Files with a lock belong to the system, and only the system may open them. Hidden files show up when you press **Show hidden files**.
+
+Only you as the owner see this part. An admin can't open it. You can switch it off in [Settings](#/settings) under **The whole computer in Files**.
+
+On Windows and on a Mac, this shows the small Linux that Docker runs in, not the drives of Windows or the Mac.
 ## Connect a NAS
 
 1. On the NAS, make a shared folder, for example **media**. Its settings call this Shared Folder, Share or Dataset.

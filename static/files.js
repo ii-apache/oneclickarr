@@ -164,6 +164,13 @@ function overview() {
       d.kind === "disk" ? menuButton({ class: "icon above", "aria-label": `Manage ${d.name}` }, icon("ellipsis"), () => diskMenu(d, forget)) : !d.used.length && h("button", { class: "icon above", "aria-label": `Disconnect ${d.name}`, title: "Disconnect", onclick: pressed(null, forget) }, icon("unplug"))),
       d.size > 0 && h("div", {}, h("p", { class: "small nums" }, `${size(d.free)} free of ${size(d.size)}`), h("div", { class: `meter${d.free / d.size < 0.08 ? " full" : ""}` }, h("i", { style: { width: `${100 * (1 - d.free / d.size)}%` } }))));
   };
+  let near = [];
+  const KIND = { disk: ["hard-drive", "Drive"], usb: ["usb", "USB"], network: ["server", "On your network"] };
+  const nearCard = () => near.length > 0 && h("section", {}, h("h2", {}, "The whole computer"), h("div", { class: "card" },
+    h("p", { class: "dim small" }, "Every file on this computer and on what is connected to it. You can look, open, download and copy. Nothing there can be changed or deleted from this page."),
+    h("div", { class: "list files" }, near.map((d) => { const root = d.path === "/", [ic, word] = KIND[d.kind]; return h("div", {}, h("a", { class: "row grow", href: link(`@computer${root ? "" : d.path}`) }, h("span", { class: "kind folder" }, icon(root ? "monitor" : ic)),
+      h("span", { class: "tight grow" }, h("h3", {}, root ? "This computer's own drive" : d.name), h("span", { class: "dim small nums address" }, [root ? null : `${word}, ${d.path}`, d.size ? `${size(d.free)} free of ${size(d.size)}` : "Does not answer just now"].filter(Boolean).join(", "))), icon("chevron-right"))); }))));
+  if (desk.state.care.whole.on && !desk.me) ask("drives", { everything: true }).then((got) => { near = got.drives; draw(); }).catch(() => {});
   const draw = () => {
     const own = desk.state.apps, room = desk.state.machine.disks?.[0];
     const home = !desk.state.settings.data.startsWith("@") && room && { id: "", kind: "disk", name: "This computer", used: ["everything"], free: room.free, size: room.size };
@@ -173,6 +180,7 @@ function overview() {
       h("section", {}, h("div", { class: "row wrap" }, h("h2", { class: "grow" }, "Drives"), h("button", { onclick: () => connectDrive() }, icon("plug"), "Connect a NAS or a disk")),
         h("div", { class: "grid" }, home && h("div", { class: "card app" }, h("div", { class: "top" }, logo({ icon: "monitor", color: "#3a5a72" }), h("div", { class: "tight grow" }, h("h3", {}, h("a", { class: "over", href: "#/files/all" }, home.name)), h("p", { class: "dim small address" }, `Main folder: ${desk.state.settings.data}`))), h("div", {}, h("p", { class: "small nums" }, `${size(home.free)} free of ${size(home.size)}`), h("div", { class: "meter" }, h("i", { style: { width: `${100 * (1 - home.free / home.size)}%` } })))), desk.state.drives.map(driveCard)),
         raidCard()),
+      nearCard(),
       bin && h("section", {}, h("div", { class: "card" }, h("div", { class: "row" }, logo({ icon: "trash-2", color: "#5b5b63" }), h("div", { class: "tight grow" }, h("h3", {}, "Trash"), h("p", { class: "dim small" }, bin.items.length ? `${count(bin.items.length, "thing")}, ${size(bin.items.reduce((n, i) => n + i.size, 0))}. Cleared after ${bin.days} days.` : "Empty. What you delete here stays for 30 days.")), bin.items.length > 0 && h("a", { class: "button", href: "#/files/trash" }, "Open")))),
       h("p", { class: "dim small" }, "New to a NAS or RAID? ", h("a", { href: "#/guides/storage" }, "Read the guide"), "."),
     ].filter(Boolean));
@@ -205,17 +213,18 @@ function nameDialog(title, value, word, work) {
   box.setSelectionRange(0, /\.[a-z0-9]{2,5}$/i.test(value) ? value.lastIndexOf(".") : value.length);
 }
 
-function moveDialog(paths, done) {
-  let at = paths[0].split("/").slice(0, -1).join("/");
-  const list = h("div", { class: "browse" }), where = h("b", { class: "grow address" }), spot = h("div", {}), go = h("button", { class: "main" }, "Move here");
+function moveDialog(paths, done, copy = false) {
+  const word = copy ? "Copy" : "Move";
+  let at = paths[0].startsWith("@computer") ? "media" : paths[0].split("/").slice(0, -1).join("/");
+  const list = h("div", { class: "browse" }), where = h("b", { class: "grow address" }), spot = h("div", {}), go = h("button", { class: "main" }, `${word} here`);
   const show = async (path) => {
     const got = await files("list", { path });
     at = path;
     where.replaceChildren(trail(path).map((t) => t[1]).join(" / "));
     list.replaceChildren(...[path && h("button", { type: "button", onclick: () => show(path.split("/").slice(0, -1).join("/")) }, icon("folder-up"), "Up one level"), ...got.items.filter((i) => i.folder && !paths.includes(here(path, i.name))).map((i) => h("button", { type: "button", onclick: () => show(here(path, i.name)) }, icon("folder"), i.name)), ...(path ? [] : desk.state.drives.filter((d) => !d.away).map((d) => h("button", { type: "button", onclick: () => show(`@${d.id}`) }, icon("server"), d.name)))].filter(Boolean));
   };
-  go.addEventListener("click", pressed(go, async () => { await files("move", { paths, to: at }); close(); await done(at); }, spot));
-  const { close } = dialog(paths.length === 1 ? `Move ${paths[0].split("/").at(-1)}` : `Move ${paths.length} things`, list, h("div", { class: "row" }, icon("folder"), where), spot, h("div", { class: "row wrap" }, h("button", { type: "button", class: "end", onclick: () => close() }, "Cancel"), go));
+  go.addEventListener("click", pressed(go, async () => { await files(copy ? "copy" : "move", { paths, to: at }); close(); await done(at); }, spot));
+  const { close } = dialog(paths.length === 1 ? `${word} ${paths[0].split("/").at(-1)}` : `${word} ${paths.length} things`, list, h("div", { class: "row" }, icon("folder"), where), spot, h("div", { class: "row wrap" }, h("button", { type: "button", class: "end", onclick: () => close() }, "Cancel"), go));
   show(at).catch(() => show(""));
 }
 
@@ -235,7 +244,7 @@ function trail(path) {
   pieces.forEach((p, n) => {
     const so = pieces.slice(0, n + 1).join("/"), known = [...Object.values(KINDS), ...Object.values(MORE)].find((k) => k.at === so);
     if (so === "media" || so === "media/games") return;
-    out.push([so, p.startsWith("@") ? drive(p.slice(1))?.name || "Drive" : known?.name || { torrents: "Torrents", usenet: "Usenet" }[p] || p]);
+    out.push([so, so === "@computer" ? "The whole computer" : p.startsWith("@") ? drive(p.slice(1))?.name || "Drive" : known?.name || { torrents: "Torrents", usenet: "Usenet" }[p] || p]);
   });
   return out.length ? out : [["", "This computer"]];
 }
@@ -271,22 +280,25 @@ addEventListener("beforeunload", (e) => { if (sending) e.preventDefault(); });
 
 function explorer(path) {
   const main = h("main", {}), top = h("div", { class: "stack" }), body = h("div", { class: "stack" }), picked = new Set(), kind = kindOf(path), known = kind && KINDS[kind].at === path ? KINDS[kind] : Object.values(MORE).find((k) => k.at === path);
-  let got = null, choosing = false, order = localStorage.getItem("files-order") || "name", find = "";
+  let got = null, choosing = false, order = localStorage.getItem("files-order") || "name", find = "", hidden = localStorage.getItem("files-hidden") === "1";
   const file = h("input", { type: "file", multiple: true, hidden: true });
   const load = async () => {
-    try { got = await files("list", { path }); } catch (e) { body.replaceChildren(h("div", { class: "note bad" }, icon("circle-alert"), h("div", {}, e.message)), h("div", {}, h("a", { class: "button", href: "#/files" }, "Back to Files"))); return; }
+    if (!got) setTimeout(() => { if (!got && !body.childElementCount) body.replaceChildren(h("div", { class: "row" }, h("span", { class: "spin" }), h("p", { class: "dim" }, "Opening"))); }, 400);
+    try { got = await files("list", { path, hidden }); } catch (e) { body.replaceChildren(h("div", { class: "note bad" }, icon("circle-alert"), h("div", {}, e.message)), h("div", {}, h("a", { class: "button", href: "#/files" }, "Back to Files"))); return; }
     draw();
   };
   const add = (list) => { uploads.push(...[...list].map((f) => ({ file: f, path, done: 0, state: "waiting" }))); drawTop(); sendAll(() => { if (!main.isConnected) return; drawTop(); if (!uploads.some((u) => u.state === "running")) load(); }); };
   file.addEventListener("change", () => { add(file.files); file.value = ""; });
   const trash = async (names) => { await files("trash", { paths: names.map((n) => here(path, n)) }); picked.clear(); choosing = false; toast(names.length === 1 ? `${names[0]} is in the trash for 30 days` : `${names.length} things are in the trash for 30 days`); await load(); if (kind) ask("scan", { kind }).catch(() => {}); };
+  const copy = (names) => moveDialog(names.map((n) => here(path, n)), async (to) => { picked.clear(); choosing = false; toast("Copying. You see how far it is on the Files page."); await load(); const k = kindOf(to); if (k) ask("scan", { kind: k }).catch(() => {}); }, true);
   const move = (names) => moveDialog(names.map((n) => here(path, n)), async (to) => { picked.clear(); choosing = false; toast("Moved"); await load(); for (const k of new Set([kind, kindOf(to)].filter(Boolean))) ask("scan", { kind: k }).catch(() => {}); });
   const menu = (i) => {
     const { close } = dialog(i.name, h("div", { class: "browse" }, [
-      !i.folder && ["download", "Download", () => { const a = h("a", { href: address(here(path, i.name)), download: i.name }); document.body.append(a); a.click(); a.remove(); }],
+      !i.folder && !i.closed && ["download", "Download", () => { const a = h("a", { href: address(here(path, i.name)), download: i.name }); document.body.append(a); a.click(); a.remove(); }],
       canChange() && ["pencil", "Rename", () => nameDialog("Rename", i.name, "Rename", async (name) => { await files("rename", { path: here(path, i.name), name }); await load(); })],
-      canChange() && ["folder-input", "Move", () => move([i.name])], canChange() && ["trash-2", "Delete", () => trash([i.name]).catch((e) => toast(e.message))]].filter(Boolean).map(([ic, word, work]) => h("button", { onclick: () => { close(); work(); } }, icon(ic), word))),
-      !canChange() && h("p", { class: "dim small" }, got.kept ? `${got.kept} looks after these files. Change them in ${got.kept}.` : "Your apps may only read what is in here."), h("div", { class: "row" }, h("button", { class: "end", onclick: () => close() }, "Close")));
+      canChange() && ["folder-input", "Move", () => move([i.name])], !i.closed && !got.kept && ["copy", "Copy to a folder", () => copy([i.name])], canChange() && ["trash-2", "Delete", () => trash([i.name]).catch((e) => toast(e.message))]].filter(Boolean).map(([ic, word, work]) => h("button", { onclick: () => { close(); work(); } }, icon(ic), word))),
+      i.closed && h("p", { class: "dim small" }, "Only the system may open this."),
+      !canChange() && !got.look && h("p", { class: "dim small" }, got.kept ? `${got.kept} looks after these files. Change them in ${got.kept}.` : "Your apps may only read what is in here."), h("div", { class: "row" }, h("button", { class: "end", onclick: () => close() }, "Close")));
   };
   const canChange = () => got.write && !got.kept;
   const drawTop = () => {
@@ -301,20 +313,20 @@ function explorer(path) {
     if (order !== "name") sorted.sort((a, b) => b.folder - a.folder || (b[order] || 0) - (a[order] || 0));
     const change = canChange() && !(path === "" || path === "media" || path === "downloads"), names = [...picked];
     const rows = sorted.map((i) => {
-      const full = here(path, i.name), text = [i.folder ? null : size(i.size), new Date(i.changed * 1000).toLocaleDateString([], { dateStyle: "medium" })].filter(Boolean).join(", ");
-      const inside = [h("span", { class: `kind${i.folder ? " folder" : ""}` }, icon(looks(i))), h("span", { class: "tight grow" }, h("h3", {}, i.name), h("span", { class: "dim small nums" }, text))];
+      const full = here(path, i.name), text = [i.closed && "Only for the system", i.folder ? null : size(i.size), i.changed > 0 && new Date(i.changed * 1000).toLocaleDateString([], { dateStyle: "medium" })].filter(Boolean).join(", ");
+      const inside = [h("span", { class: `kind${i.folder ? " folder" : ""}` }, icon(i.closed ? "lock" : looks(i))), h("span", { class: "tight grow" }, h("h3", {}, i.name), h("span", { class: "dim small nums" }, text))];
       if (choosing) return h("label", {}, h("input", { type: "checkbox", class: "tick", checked: picked.has(i.name), onchange: (e) => { e.target.checked ? picked.add(i.name) : picked.delete(i.name); draw(); } }), inside);
       return h("div", {}, i.folder ? h("a", { class: "row grow", href: link(full) }, inside) : h("button", { class: "bare grow", onclick: () => preview(full, i) }, inside), h("button", { class: "icon", "aria-label": `More for ${i.name}`, onclick: () => menu(i) }, icon("ellipsis")));
     });
     body.replaceChildren(...[
-      h("div", { class: "row wrap" }, choosing ? [h("b", { class: "nums" }, `${picked.size} picked`), h("button", { onclick: () => { got.items.forEach((i) => picked.add(i.name)); draw(); } }, "All"), h("button", { disabled: !picked.size, onclick: () => move(names) }, icon("folder-input"), "Move"), h("button", { class: "danger", disabled: !picked.size, onclick: pressed(null, () => trash(names)) }, icon("trash-2"), "Delete"), h("button", { class: "end", onclick: () => { choosing = false; picked.clear(); draw(); } }, "Done")]
-        : [change && h("button", { class: "main", onclick: () => file.click() }, icon("upload"), "Upload"), change && h("button", { onclick: () => nameDialog("New folder", "", "Make", async (name) => { await files("make", { path, name }); await load(); }) }, icon("folder-plus"), "New folder"), change && got.items.length > 0 && h("button", { onclick: () => { choosing = true; draw(); } }, "Select"),
+      h("div", { class: "row wrap" }, choosing ? [h("b", { class: "nums" }, `${picked.size} picked`), h("button", { onclick: () => { got.items.forEach((i) => picked.add(i.name)); draw(); } }, "All"), change && h("button", { disabled: !picked.size, onclick: () => move(names) }, icon("folder-input"), "Move"), h("button", { disabled: !picked.size, onclick: () => copy(names) }, icon("copy"), "Copy"), change && h("button", { class: "danger", disabled: !picked.size, onclick: pressed(null, () => trash(names)) }, icon("trash-2"), "Delete"), h("button", { class: "end", onclick: () => { choosing = false; picked.clear(); draw(); } }, "Done")]
+        : [change && h("button", { class: "main", onclick: () => file.click() }, icon("upload"), "Upload"), change && h("button", { onclick: () => nameDialog("New folder", "", "Make", async (name) => { await files("make", { path, name }); await load(); }) }, icon("folder-plus"), "New folder"), (change || got.look) && got.items.length > 0 && h("button", { onclick: () => { choosing = true; draw(); } }, "Select"),
           got.items.length > 1 && h("label", { class: "sorts end" }, h("span", { class: "dim small" }, "Sort by"), h("select", { onchange: (e) => { order = e.target.value; localStorage.setItem("files-order", order); draw(); } }, [["name", "Name"], ["changed", "Newest"], ["size", "Largest"]].map(([v, w]) => h("option", { value: v, selected: v === order }, w))))]),
       got.kept && h("div", { class: "note" }, icon("info"), h("div", {}, `${got.kept} looks after these files and keeps a list of them. You can look here, but change them in ${got.kept}.`)),
-      !got.write && !got.kept && path && h("div", { class: "note warn" }, icon("info"), h("div", {}, "Your apps can read what is in here, but not change it.")),
+      !got.write && !got.kept && !got.look && path && h("div", { class: "note warn" }, icon("info"), h("div", {}, "Your apps can read what is in here, but not change it.")),
       got.items.length > 30 && h("input", { type: "search", placeholder: "Find in this folder", value: find, "aria-label": "Find in this folder", oninput: (e) => { find = e.target.value; draw(); body.querySelector("input[type=search]")?.focus(); } }),
       rows.length ? h("div", { class: "card files" }, h("div", { class: "list" }, rows)) : h("div", { class: "card empty" }, icon(find ? "search" : "folder"), h("p", { class: "dim" }, find ? "Nothing with this name." : "Nothing in here yet."), !find && change && h("p", { class: "dim small" }, "Drag files here, or press Upload.")),
-      got.more > 0 && h("p", { class: "dim small" }, `And ${got.more} more.`), h("p", { class: "dim small nums" }, `${size(got.free)} free on this drive.`)].filter(Boolean));
+      got.more > 0 && h("p", { class: "dim small" }, `And ${got.more} more.`), h("p", { class: "dim small nums" }, `${size(got.free)} free on this drive.`), h("div", {}, h("button", { class: "link", onclick: pressed(null, async () => { hidden = !hidden; localStorage.setItem("files-hidden", hidden ? "1" : ""); await load(); }) }, hidden ? "Leave out hidden files" : "Show hidden files"))].filter(Boolean));
   };
   const steps = trail(path);
   main.append(file, h("div", { class: "head" }, h("nav", { class: "trail", "aria-label": "Where you are" }, h("a", { href: "#/files" }, "Files"), steps.slice(0, -1).map(([to, name]) => [icon("chevron-right"), h("a", { href: link(to) }, name)])), h("h1", {}, steps.at(-1)[1]), known && h("p", {}, known.how)), top, body);

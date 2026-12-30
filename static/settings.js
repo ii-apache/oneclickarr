@@ -5,6 +5,7 @@ import { mailSection } from "/mail.js";
 import { upsSection } from "/ups.js";
 import { spoken } from "/files.js";
 import { already, foundWords, theirRow } from "/already.js";
+import { foldersCard } from "/imports.js";
 import { connected, phoneCard } from "/topic.js";
 import { patchCard } from "/patches.js";
 import { tour } from "/tour.js";
@@ -169,6 +170,7 @@ function safety() {
   const kept = desk.state.trash.length;
   return [h("div", { class: "card" }, toggle("Look only", "OneClickarr shows everything and changes nothing on this computer. Good for the first days on a server that is in use.", desk.state.look_only, lookOnly)),
     h("div", { class: "card" }, line("What works on this computer", "Drives, graphics chip, VPN, folders of a NAS, ports, room and firewall. Looking changes nothing.", h("a", { class: "button", href: "#/check" }, "Look around"))),
+    !desk.me && part("whole", "The whole computer in Files", "The file explorer shows every drive of this computer, USB sticks and network folders. Only for looking and copying, and only for you as the owner.", () => null),
     part("history", "Remember what was changed", "With a button to undo most of it. The old version of an updated app is kept for a week for this.", () => h("div", {}, h("a", { class: "button", href: "#/history" }, "Open the history"))),
     part("trash", "Keep deleted apps for a while", "Their settings wait in the trash, so you can bring them back.", () => [choose("trash", "days", "For", [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "1 year"]]), kept > 0 && h("div", {}, h("a", { class: "button", href: "#/history" }, `${kept} in the trash`))], () => note("Delete then deletes at once, for good.")),
     part("spare", "Small safety copies", "Every night OneClickarr keeps the settings files of each app when they changed, and its database once a week. Fix it uses them when a file is damaged. They lie on the same disk, so they are no backup.", () => null),
@@ -326,6 +328,7 @@ function before() {
   use.addEventListener("click", pressed(use, async () => { await save("own_backup", { folder: folder.value.trim() }); await ask("already", { what: "look" }); await refresh(true); again(); toast("Saved"); }, spot));
   const n = a.names, ups = desk.state.ups.mine, named = n ? Object.entries(n.for) : [], who = (what) => { const [kind, id] = what.split(/:(.*)/); return kind === "app" ? desk.catalog.apps[id]?.name || id : id || "OneClickarr"; };
   return [h("div", { class: "card" }, h("div", { class: "row wrap" }, h("div", { class: "tight grow" }, h("h3", {}, some.length ? `Found: ${list(some)}` : "Nothing was found yet"), h("p", { class: "dim small" }, some.length ? "OneClickarr reads how these are doing. It never changes how you set them up." : "OneClickarr looks every 15 minutes for a VPN, backups, updates and names that you set up yourself.")), look)),
+    foldersCard(),
     part("others", "Bring in containers automatically", "Apps you already had get their widgets, plugins and accounts, like the ones OneClickarr installed. They are not moved, changed or started again.", () => note("What came in already stays. You can let go of each one in its settings.")),
     h("div", { class: "card" }, h("h3", {}, "Containers that are not in the App store"), h("p", { class: "dim small" }, "They stand with your apps too. Nothing about them changes."),
       toggle("Save them in the nightly backup", "They keep running meanwhile. You can leave one out on its own page.", care("others").backup, (on) => save("others", { backup: on })),

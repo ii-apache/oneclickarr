@@ -18,7 +18,7 @@ import threading
 import time
 import traceback
 
-from . import brings, catalog, connect, drives, engine, feeds, mail, others, outside, plugins, pulse, safe, vpn, widgets
+from . import boxes, brings, catalog, connect, drives, engine, feeds, mail, others, outside, plugins, pulse, safe, vpn, widgets
 from .backup import Backup
 from .bell import Bell
 from .bosses import Bosses
@@ -27,6 +27,7 @@ from .dns import Dns
 from .outside import Outside
 from .wipe import Wipe
 from .bring import LOGIN, Bring, can
+from .aftercare import Aftercare
 from .already import Already
 from .care import Care
 from .drives import No
@@ -49,6 +50,7 @@ from .monitor import Monitor
 from .more import OFF, More, allowed
 from .net import Refused, ask, ask_socket
 from .hardware import Hardware
+from .imports import Imports
 from .come import Come
 from .fresh import Fresh
 from .outsiders import Outsiders
@@ -107,6 +109,11 @@ def real(path):
     return done
 
 
+DISKS = {"ext2", "ext3", "ext4", "xfs", "btrfs", "zfs", "f2fs", "bcachefs", "jfs", "vfat", "exfat", "ntfs", "ntfs3", "fuseblk", "hfsplus", "apfs", "iso9660", "udf", "fuse.mergerfs", "fuse.shfs", "overlay", "9p", "virtiofs"}
+PATIENCE = 4  # seconds for a drive to say how full it is
+NETWORK = {"nfs", "nfs4", "cifs", "smb3", "fuse.sshfs", "fuse.rclone"}
+
+
 def usable(path):
     """Refuses folders that belong to the system."""
     d, sub = drives.split(str(path).strip().rstrip("/"))
@@ -121,6 +128,31 @@ def usable(path):
     if path == HOME or path.startswith(HOME + "/") or HOME.startswith(path + "/"):
         raise No("This is OneClickarr's own folder. Choose another one for your media.")
     return path
+
+
+def connected():
+    """Every drive, stick and network folder that this computer shows somewhere: [{path, kind, name, free, size}]"""
+    found, seen = [], set()
+    with open(f"{HOST}/proc/1/mounts", encoding="utf-8", errors="replace") as f:
+        for line in f:
+            device, path, kind = (re.sub(r"\\(\d{3})", lambda m: chr(int(m[1], 8)), x) for x in line.split()[:3])
+            if kind not in DISKS | NETWORK or device in seen and path != "/" or path.startswith(("/boot", "/var/lib/", "/snap", "/proc", "/etc", "/usr", "/mnt/wsl", HOME)) or path.startswith("/run/") and not path.startswith("/run/media/"):
+                continue
+            seen.add(device)
+            usb = device.startswith("/dev/") and boxes.usb_of(f"{HOST}/sys/class/block/{os.path.basename(device)}")[0]
+            found.append({"path": path, "kind": "network" if kind in NETWORK else "usb" if usb else "disk", "name": device if kind in NETWORK else os.path.basename(path)})
+
+    def room(one):
+        with contextlib.suppress(OSError):
+            got = os.statvfs(HOST + one["path"])
+            one.update(free=got.f_bavail * got.f_frsize, size=got.f_blocks * got.f_frsize)
+    asked = [threading.Thread(target=room, args=(one,), daemon=True) for one in found]
+    for t in asked:
+        t.start()
+    until = time.time() + PATIENCE  # a NAS that is off would keep everybody waiting
+    for t in asked:
+        t.join(max(0, until - time.time()))
+    return sorted((dict(one) for one in found), key=lambda d: (d["path"] != "/", d["path"]))
 
 
 class Box:
@@ -242,7 +274,7 @@ class Box:
         os.chown(path, uid, gid)
 
 
-class Desk(Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside):
+class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports):
     def __init__(self):
         self.order, self.apps = catalog.load()
         self.lock, self.waking, self.files_lock = threading.RLock(), threading.Lock(), threading.Lock()
@@ -554,6 +586,8 @@ class Desk(Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Rep
             self.note("Changed the name, address or time zone of this server", {"kind": "settings", "values": {k: old[k] for k in ("name", "timezone", "host") if k in old}})
         if dry:
             return {"note": note}
+        if not old:
+            self.aftercare_begins()
         if not old or places != old.get("places") or data != old["data"] or zone != old.get("timezone"):
             self.queue("Getting your folders ready", lambda job: self.start_files(), quiet=True)
         if self.state["apps"] and (places != old.get("places") or zone != old.get("timezone") or host != old.get("host")):
@@ -839,8 +873,10 @@ class Desk(Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Rep
         have = {n.lower(): n for n in sorted(os.listdir(HOST + volume), reverse=True)}
         return os.path.join(volume, next((have[n] for n in ("media", "data", "video") if n in have and os.path.isdir(f"{HOST}{volume}/{have[n]}")), "media"))
 
-    def op_drives(self, _):
-        """Places with room for media, largest first."""
+    def op_drives(self, ask_):
+        """Places with room for media, largest first. everything: also the small ones, for looking into them."""
+        if ask_.get("everything"):
+            return {"drives": connected()}
         seen, out, near = set(), [], outside.places() if self.outside else {}
         known, nas = {p["path"]: p for p in near.values()}, belongs()
         with open(f"{HOST}/proc/1/mounts", encoding="utf-8", errors="replace") as f:
@@ -887,7 +923,7 @@ class Desk(Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Rep
         out["single"] = self.single_view()
         out["owner_away"] = dict(self.state.get("owner_away", {}))
         out["enter"] = [a for a in self.state["apps"] if self.can_enter(a)]
-        out["care"], out["trash"], out["look_only"] = self.care_view(), self.trash_view(), bool(self.state.get("look_only"))
+        out["care"], out["trash"], out["look_only"], out["harmed"] = self.care_view(), self.trash_view(), bool(self.state.get("look_only")), self.state.get("harmed")
         out.update(self.more_view())
         out["reports"], out["already"], out["channel"], out["bell"], out["patches"] = self.state.get("reports", []), self.already_view(), self.channel_view(), self.bell_view(), self.patches
         out["others"] = [{**{k: v for k, v in o.items() if k != "id"}, "can": can(o) and o["app"] not in self.state["apps"], "hidden": o["name"] in unseen, "why": self.others_own(o["name"]).get("tried", {}).get("why"), **self.fresh_view(o), **({"show": self.picked.get(o["name"], [])} if self.picks(o["name"]) else {}), "busy": busy_too.get(o["name"]), **(self.usage.get(f"other {o['name']}", {}) if o["state"] != "stopped" else {})} for o in self.others.values()]
@@ -2089,6 +2125,7 @@ class Desk(Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Rep
             self.try_again()
             self.look_for_news()
             self.come_in()
+            self.aftercare()
         if self.state["settings"]:
             self.look_what_works()
         with contextlib.suppress(engine.EngineError):

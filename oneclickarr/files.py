@@ -6,6 +6,9 @@ exactly what the apps can do. Deleted things go to a trash folder on the same dr
 Nextcloud keeps its files as a user of its own, and lets nobody else in. When it is installed there is a second worker,
 which is that user and only touches the cloud folder. The first one hands it what is about that folder. What changed is
 told to the page ("scan"), so that Nextcloud can be asked to look there.
+
+The whole computer is in here too, below @computer: its own drive and everything that is connected to it. That part is only
+for looking and copying from. Linux decides what the owner of the media may read, and the page only opens it for the owner.
 """
 import contextlib
 import http.client
@@ -28,6 +31,9 @@ from . import safe
 
 ROOT = os.environ.get("ONECLICKARR_ROOT", "/data")
 DRIVES = os.environ.get("ONECLICKARR_DRIVES", "/drives")  # each network drive and extra disk, by its id: a path that begins with @id
+WHOLE = "@computer"
+NOT_FILES = ("proc", "sys", "dev")  # these look like folders, but Linux only shows what it is doing in them
+FAR = {"nfs", "nfs4", "cifs", "smb3", "fuse.sshfs", "fuse.rclone"}  # these can keep one waiting when the other computer is off
 SAME = os.environ.get("SAME", "")  # the place on a drive that is also the main folder
 DOOR = os.environ.get("ONECLICKARR_FILES", "/files/files.sock")
 TRASH, KEEP = ".oneclickarr-trash", 30 * 86400
@@ -53,9 +59,39 @@ def tidy(path):
     return "/".join(pieces)
 
 
+def whole(path):
+    return path == WHOLE or path.startswith(WHOLE + "/")
+
+
+def on_computer(path):
+    """The place of '@computer/mnt/films' in here. Links count from the top of the computer, as they do there."""
+    top, left, done, links = f"{DRIVES}/{WHOLE[1:]}", path.split("/")[1:], [], 0
+    while left:
+        piece = left.pop(0)
+        if piece in ("", "."):
+            continue
+        if piece == "..":
+            done = done[:-1]
+            continue
+        full = "/".join([top, *done, piece])
+        if os.path.islink(full):
+            links += 1
+            if links > 40:
+                raise No("This link leads nowhere.")
+            to = os.readlink(full)
+            left, done = to.split("/") + left, [] if to.startswith("/") else done
+        else:
+            done.append(piece)
+    if done[:1] and done[0] in NOT_FILES or done[:1] == ["run"] and done[1:2] not in ([], ["media"]):
+        raise No("Linux only shows here what it is doing. There are no files in it.")
+    return "/".join([top, *done])
+
+
 def at(path):
     """The real place of a path. A link that leads somewhere else is refused."""
     path = tidy(path)
+    if whole(path):
+        return on_computer(path)
     root = DRIVES if path.startswith("@") else ROOT
     full = os.path.normpath(os.path.join(root, path.removeprefix("@")))
     if os.path.realpath(full) != full and not os.path.realpath(full).startswith((os.path.realpath(ROOT) + "/", os.path.realpath(DRIVES) + "/")):
@@ -99,6 +135,8 @@ def keeper(path):
 
 def may_change(path):
     path = seen_from_main(path)
+    if whole(path):
+        raise No("Here you can look, open, download and copy. To change something, connect this drive on the Files page, or do it on the computer itself.")
     app = keeper(path)
     if (own_files(path) or "").count("/") == 1:
         raise No("This is where somebody's files begin in Nextcloud, so it stays.")
@@ -111,6 +149,8 @@ def may_change(path):
 
 
 def may_fill(path):
+    if whole(tidy(path)):
+        raise No("Nothing is changed here. Pick one of your media folders or a connected drive.")
     app = keeper(path)
     if app:
         raise No(f"{app} looks after these files. Add new ones in {app}.")
@@ -124,7 +164,13 @@ def tops():
         return [f"{ROOT}/{CLOUD}"]
     with open("/proc/self/mountinfo", encoding="utf-8") as f:
         places = {re.sub(r"\\(\d{3})", lambda m: chr(int(m[1], 8)), line.split()[4]) for line in f}
-    return sorted({ROOT} | {p for p in places if p.startswith((ROOT + "/", DRIVES + "/"))})
+    return sorted({ROOT} | {p for p in places if p.startswith((ROOT + "/", DRIVES + "/")) and not whole("@" + p[len(DRIVES) + 1:])})
+
+
+def far():
+    """Folders that lie on another computer"""
+    with open("/proc/self/mountinfo", encoding="utf-8") as f:
+        return {re.sub(r"\\(\d{3})", lambda m: chr(int(m[1], 8)), line.split()[4]) for line in f if line.partition(" - ")[2].split()[:1] and line.partition(" - ")[2].split()[0] in FAR}
 
 
 def drive_of(full):
@@ -132,13 +178,32 @@ def drive_of(full):
     return max((t for t in tops() if full == t or full.startswith(t + "/")), key=len)
 
 
-def about(entry):
+def about(entry, away=(), see=False):
+    """away: folders that are only named, because asking them could take long. see: also say what may not be opened."""
+    if entry.path in away:
+        return {"name": entry.name, "folder": True, "size": None, "changed": 0}
     try:
         info = entry.stat()
         folder = entry.is_dir()
     except OSError:
         return None
-    return {"name": entry.name, "folder": folder, "size": None if folder else info.st_size, "changed": int(info.st_mtime)}
+    out = {"name": entry.name, "folder": folder, "size": None if folder else info.st_size, "changed": int(info.st_mtime)}
+    return {**out, "closed": True} if see and not os.access(entry.path, os.R_OK | (os.X_OK if folder else 0)) else out
+
+
+def of_computer(entry, away):
+    """About something of the computer. A link there can lead to a place that is only right as seen from the computer."""
+    if entry.is_symlink():
+        try:
+            full = on_computer("@computer/" + entry.path[len(DRIVES) + len(WHOLE):].strip("/"))
+            if any(full == a or full.startswith(a + "/") for a in away):
+                return {"name": entry.name, "folder": True, "size": None, "changed": 0}
+            info = os.stat(full)
+        except (No, OSError):
+            return None
+        folder = os.path.isdir(full)
+        return {"name": entry.name, "folder": folder, "size": None if folder else info.st_size, "changed": int(info.st_mtime), **({} if os.access(full, os.R_OK) else {"closed": True})}
+    return about(entry, away, True)
 
 
 def free_name(folder, name):
@@ -158,9 +223,21 @@ def do_list(ask):
         path += "/files"  # next to it is only what Nextcloud needs for itself
     try:
         with os.scandir(at(path)) as found:
-            items = [about(e) for e in found if not e.name.startswith((".", "lost+found")) and not e.name.endswith(PART)]
+            shown = [e for e in found if (ask.get("hidden") is True and e.name != TRASH or not e.name.startswith((".", "lost+found"))) and not e.name.endswith(PART)]
+            if path == WHOLE:
+                shown = [e for e in shown if e.name not in NOT_FILES and (e.name != "run" or os.path.isdir(e.path + "/media"))]
+            elif path == WHOLE + "/run":
+                shown = [e for e in shown if e.name == "media"]
+            away = far() if whole(path) else ()
+            items = [of_computer(e, away) if whole(path) else about(e) for e in shown]
     except NotADirectoryError as e:
         raise No("This is a file, not a folder.") from e
+    except PermissionError as e:
+        raise No("Only the system may look in here." if whole(path) else "This folder can't be opened.") from e
+    if whole(path):
+        room = os.statvfs(at(path))
+        items = sorted((i for i in items if i), key=lambda i: (not i["folder"], natural(i["name"])))
+        return {"path": path, "items": items[:3000], "more": max(0, len(items) - 3000), "kept": None, "write": False, "look": True, "free": room.f_bavail * room.f_frsize, "size": room.f_blocks * room.f_frsize}
     if two["me"] and seen_from_main(path) == CLOUD:
         items = [i for i in items if i and i["folder"] and os.path.isdir(f"{at(path)}/{i['name']}/files")]
     items = sorted((i for i in items if i), key=lambda i: (not i["folder"], natural(i["name"])))
@@ -203,15 +280,50 @@ def scan(*paths):
     return {"scan": found} if found and two["me"] else None
 
 
-def many(ask):
+def many(ask, copy=False):
     paths = [tidy(p) for p in ask.get("paths") or []]
     if not paths or len(paths) > 1000:
         raise No("Pick something first.")
     for p in paths:
-        may_change(p)
+        if not copy:
+            may_change(p)
+        elif p == WHOLE:
+            raise No("Pick something inside.")
         if not os.path.lexists(at(p)):
             raise No(f"{os.path.basename(p)} is not there any more.")
     return paths
+
+
+def holds(full, folder):
+    """Is this folder somewhere in that one? The same place can have two names in here, so the names alone don't tell."""
+    if os.path.islink(full) or not os.path.isdir(full):
+        return False
+    same = lambda a: (a.st_dev, a.st_ino)  # noqa: E731
+    it = same(os.stat(folder))
+    return same(os.stat(full)) == it or any(same(os.lstat(os.path.join(a, n))) == it for a, names, _ in os.walk(full) for n in names)
+
+
+def do_copy(ask):
+    """The same as moving, but the old one stays. This is how something comes from the computer into a media folder."""
+    if in_cloud(ask.get("to")) or any(in_cloud(p) for p in ask.get("paths") or []):
+        raise No("Copy it to another folder first, and move it to Nextcloud from there.")
+    paths, to = many(ask, True), tidy(ask.get("to"))
+    may_fill(to)
+    folder = at(to)
+    if not os.path.isdir(folder):
+        raise No("Pick a folder to copy it to.")
+    work, taken = [], set()
+    for p in paths:
+        full = at(p)
+        if holds(full, folder):
+            raise No("A folder can't go into itself.")
+        name = free_name(folder, os.path.basename(p))
+        if name in taken:
+            raise No(f"Two of these are called {name}. Copy them one after the other.")
+        taken.add(name)
+        work.append((full, os.path.join(folder, name)))
+    begin("Copying", work, folder, stay=True)
+    return scan(*(f"{to}/{n}" for n in taken))
 
 
 def do_move(ask):
@@ -237,13 +349,7 @@ def do_move(ask):
         else:
             work.append((full, new))
     if work:  # to another drive, which can take a while
-        size = sum(weight(a) for a, _ in work)
-        if size > shutil.disk_usage(folder).free:
-            raise No("There is not enough room on that drive.")
-        job = {"text": f"Moving {os.path.basename(work[0][0]) if len(work) == 1 else f'{len(work)} things'}", "size": size, "done": 0, "state": "running", "id": secrets.token_hex(4)}
-        JOBS.append(job)
-        del JOBS[:-8]
-        threading.Thread(target=carry, args=(job, work), daemon=True).start()
+        begin("Moving", work, folder)
     return scan(*{f"{os.path.dirname(p)}/" for p in paths}, *came)
 
 
@@ -405,8 +511,20 @@ def weight(full):
     return sum(os.lstat(os.path.join(a, n)).st_size for a, _, names in os.walk(full) for n in names)
 
 
-def carry(job, work):
+def begin(word, work, folder, stay=False):
+    size = sum(weight(a) for a, _ in work)
+    if size > shutil.disk_usage(folder).free:
+        raise No("There is not enough room on that drive.")
+    job = {"text": f"{word} {os.path.basename(work[0][0]) if len(work) == 1 else f'{len(work)} things'}", "size": size, "done": 0, "state": "running", "id": secrets.token_hex(4)}
+    JOBS.append(job)
+    del JOBS[:-8]
+    threading.Thread(target=carry, args=(job, work, stay), daemon=True).start()
+
+
+def carry(job, work, stay=False):
     def copy(a, b, **_):
+        if not os.path.isfile(a):
+            raise OSError(None, "something in it is no file")  # a door between programs would keep us waiting forever
         with open(a, "rb") as f, open(b, "xb") as t:
             while piece := f.read(4 << 20):
                 t.write(piece)
@@ -421,10 +539,11 @@ def carry(job, work):
             else:
                 copy(old, part)
             os.rename(part, new)
-            shutil.rmtree(old) if os.path.isdir(old) and not os.path.islink(old) else os.unlink(old)
+            if not stay:
+                shutil.rmtree(old) if os.path.isdir(old) and not os.path.islink(old) else os.unlink(old)
         except (OSError, shutil.Error) as e:
             shutil.rmtree(part, ignore_errors=True) if os.path.isdir(part) else os.path.exists(part) and os.unlink(part)
-            job.update(state="failed", text=f"{os.path.basename(old)} was not moved: {getattr(e, 'strerror', None) or 'some files could not be copied'}. It is still in its old place.")
+            job.update(state="failed", text=f"{os.path.basename(old)} was not {'copied' if stay else 'moved'}: {getattr(e, 'strerror', None) or 'some files could not be copied'}. It is still in its old place.")
             return
     job["state"] = "done"
 
@@ -525,7 +644,7 @@ def clean():
         time.sleep(6 * 3600)
 
 
-OPS = {"list": do_list, "make": do_make, "rename": do_rename, "move": do_move, "trash": do_trash, "bin": do_bin, "restore": do_restore, "empty": do_empty, "room": do_room, "jobs": do_jobs}
+OPS = {"list": do_list, "make": do_make, "rename": do_rename, "move": do_move, "copy": do_copy, "trash": do_trash, "bin": do_bin, "restore": do_restore, "empty": do_empty, "room": do_room, "jobs": do_jobs}
 BETWEEN = {"weigh": do_weigh, "look": do_look, "gone": do_gone}  # only for the first worker, when it moves something between the two
 
 
@@ -559,7 +678,7 @@ class Files(http.server.BaseHTTPRequestHandler):
                     return self.pass_on("POST", self.rfile.read(size))
                 return self.say(200, {"ok": True, **self.upload(more, left)})
             ask = json.loads(self.rfile.read(size))
-            if not two["me"] and ask.get("op") != "move":
+            if not two["me"] and ask.get("op") not in ("move", "copy"):
                 about_ = [in_cloud(p) for p in ([ask.get("path")] if "path" in ask else ask.get("paths") or [])]
                 if any(about_):
                     if not all(about_):

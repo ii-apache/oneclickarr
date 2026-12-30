@@ -260,6 +260,8 @@ class Already:
             self.look_at_already(True)
             self.check_names()
             return {}
+        if what == "settings":
+            return {"found": self.found_settings()}
         if what == "name":
             return self.add_name(ask_)
         raise No("Unknown request.")

@@ -253,7 +253,7 @@ def compose(apps, installed, common, vpn_apps, extra=None, tunnel=None):
         for s in services.values():
             s["security_opt"] = [*s.get("security_opt", []), "label=disable"]
     body = {"name": "oneclickarr-apps", "services": services, "networks": {NETWORK: {"external": True}, **{own_net(a): {"name": own_net(a)} for a in installed if alone(apps[a])}, **({"family": {"name": "oneclickarr-family"}} if "family" in services else {})}}
-    used = sorted({v["source"] for s in services.values() for v in s.get("volumes", []) if isinstance(v, dict) and "source" in v})
+    used = sorted({v["source"] for s in services.values() for v in s.get("volumes", []) if isinstance(v, dict) and v.get("type") == "volume"})
     if used:
         body["volumes"] = {name: {"name": name} if name == "oneclickarr-tunnel" else {"external": True, "name": name} for name in used}
     return "# Written by OneClickarr. Change things on its page: edits made here are overwritten.\n" + _yaml(body) + "\n"

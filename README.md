@@ -25,6 +25,8 @@ curl -fsSL https://raw.githubusercontent.com/ii-apache/oneclickarr/main/get.sh |
 
 If it says that `curl` was not found, write `wget -qO-` instead of `curl -fsSL`.
 
+**Is something running on this computer already?** The installer is careful by itself. It looks around first and stops when something does not fit. It remembers how your containers, their pages, the network, the drives and the services are doing, and compares all of it after the installation. If something of yours stopped working, OneClickarr goes away again by itself and tells you. Your apps, folders and settings stay as they are, and the first page offers to use the folders you already have.
+
 Do you want to look first whether it fits on your computer? This line changes nothing:
 
 ```
@@ -85,7 +87,7 @@ A Docker you have already is used and left as it is. What is different on each s
 - **Certificates made by your own server**, so apps such as Vaultwarden open with a lock and nobody has to buy a domain.
 - **One search for everything**: press `/` or Ctrl K and type what you want, such as "torrent", "quiet hours" or "restart sonarr". It finds apps, settings, guides, plugins and things to do.
 - **Status page** that shows whether everything runs and what still needs you. Monitoring apps such as Scrutiny and Uptime Kuma show their results there too. It is live: numbers, downloads and stopped apps change by themselves, without reloading the page. It is made of widgets: move them, change their size, give them a name and a color, or take them away. A bell shows the messages of every app.
-- **Files page** with a file explorer. Upload, move and rename, and what you delete stays in the trash for 30 days.
+- **Files page** with a file explorer for your media and for every other drive, USB stick and NAS on the computer. Upload, move and rename, and what you delete stays in the trash for 30 days.
 - **NAS, RAID and extra disks**: OneClickarr finds a NAS on your network and connects it. Pick what you want to keep there, and it takes along what you have.
 - **Containers you already had** are found and taken in by themselves: nothing is moved or restarted, and their plugins and accounts show up too.
 - **Disks**: make a RAID or wipe disks after a clear warning and with your password, and see how every disk is doing. A RAID you have already is only opened, never changed.
@@ -101,7 +103,7 @@ A Docker you have already is used and left as it is. What is different on each s
 - **Downloads that behave**: slower while somebody watches or during the day, and paused before a disk is full.
 - **What takes up space**: the largest titles, what nobody watched for a year, and what is there twice.
 - **Easy addresses** such as jellyfin.home, and several computers on one page.
-- **Look only**: a mode that shows everything and changes nothing, for the first days on a server that is in use.
+- **Look only**: a mode that shows everything and changes nothing, for the first days on a server that is in use. It is on by itself when containers run there already, and comes back when one of them stops in the first hour after you switch it off.
 - **UPS**: connect one, and the computer shuts down safely before the battery is empty.
 - **Outgoing e-mail** typed in once for every app that sends some.
 - **Plugins page** with extras for your apps.
@@ -186,7 +188,7 @@ No build step: Python's standard library and plain JavaScript. The only packages
 - `oneclickarr/page.py` is the web page, and `helper.py` the part that talks to Docker. It is made of many small parts, and every file says in its first lines what it does.
   - **Apps:** `catalog.py` (the App store), `connect.py` (sets them up and links them), `plugins.py`, `people.py` and `bosses.py` (accounts and admins), `single.py` and `enter.py` (one login, the Open button), `anyapp.py` and `mine.py` (any other app), `line.py` (the install line)
   - **What was there before:** `bring.py`, `come.py`, `others.py`, `outsiders.py`, `already.py`
-  - **Files and drives:** `files.py` (the file explorer, in a container without internet that only sees your media), `storage.py`, `drives.py`, `boxes.py`, `nas.py`, `snmp.py`, and `wipe.py`, the only file that can erase a disk. Its rules are at the top.
+  - **Files and drives:** `files.py` (the file explorer, in a container without internet; it can change your media, and only look at the rest of the computer), `storage.py`, `drives.py`, `boxes.py`, `nas.py`, `snmp.py`, and `wipe.py`, the only file that can erase a disk. Its rules are at the top.
   - **Network:** `proxy.py`, `dns.py`, `far.py`, `x509.py`, `seal.py` and `trust.py` (certificates)
   - **Looking after it:** `care.py` (watches, messages, updates at night), `mend.py`, `repair.py`, `heal.py` and `cures.py` (Fix it), `backup.py` with [restic](https://restic.net), `keep.py` (history, trash, test of the backup), `ups.py` with [NUT](https://networkupstools.org), `patches.py`, `able.py` (what works on this computer)
   - **Other systems:** `outside.py`, `begin.py`, and the folders `windows/`, `mac/` and `nas/`

@@ -6,6 +6,7 @@ A folder on such a drive is written as "@id/folder" everywhere.
 import glob
 import hashlib
 import os
+import contextlib
 import re
 
 HOST = os.environ.get("HOST_ROOT", "/host")
@@ -30,6 +31,13 @@ def bind(source, target, volumes, read_only=False, web=False):
     if not d:
         return f"{source}:{target}" + (":ro" if read_only else "")
     return {"type": "volume", "source": volumes[f"{d}/web" if web else d], "target": target, **({"read_only": True} if read_only else {}), "volume": {"nocopy": True, **({"subpath": sub} if sub else {})}}
+
+
+def follows():
+    """Does this computer tell containers about drives that come and go?"""
+    with contextlib.suppress(OSError), open(f"{HOST}/proc/1/mountinfo", encoding="utf-8", errors="replace") as f:
+        return any(line.split()[4] == "/" and re.search(r" (shared|master):", line.partition(" - ")[0]) for line in f)
+    return False
 
 
 def options(drive, uid, gid, web=False):

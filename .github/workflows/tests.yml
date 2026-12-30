@@ -10,4 +10,4 @@ jobs:
       - uses: actions/setup-python@v7
         with: {python-version: "3.13"}
       - run: python3 -m unittest discover -s tests
-      - run: shellcheck -S warning install.sh get.sh remove.sh mac/*.sh windows/*.sh
+      - run: shellcheck -S warning install.sh get.sh unharmed.sh remove.sh mac/*.sh windows/*.sh

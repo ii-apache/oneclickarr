@@ -421,6 +421,97 @@ class NasHealth(unittest.TestCase):
         self.assertEqual(snmp.volumes(rows), [{"name": "volume1", "size": (2**32 - 386547056) * 4096, "free": (2**32 - 386547056 - 1000000000) * 4096}])
 
 
+class WholeComputer(unittest.TestCase):
+    """The file explorer shows every drive, and changes nothing there."""
+
+    def setUp(self):
+        self.d = os.path.realpath(self.enterContext(tempfile.TemporaryDirectory()))
+        for at in ("data/media/movies", "drives/computer/home/me", "drives/computer/mnt/nas/films", "drives/computer/proc/1", "drives/computer/run/lock", "drives/computer/run/media/me/STICK"):
+            os.makedirs(f"{self.d}/{at}")
+        for name in ("home/me/a.txt", "home/me/.hidden", "mnt/nas/films/Heat.mkv"):
+            with open(f"{self.d}/drives/computer/{name}", "w") as f:
+                f.write("hello")
+        os.symlink("/mnt/nas/films", f"{self.d}/drives/computer/home/me/films")
+        os.symlink("../../../../../../etc", f"{self.d}/drives/computer/home/me/out")
+        os.symlink("/home/me/loop", f"{self.d}/drives/computer/home/me/loop")
+        for name, value in (("ROOT", f"{self.d}/data"), ("DRIVES", f"{self.d}/drives")):
+            self.enterContext(mock.patch.object(files, name, value))
+
+    def names(self, path, **more):
+        return [i["name"] for i in files.do_list({"path": path, **more})["items"]]
+
+    def test_it_shows_what_is_there(self):
+        self.assertEqual(self.names("@computer"), ["home", "mnt", "run"])  # not proc
+        self.assertEqual(self.names("@computer/run"), ["media"])
+        self.assertEqual(self.names("@computer/run/media/me"), ["STICK"])
+        self.assertEqual(self.names("@computer/home/me"), ["films", "a.txt"])
+        self.assertIn(".hidden", self.names("@computer/home/me", hidden=True))
+        self.assertEqual(self.names("@computer/home/me/films"), ["Heat.mkv"])  # a link counts from the top of the computer
+
+    def test_no_way_out_and_nothing_that_is_no_file(self):
+        self.assertEqual(files.at("@computer/home/me/out"), f"{self.d}/drives/computer/etc")
+        for path in ("@computer/proc/1", "@computer/run/lock", "@computer/home/me/loop", "@computer/../x"):
+            with self.subTest(path), self.assertRaises(files.No):
+                files.at(path)
+
+    def test_it_changes_nothing_there(self):
+        for work, ask in ((files.do_move, {"paths": ["@computer/home/me/a.txt"], "to": "media/movies"}), (files.do_trash, {"paths": ["@computer/home/me/a.txt"]}), (files.do_rename, {"path": "@computer/home/me/a.txt", "name": "b"}), (files.do_make, {"path": "@computer/home/me", "name": "b"}),
+                          (files.do_copy, {"paths": ["media/movies"], "to": "@computer/home/me"}), (files.do_move, {"paths": ["media/movies"], "to": "@computer/mnt"})):
+            with self.subTest(work.__name__), self.assertRaises(files.No):
+                work(ask)
+        self.assertEqual(sorted(os.listdir(f"{self.d}/drives/computer/home/me")), [".hidden", "a.txt", "films", "loop", "out"])
+
+    def test_copying_from_there(self):
+        files.do_copy({"paths": ["@computer/home/me/films", "@computer/home/me/a.txt"], "to": "media/movies"})
+        for _ in range(100):
+            if files.JOBS[-1]["state"] != "running":
+                break
+            time.sleep(0.02)
+        self.assertEqual(files.JOBS[-1]["state"], "done", files.JOBS[-1])
+        self.assertEqual(sorted(os.listdir(f"{self.d}/data/media/movies")), ["a.txt", "films"])
+        self.assertTrue(os.path.exists(f"{self.d}/data/media/movies/films/Heat.mkv"))
+        self.assertTrue(os.path.exists(f"{self.d}/drives/computer/mnt/nas/films/Heat.mkv"))
+
+    def test_every_drive_is_listed_and_a_nas_that_is_off_keeps_nobody_waiting(self):
+        os.makedirs(f"{self.d}/proc/1")
+        with open(f"{self.d}/proc/1/mounts", "w") as f:
+            f.write("/dev/sda2 / ext4 rw 0 0\n/dev/sda1 /boot/efi vfat rw 0 0\nproc /proc proc rw 0 0\ntmpfs /run tmpfs rw 0 0\n/dev/sdb1 /run/media/me/My\\040Stick vfat rw 0 0\n"
+                    "/dev/sda2 /var/lib/docker/x ext4 rw 0 0\n/dev/sdc1 /mnt/disk btrfs rw 0 0\n/dev/sdc1 /mnt/again btrfs rw 0 0\n10.0.0.2:/films /mnt/films nfs4 rw 0 0\n//10.0.0.2/tv /mnt/tv cifs rw 0 0\noverlay /var/lib/docker/y overlay rw 0 0\n")
+        real, off = os.statvfs, threading.Event()
+
+        def statvfs(path):
+            if path.endswith("/mnt/films"):
+                off.wait(20)
+            return real("/")
+        started = time.time()
+        with mock.patch.object(helper, "HOST", self.d), mock.patch.object(helper.os, "statvfs", statvfs), mock.patch.object(helper.boxes, "usb_of", lambda p: ("1-2", 5000) if p.endswith("sdb1") else (None, 0)), mock.patch.object(helper, "PATIENCE", 0.2):
+            got = helper.connected()
+        off.set()
+        self.assertLess(time.time() - started, 3)
+        self.assertEqual([(d["path"], d["kind"], "size" in d) for d in got], [("/", "disk", True), ("/mnt/disk", "disk", True), ("/mnt/films", "network", False), ("/mnt/tv", "network", True), ("/run/media/me/My Stick", "usb", True)])
+
+    def test_the_compose_file_takes_the_whole_computer(self):
+        whole = {"type": "bind", "source": "/", "target": "/drives/computer", "read_only": True}
+        text = catalog.compose(APPS, {}, COMMON, set(), {"files": {"image": "x", "volumes": [whole, {"type": "volume", "source": "oneclickarr-files", "target": "/files"}]}})
+        self.assertIn('"source": "/"', text)
+        self.assertIn("oneclickarr-files", text.split("\nvolumes:")[-1])
+        self.assertNotIn("/:", text.split("\nvolumes:")[-1].replace(" ", "").replace('"', ""))
+
+    def test_a_folder_does_not_go_into_itself_by_its_other_name(self):
+        shutil.rmtree(f"{self.d}/data/media/movies")
+        os.symlink(f"{self.d}/drives/computer/mnt/nas/films", f"{self.d}/data/media/movies")  # stands for a folder that is in here twice
+        for path in ("@computer/mnt/nas/films", "@computer/mnt/nas", "@computer/mnt", "@computer"):
+            with self.subTest(path), self.assertRaises(files.No):
+                files.do_copy({"paths": [path], "to": "media/movies"})
+        self.assertEqual(os.listdir(f"{self.d}/drives/computer/mnt/nas/films"), ["Heat.mkv"])
+
+    def test_only_the_owner(self):
+        from oneclickarr import page
+        for ask in ({"op": "list", "path": "@computer"}, {"op": "copy", "paths": ["media/x", "/@computer/etc"], "to": "media"}, {"path": ["./@computer/etc/passwd"]}):
+            self.assertTrue(page.names_computer(ask))
+        self.assertFalse(page.names_computer({"op": "list", "path": "media/movies", "hidden": True, "n": 3}))
+
+
 class MovingFiles(unittest.TestCase):
     def test_nothing_is_lost_or_written_over(self):
         with tempfile.TemporaryDirectory() as old, tempfile.TemporaryDirectory() as new:
@@ -843,6 +934,131 @@ class Names(unittest.TestCase):
         self.assertEqual(asked, [("GET", "proxy-hosts")], "nothing is sent when all is right")
         proxy.sync(call, {"radarr.home": ("http://vpn:7878", 0)}, mine)
         self.assertEqual(hosts[mine["radarr.home"]]["forward_host"], "vpn")
+
+
+class Unharmed(unittest.TestCase):
+    """The installer compares the computer before and after."""
+
+    def sh(self, text):
+        return subprocess.run(["bash", "-euo", "pipefail", "-c", f". {HOME}/unharmed.sh; {text}"], capture_output=True, text=True, check=False)
+
+    def worse(self, **changed):
+        well = {"containers": "a|running|1\nb|exited|0\nc|running|1", "pages": "127.0.0.1:80|200\n127.0.0.1:81|000\n127.0.0.1:82|302", "ports": "22\n80", "routes": "default via 192.0.2.1 dev eth0", "firewall": "table inet mine",
+                "drives": "/ ext4\n/mnt/nas nfs4", "failed": "old.service", "internet": "names\ninternet"}
+        with tempfile.TemporaryDirectory() as d:
+            for at, what in (("a", well), ("b", {**well, **changed})):
+                os.makedirs(f"{d}/{at}")
+                for name, text in what.items():
+                    with open(f"{d}/{at}/{name}", "w") as f:
+                        f.write(text + "\n" if text else "")
+            done = self.sh(f"worse {d}/a {d}/b")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return done.stdout.splitlines()
+
+    def test_the_same_or_more_is_fine(self):
+        self.assertEqual(self.worse(), [])
+        self.assertEqual(self.worse(containers="a|running|2\nb|running|3\nc|running|1\nnew|exited|0", ports="22\n80\n8484", firewall="table inet mine\ntable ip nat", failed="", pages="127.0.0.1:80|401\n127.0.0.1:81|200\n127.0.0.1:82|200"), [])
+
+    def test_what_stopped_is_told(self):
+        for changed, word in (({"containers": "a|exited|1\nb|exited|0\nc|running|1"}, "The container a was running and is now: exited."), ({"containers": "a|running|1\nb|exited|0"}, "The container c was running and is not there"), ({"containers": "a|unhealthy|1\nc|running|1"}, "now: unhealthy"),
+                              ({"pages": "127.0.0.1:80|000\n127.0.0.1:82|302"}, "The page at 127.0.0.1:80 answered"), ({"pages": "127.0.0.1:80|502\n127.0.0.1:82|302"}, "reports a fault (502)"), ({"ports": "80"}, "port 22"), ({"routes": ""}, "A route"),
+                              ({"firewall": ""}, "firewall is gone"), ({"drives": "/ ext4"}, "/mnt/nas"), ({"failed": "old.service\nnew.service"}, "new.service"), ({"internet": "internet"}, "names"), ({"internet": "names"}, "reach the internet")):
+            told = self.worse(**changed)
+            self.assertEqual(len(told), 1, (changed, told))
+            self.assertIn(word, told[0])
+
+    def test_it_does_not_count_itself(self):
+        lines = "oneclickarr|running|Up\noneclickarr-helper|running|Up\noneclickarr 0.0.0.0:8484->8484/tcp\noneclickarr_page|x|y\nsonarr|running|Up\noneclickarrs|running|Up"
+        self.assertEqual(self.sh(f"printf %s '{lines}' | grep -vE \"$OURS\"").stdout, "sonarr|running|Up\noneclickarrs|running|Up\n")
+
+    def test_its_networks_keep_away_from_the_rules_of_the_person(self):
+        fake = 'ip() { case "$*" in *rule*) printf "%b" "$RULES";; *) printf "172.17.0.0/16 dev docker0\n172.31.0.0/16 dev br-1\n";; esac; }; nft() { :; }; iptables-save() { :; }; docker() { :; }; '
+        self.assertEqual(self.sh(fake + 'RULES="100: from 172.31.0.0/16 lookup 7"; own_nets').stdout, "")  # that one is up, so Docker knows
+        self.assertEqual(self.sh(fake + 'RULES="100: from 172.16.0.0/12 lookup 7"; own_nets').stdout, "")
+        self.assertEqual(self.sh(fake + 'RULES="100: from 172.30.0.0/16 lookup 7"; own_nets').stdout, "172.29.0.0/16,172.28.0.0/16\n")
+
+
+class Aftercare(unittest.TestCase):
+    """The first hour after Look only is switched off."""
+
+    def desk(self, found):
+        from oneclickarr import aftercare
+
+        class Desk(aftercare.Aftercare):
+            def __init__(self):
+                self.lock, self.state, self.told = threading.RLock(), {"apps": {}}, []
+            active, save = (lambda self: False), (lambda self: None)
+
+            def note(self, text):
+                self.told.append(text)
+
+            def tell_owner(self, *_):
+                self.told.append("owner")
+
+            def container(self, a):
+                return a
+        self.found = found
+        self.enterContext(mock.patch.object(aftercare.engine, "containers", lambda: [{"Names": [f"/{n}"], "State": s, "Status": "", "Labels": {}} for n, s in self.found.items()]))
+        d = Desk()
+        d.aftercare_begins()
+        return d
+
+    def test_one_that_stays_down_brings_look_only_back(self):
+        d = self.desk({"db": "running", "web": "running", "old": "exited"})
+        self.found["web"] = "exited"
+        d.aftercare(), d.aftercare()
+        self.assertNotIn("look_only", d.state)
+        d.aftercare()
+        self.assertTrue(d.state["look_only"])
+        self.assertEqual(d.state["harmed"]["names"], ["web"])
+        self.assertEqual(len(d.told), 2)
+
+    def test_a_short_stop_and_a_stop_on_purpose_are_fine(self):
+        d = self.desk({"db": "running", "web": "running"})
+        for state in ("exited", "exited", "running", "exited", "exited"):
+            self.found["web"] = state
+            d.aftercare()
+        d.state["apps"]["web"] = {"off": True, "there": {"name": "web"}}
+        d.aftercare(), d.aftercare(), d.aftercare()
+        self.assertNotIn("look_only", d.state)
+        d.state["aftercare"]["since"] -= 4000
+        d.aftercare()
+        self.assertNotIn("aftercare", d.state)
+        self.assertEqual(d.told, ["All 2 containers from before ran well in the first hour"])
+
+
+class Imported(unittest.TestCase):
+    """Folders that the apps from before know"""
+
+    def test_it_reads_them(self):
+        import sqlite3
+        from oneclickarr import imports
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(imports, "HOST", d):
+            for at in ("cfg/sonarr", "cfg/jelly/root/default/Films", "cfg/kavita", "big/Media/films", "big/Media/shows", "big/Media/novels"):
+                os.makedirs(f"{d}/{at}")
+            for file, make in (("sonarr/sonarr.db", ["create table RootFolders (Path)", "insert into RootFolders values ('/data/Media/shows/')", "create table Users (Username)", "insert into Users values ('Owner')"]),
+                               ("kavita/kavita.db", ["create table Library (Id, Type)", "insert into Library values (1, 2)", "create table FolderPath (Path, LibraryId)", "insert into FolderPath values ('/novels', 1)"])):
+                link = sqlite3.connect(f"{d}/cfg/{file}")
+                for one in make:
+                    link.execute(one)
+                link.commit()
+                link.close()
+            for name, text in (("movies.collection", ""), ("Films.mblink", "/films")):
+                with open(f"{d}/cfg/jelly/root/default/Films/{name}", "w") as f:
+                    f.write(text)
+            bind = lambda a, b: {"Type": "bind", "Source": a, "Destination": b}  # noqa: E731
+            self.assertEqual(imports.of_app("sonarr", [bind("/cfg/sonarr", "/config"), bind("/big", "/data")]), [("tv", "/big/Media/shows")])
+            self.assertEqual(imports.of_app("jellyfin", [bind("/cfg/jelly", "/config"), bind("/big/Media/films", "/films")]), [("movies", "/big/Media/films")])
+            self.assertEqual(imports.of_app("kavita", [bind("/cfg/kavita", "/config"), bind("/big/Media/novels", "/novels")]), [("books", "/big/Media/novels")])
+            self.assertEqual(imports.of_app("navidrome", [bind("/big/songs", "/music"), {"Type": "volume", "Source": "/v", "Destination": "/data"}]), [("music", "/big/songs")])
+            self.assertEqual(imports.of_app("radarr", [{"Type": "volume", "Source": "/v", "Destination": "/movies"}]), [])
+            self.assertEqual(imports.rows(f"{d}/cfg/sonarr/sonarr.db", "select Username from Users"), [("Owner",)])
+            same = lambda p: p  # noqa: E731
+            self.assertEqual(imports.pick({"tv": {"/big/Media/shows": {"Sonarr", "Jellyfin"}, "/gone": {"A", "B", "C"}}, "movies": {"/big/Media/films": {"Radarr"}}}, same), {"tv": ("/big/Media/shows", ["Jellyfin", "Sonarr"]), "movies": ("/big/Media/films", ["Radarr"])})
+            self.assertEqual(imports.pick({"tv": {"/big/Media": {"Sonarr"}}, "movies": {"/big/Media/films": {"Radarr"}}}, same), {})  # one in the other: which is which is not clear
+            self.assertEqual(imports.main_folder(["/media/disk/Media/films", "/media/disk/Media/shows"], same), "/media/disk/oneclickarr")
+            self.assertEqual(imports.main_folder(["/mnt/a/films", "/mnt/b/shows"], same), "/mnt/a/oneclickarr")
+            self.assertIsNone(imports.main_folder([], same))
 
 
 class Steady(unittest.TestCase):

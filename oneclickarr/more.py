@@ -25,7 +25,7 @@ IMAGE = os.environ.get("ONECLICKARR_IMAGE", "oneclickarr:local")
 RELEASES = os.environ.get("ONECLICKARR_RELEASES", "https://api.github.com/repos")
 NAMES = f"{HOME}/names"
 # What may be asked while OneClickarr only looks. "what" words that change something are left out.
-LOOKING = {"state": None, "beat": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look",), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look",), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",)}
+LOOKING = {"state": None, "beat": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look", "settings"), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look",), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",)}
 OFF = "Look only is switched on, so OneClickarr changes nothing on this computer. Switch it off in Settings first."
 
 
@@ -47,6 +47,11 @@ class More(proxy.Proxy):
 
     def op_look_only(self, ask_):
         on = ask_.get("on") is True
+        if ask_.get("seen"):
+            with self.lock:
+                self.state.pop("harmed", None)
+                self.save()
+            return {}
         if on == bool(self.state.get("look_only")):
             return {}
         if on and self.active():
@@ -63,7 +68,7 @@ class More(proxy.Proxy):
         if on:
             return {}
         self.state.pop("untouched", None)
-        self.save()
+        self.aftercare_begins()
         return {"job": self.queue("Getting your folders ready", lambda job: self.start_files(), quiet=True)} if s else {}
 
     # ---- Several computers ----

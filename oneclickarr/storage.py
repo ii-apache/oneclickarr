@@ -25,6 +25,7 @@ def program(flags, module, *args, network="none", text=None, timeout=60):
 
 class Storage:
     tried = 0
+    not_whole = False  # the whole computer can't be shown in the file explorer here
     missing = frozenset()  # drives the file explorer goes without for now
     # ---- Volumes for drives ----
 
@@ -405,6 +406,11 @@ class Storage:
             self.missing = frozenset(d for d in self.state["drives"] if not self.is_there(d))
             if self.missing:
                 worked, text = self.files_up()
+        if not worked and self.care("whole")["on"] and not self.not_whole:  # looking at the whole computer is an extra, and your media has to open anyway
+            log.warning("The file explorer can't show the whole computer: %s", text[-300:])
+            self.not_whole = True
+            worked, text = self.files_up()
+            self.not_whole = worked  # when that was not the reason, the next start tries it again
         if not worked:
             log.warning("The file explorer did not start: %s", text[-300:])
 
@@ -491,6 +497,10 @@ class Storage:
             return drives.bind(path, target, volumes)
         out["volumes"] = [drives.bind(s["data"], "/data", volumes), *(place(p, f"/data/{catalog.SPOTS[kind]}") for kind, p in s.get("places", {}).items()), *(drives.bind(f"@{d}", f"/drives/{d}", volumes) for d in self.state.get("drives", {}) if d not in self.missing),
                           {"type": "volume", "source": "oneclickarr-files", "target": "/files"}]
+        if self.care("whole")["on"] and not self.not_whole:  # only for looking. The worker is no root, so Linux decides what it may read
+            follows = drives.follows()  # drives that are plugged in later show up too, and one that is taken out is let go
+            out["volumes"].append({"type": "bind", "source": "/", "target": "/drives/computer", "read_only": True, **({"bind": {"propagation": "rslave"}} if follows else {})})
+            out["security_opt"].append("label=disable")  # for Fedora and others with SELinux
         return out
 
     def watch_drives(self):

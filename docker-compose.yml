@@ -44,6 +44,7 @@ services:
     command: ["python3", "-m", "oneclickarr.helper"]
     environment:
       ONECLICKARR_FOLDER: ${ONECLICKARR_FOLDER:?Run install.sh first}
+      ONECLICKARR_NETS: ${ONECLICKARR_NETS:-}  # install.sh reads it again when it updates
       OWNER_UID: ${OWNER_UID:-1000}
       OWNER_GID: ${OWNER_GID:-1000}
     volumes:

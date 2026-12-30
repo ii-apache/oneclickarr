@@ -11,6 +11,7 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
 import time
 import zoneinfo
 
@@ -44,6 +45,7 @@ CARE = {
     "names": {"on": False, "ending": "home", "far": True, "lock": True},  # far: also through Tailscale. lock: open the apps with https where that works
     "dns": {"on": False, "with": "quad9", "address": "", "self": True},  # encrypted DNS, see dns.py. self: this computer asks AdGuard Home too
     "shown": {"on": False, "key": ""},
+    "whole": {"on": True},
     "self": {"on": True},
     "patches": {"on": False, "restart": False, "hour": 4, "since": 0},  # on: as OneClickarr left it. What is really set is read each time, see patches.py
     "live": {"on": True},
@@ -149,6 +151,8 @@ class Care:
         with self.lock:
             self.state.setdefault("care", {})[part] = new
             self.save()
+        if part == "whole":  # its container gets or loses that place
+            threading.Thread(target=self.start_files, daemon=True).start()
 
     @staticmethod
     def check_care(part, values):
@@ -686,5 +690,5 @@ class Care:
                     log.exception("%s failed", name)
 
 
-TITLES = {"others": "Other containers", "live": "Live Status page", "bell": "The bell", "fits": "Warn when an app is too much for this computer", "widgets": "Ask about widgets", "alerts": "Messages to your phone", "quiet": "Quiet hours", "report": "Weekly report", "updates": "Automatic updates", "brake": "Pause downloads when a disk is almost full", "speed": "Slower downloads", "trial": "Test the backup every month", "spare": "Small safety copies", "trash": "Trash for deleted apps", "history": "History", "family": "Page for your family", "names": "Easy addresses", "dns": "Encrypted DNS", "locks": "Names with a lock", "seal": "Certificates made by this server", "enter": "The Open button signs you in", "shown": "Show this computer on another one", "self": "Look for new versions of OneClickarr", "patches": "Security updates of the server", "own_vpn": "Use your own Gluetun", "own_backup": "Show your own backups", "own_ups": "Use the UPS this computer has", "own_updates": "Leave updates to your own program", "own_names": "Use your own names"}
+TITLES = {"others": "Other containers", "live": "Live Status page", "bell": "The bell", "fits": "Warn when an app is too much for this computer", "widgets": "Ask about widgets", "alerts": "Messages to your phone", "quiet": "Quiet hours", "report": "Weekly report", "updates": "Automatic updates", "brake": "Pause downloads when a disk is almost full", "speed": "Slower downloads", "trial": "Test the backup every month", "spare": "Small safety copies", "trash": "Trash for deleted apps", "history": "History", "whole": "The whole computer in Files", "family": "Page for your family", "names": "Easy addresses", "dns": "Encrypted DNS", "locks": "Names with a lock", "seal": "Certificates made by this server", "enter": "The Open button signs you in", "shown": "Show this computer on another one", "self": "Look for new versions of OneClickarr", "patches": "Security updates of the server", "own_vpn": "Use your own Gluetun", "own_backup": "Show your own backups", "own_ups": "Use the UPS this computer has", "own_updates": "Leave updates to your own program", "own_names": "Use your own names"}
 
