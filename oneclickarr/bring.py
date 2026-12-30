@@ -246,7 +246,30 @@ class Bring:
             raise No("Pick at least one app.")
         title = f"Bringing in {self.apps[next(iter(plan))]['name']}" if len(plan) == 1 else f"Bringing in {len(plan)} apps"
         self.place_widgets(list(plan), ask_.get("widgets"))
-        return {"job": self.queue(title, lambda job: self.do_bring(job, plan), list(plan))}
+        self.leave_be(ask_.get("leave"))
+        return {"job": self.queue(title, lambda job: self.do_bring_same(job, plan) if ask_.get("same") is True else self.do_bring(job, plan), list(plan))}
+
+    def do_bring_same(self, job, plan):
+        """First in, and then the account in each gets the login of OneClickarr. Only where it could sign in, so that it is the right account."""
+        wrong = []
+        try:
+            self.do_bring(job, plan)
+        except No as e:
+            wrong.append(str(e))
+        fit = {a: None for a in plan if a in self.state["apps"] and self.brought(a) and self.same_view(a, self.state["apps"][a]) == "can" and not self.needs_login(a) and not any(s.startswith(f"{self.apps[a]['name']}: ") for s in self.state["apps"][a].get("snags", []))}
+        try:
+            self.do_same(job, fit)
+        except No as e:
+            wrong.append(str(e))
+        if wrong:
+            raise No(" ".join(wrong))
+
+    def leave_be(self, names):
+        """The person saw these and did not pick them, so they do not come in by themselves. Bringing one in later works all the same."""
+        known = {o["name"] for o in self.others.values()}
+        for name in names if isinstance(names, list) else []:
+            if isinstance(name, str) and name in known:
+                self.others_set(name, left=True)
 
     @staticmethod
     def read_login(item):
@@ -486,5 +509,5 @@ class Bring:
         there, whole = own["there"], False
         with contextlib.suppress(engine.EngineError):
             whole = bool(self.config_folders(a))
-        return {"name": there["name"], "path": f"{there['base']}/", "safe": there["safe"], "asks": LOGIN.get(a), "user": (own.get("login") or {}).get("user", ""), "waits": self.needs_login(a), "signed": a not in LOGIN or bool(own.get("login")) and not own.get("snags"), "saved": whole}
+        return {"name": there["name"], "path": f"{there['base']}/", "safe": there["safe"], "asks": LOGIN.get(a), "user": (own.get("login") or {}).get("user", ""), "waits": self.needs_login(a), "signed": a not in LOGIN or bool(own.get("login")) and not own.get("snags"), "saved": whole, "same": self.same_view(a, own)}
 

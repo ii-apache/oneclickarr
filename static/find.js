@@ -41,6 +41,7 @@ export function things() {
   act("Connect a NAS or a disk", "On the Files page", "server", "#3a5a72", "#/files", "drive usb raid network smb nfs synology truenas");
   if (!desk.state.backups.length) act("Set up backups", "On a USB disk, a NAS or online", "archive", "#0f766e", "#/backups", "copy safe");
   act("Bring in apps you already have", "Containers from before OneClickarr", "download", "#5b6472", "#/bring", "import existing docker");
+  if (Object.values(desk.state.apps).some((o) => o.there)) act("Use one login in the apps you had", "Your name, e-mail address and password", "users", "#5b6472", "#/bring", "account username password email same change");
   act("Look for problems", "Ports, room and what else runs here", "search", "#248a3d", "#/check", "check health");
   const dark = window.look.dark();
   act(dark ? "Switch to light" : "Switch to dark", "Changes the look", dark ? "sun" : "moon", "#5b6472", () => { setStyle({ mode: dark ? "light" : "dark" }); }, "theme mode look appearance dark light night");

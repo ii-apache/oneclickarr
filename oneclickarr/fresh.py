@@ -105,6 +105,9 @@ class Fresh:
             found.pop(gone)
         for o in sorted(self.others.values(), key=lambda o: found.get(o["name"], {}).get("when", 0)):
             had = found.get(o["name"], {})
+            if o["app"] == "tailscale":  # it is left alone, see hands_off
+                found.pop(o["name"], None)
+                continue
             if o["state"] == "stopped" or had.get("id") == o["id"] and time.time() - had.get("when", 0) < DAY:
                 continue
             found[o["name"]] = {"id": o["id"], "when": int(time.time()), "new": self.has_news(o, had.get("new") if had.get("id") == o["id"] else None)}

@@ -9,6 +9,7 @@ import { missing } from "/able.js";
 import { appTile } from "/status.js";
 import { already } from "/already.js";
 import { found } from "/bring.js";
+import { haveAlready } from "/notices.js";
 import { othersList, othersSection } from "/others.js";
 
 const GROUP = { watch: ["tv", "#7b5cc4"], read: ["book-marked", "#c07a3a"], collect: ["inbox", "#1d6fd1"], download: ["download", "#b8860b"], files: ["image", "#c4236b"], home: ["shield-check", "#0f766e"], care: ["activity", "#248a3d"], plugins: ["puzzle", "#7a4fc2"], mine: ["package-plus", "#46518c"] };
@@ -122,7 +123,7 @@ export function storePage(which) {
   const body = () => {
     if (parts) return features();
     const ideas = suggestions(), fresh = !Object.keys(desk.state.apps).length;
-    return [...jobs(), ideas.length > 0 && h("section", { id: "at-suggested" }, h("div", { class: "tight" }, h("h2", {}, fresh ? "Good to start with" : "Suggested for you"), h("p", { class: "dim" }, fresh ? "Nothing is installed until you press Install. Each app is then set up and connected for you." : "What goes well with the apps you have.")), fresh && stackTeaser(), tiles(every ? ideas : ideas.slice(0, 6)), ideas.length > 6 && h("div", {}, h("button", { onclick: () => { every = !every; page.draw(); } }, every ? "Show fewer" : `Show all ${ideas.length}`))),
+    return [...jobs(), haveAlready(), ideas.length > 0 && h("section", { id: "at-suggested" }, h("div", { class: "tight" }, h("h2", {}, fresh ? "Good to start with" : "Suggested for you"), h("p", { class: "dim" }, fresh ? "Nothing is installed until you press Install. Each app is then set up and connected for you." : "What goes well with the apps you have.")), fresh && stackTeaser(), tiles(every ? ideas : ideas.slice(0, 6)), ideas.length > 6 && h("div", {}, h("button", { onclick: () => { every = !every; page.draw(); } }, every ? "Show fewer" : `Show all ${ideas.length}`))),
       ...storeGroups().filter((g) => seen(g).length).map((g) => h("section", { id: `at-${g.id}` }, h("div", { class: "tight" }, h("h2", {}, groupName(g)), h("p", { class: "dim" }, ABOUT[g.id])), tiles(seen(g)))), addTeaser()];
   };
   const page = shop("apps", { side, body, here: parts ? "features" : storeGroups().some((g) => g.id === which) ? which : "suggested", extra: !parts && Object.keys(desk.state.apps).length > 0 && h("label", { class: "check hidemine" }, h("span", {}, "Hide what I have"), hide) });

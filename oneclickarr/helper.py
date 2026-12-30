@@ -42,6 +42,7 @@ from .line import Again, Line
 from .look import Look
 from .seal import Seal
 from .enter import Enter
+from .same import Same
 from .shelves import Shelves
 from .single import Single
 from .mend import Mend, Remains
@@ -277,7 +278,7 @@ class Box:
         os.chown(path, uid, gid)
 
 
-class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast, Anime):
+class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep, Mend, Repair, Spare, More, Family, Far, Space, Live, Bell, Monitor, Patches, Hardware, Look, Outsiders, Fresh, Come, Line, Able, Seal, Single, Enter, Mine, Pick, Boxes, Wipe, Dns, OwnList, Bosses, Outside, Imports, Shelves, Fast, Anime, Same):
     def __init__(self):
         self.order, self.apps = catalog.load()
         self.lock, self.waking, self.files_lock = threading.RLock(), threading.Lock(), threading.Lock()
@@ -810,6 +811,8 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
             self.other_choose(one, ask_)
             return self.other_backup(one)
         if what == "boot":  # starts with the computer, or not
+            if not ask_.get("on"):
+                self.hands_off(one)
             worked, text = engine.command(["update", "--restart", "unless-stopped" if ask_.get("on") else "no", one["id"]])
             if not worked:
                 raise No(f"Docker said: {text[-200:]}")
@@ -822,9 +825,17 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         words = {"start": "Starting", "stop": "Stopping", "restart": "Restarting", "update": "Updating"}
         if what not in words:
             raise No("Unknown button.")
+        if what != "start":
+            self.hands_off(one)
         if any(j.get("other") == name and j["state"] in ("waiting", "running") for j in self.jobs):
             raise No(f"{name} is busy. Try again in a moment.")
         return {"job": self.queue(f"{words[what]} {self.said_name(one)}", lambda job: self.do_other(job, name, what), other=name)}
+
+    @staticmethod
+    def hands_off(one):
+        """Somebody may be connected through it at this moment, and other containers can hang on it. So a Tailscale from before is only looked at."""
+        if one["app"] == "tailscale":
+            raise No("This is your own Tailscale. OneClickarr leaves it alone, so that everybody who uses it stays connected. Stop, update or change it where you made it.")
 
     def do_other(self, job, name, what):
         one = self.other(name)
@@ -849,6 +860,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
     def op_remove_other(self, ask_):
         """Takes the container away. Its folders and Docker volumes stay. The page asks for the password first."""
         one = self.other(ask_.get("name"))
+        self.hands_off(one)
         if others.followers(one["id"]):
             raise No(f"Other containers use the internet connection of {one['name']}. Remove those first.")
 
@@ -936,7 +948,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
         out["care"], out["trash"], out["look_only"], out["harmed"] = self.care_view(), self.trash_view(), bool(self.state.get("look_only")), self.state.get("harmed")
         out.update(self.more_view())
         out["reports"], out["already"], out["channel"], out["bell"], out["patches"] = self.state.get("reports", []), self.already_view(), self.channel_view(), self.bell_view(), self.patches
-        out["others"] = [{**{k: v for k, v in o.items() if k != "id"}, "can": can(o) and o["app"] not in self.state["apps"], "hidden": o["name"] in unseen, "why": self.others_own(o["name"]).get("tried", {}).get("why"), **self.fresh_view(o), **({"show": self.picked.get(o["name"], [])} if self.picks(o["name"]) else {}), "busy": busy_too.get(o["name"]), **(self.usage.get(f"other {o['name']}", {}) if o["state"] != "stopped" else {})} for o in self.others.values()]
+        out["others"] = [{**{k: v for k, v in o.items() if k != "id"}, "can": can(o) and o["app"] not in self.state["apps"], "hidden": o["name"] in unseen, "why": self.others_own(o["name"]).get("tried", {}).get("why"), "left": bool(self.others_own(o["name"]).get("left")), **self.fresh_view(o), **({"show": self.picked.get(o["name"], [])} if self.picks(o["name"]) else {}), "busy": busy_too.get(o["name"]), **(self.usage.get(f"other {o['name']}", {}) if o["state"] != "stopped" else {})} for o in self.others.values()]
         if s:
             out["settings"] = {**{k: s[k] for k in ("name", "data", "places", "timezone", "host")}, "user": self.state["login"]["user"], "email": self.state["login"].get("email", ""), "folder": HOME}
             out["mail"] = {k: v for k, v in (self.state.get("mail") or {}).items() if k != "password"} or None

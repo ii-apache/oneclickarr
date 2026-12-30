@@ -67,6 +67,7 @@ class More(proxy.Proxy):
                 self.make_place(path, kind)
             with contextlib.suppress(No, engine.EngineError):
                 self.fit_owner()
+            self.leave_be(ask_.get("leave"))  # before anything can come in by itself
         with self.lock:
             self.state["look_only"] = on
             self.save()

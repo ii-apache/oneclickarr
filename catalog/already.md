@@ -11,7 +11,28 @@ OneClickarr sees every container on this computer, also the ones it did not make
 - **Their updates stay off** until you switch them on.
 - **Transmission and NZBGet** are not in the App store. If you have one, Radarr, Sonarr and the others use it.
 
+The App store shows a card on top while something is still waiting: **You already have 3 of these apps**, for example. Press **Bring them in**, take the tick off what should stay out, and press the button. That also works while **Look only** is on, because the button switches it off for you. **Not now** puts the card away until another app turns up.
+
 You don't want that for one of them? Press its three dots, then **Let go**. The container goes on as before. The switch for all of them is in [Settings](#/settings).
+## One login for all of them
+
+The account you have in an app from before can get the name, e-mail address and password you gave OneClickarr. It is the same account, with everything in it. No second one is made.
+
+1. While bringing them in, switch on **Use my OneClickarr login in them** and type the login you have there now. For apps that are in already, open [Apps you already have](#/bring) and look for **One login for the apps you had**.
+2. Under each app you see which account changes. If several accounts there manage everything, pick yours.
+3. Press **Change my login**. OneClickarr saves a copy of the settings, changes the account, signs in with the new login and compares the accounts. If anything is different from what it should be, your old login comes back.
+
+What stays:
+
+- **Bindery and Nextcloud** keep the username, and **Komga** keeps the e-mail address. These apps can't change them. RomM keeps the address too when you sign in there through another service.
+- **Transmission, AdGuard Home, Seerr, Plex and Vaultwarden** can't be changed from here. The page says for each one where you do it.
+- **Your e-mail address** everywhere, as long as none is typed under [Settings, Logins](#/settings/logins).
+- **Accounts of other people.** If one of them has the name you want, nothing is changed in that app, and you are told.
+
+Afterwards, phones and TVs may ask you to sign in once more. Sonarr, Radarr, Lidarr and Prowlarr get the new login of a download app by themselves. A dashboard or a script that uses the old login needs the new one from you.
+## Your own Tailscale
+
+OneClickarr uses the Tailscale you have and never sets up a second one next to it. It only reads its name and address. There are no buttons to stop, restart, update or remove it, so nobody who is connected through it gets cut off. One that belongs to another container, such as a bot, is left alone the same way.
 ## Your folders and settings
 
 1. On the first page, OneClickarr shows the folders for movies, shows, music and books that your apps already use. Leave **Use the folders you already have** switched on, and nothing has to be moved.

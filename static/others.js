@@ -9,7 +9,7 @@ import { editOther } from "/custom.js";
 
 const all = () => desk.state.others || [];
 // How one looks: what the person chose, or what it is known for. The page of an app from the App store has its own picture
-export const looks = (o, first) => { const own = (first || window.look.plain ? {} : look().others?.[o.name]) || {}, app = o.app ? desk.catalog.apps[o.app] : null; return { ...(app || {}), name: own.name || (app && !desk.state.apps[o.app] && app.name) || o.title || o.name, tagline: app?.tagline || o.text || "", icon: own.icon || app?.icon || o.icon || "box", color: own.color || app?.color || o.color || "#5b6472" }; };
+export const looks = (o, first) => { const own = (first || window.look.plain ? {} : look().others?.[o.name]) || {}, app = o.app ? desk.catalog.apps[o.app] : null; return { ...(app || {}), name: own.name || (app && !desk.state.apps[o.app] && all().filter((x) => x.app === o.app).length === 1 && app.name) || o.title || o.name, tagline: app?.tagline || o.text || "", icon: own.icon || app?.icon || o.icon || "box", color: own.color || app?.color || o.color || "#5b6472" }; };
 export const link = (o) => `#/other/${encodeURIComponent(o.name)}`;
 export const web = (o) => ownUrl(`other:${o.name}`) || (o.state !== "stopped" && o.link) || (o.web && o.state !== "stopped" ? `${o.web.safe ? "https" : "http"}://${location.hostname.includes(":") ? `[${location.hostname}]` : location.hostname}:${o.web.port}/` : null);
 export const otherFor = (id) => all().find((o) => o.app === id && !o.hidden);
@@ -52,10 +52,10 @@ const update = async (o) => {
 };
 // Behind the three dots of every container. here: on its own page
 export function otherMenu(o, here) {
-  const off = desk.state.look_only ? "Look only is on" : o.busy ? "It is being changed just now" : null, url = web(o);
+  const line = o.app === "tailscale", off = desk.state.look_only ? "Look only is on" : o.busy ? "It is being changed just now" : null, url = web(o);  // line: a Tailscale from before is only looked at
   return [!here && url && { icon: "external-link", name: "Open", href: url, out: true }, !here && { icon: "info", name: "Overview", href: link(o) }, !here && null,
-    o.state === "stopped" ? { icon: "play", name: "Start", off, run: () => power(o, "start") } : { icon: "rotate-cw", name: "Restart", off, run: () => power(o, "restart") }, o.state !== "stopped" && { icon: "square", name: "Stop", off, run: () => power(o, "stop") },
-    { icon: "download", name: "Update", off, run: () => update(o) }, { icon: "pencil", name: "Name and icon", run: () => editOther(o, looks(o, true)) }, web(o) && { icon: "chart-column", name: "Pick a number", run: () => pickNumbers(o.name, looks(o).name) }, { icon: "share-2", name: "App file", run: () => appFile(o.name) }, null, { icon: "trash-2", name: "Remove", danger: true, off, run: () => remove(o) }].filter((x) => x !== false && x !== undefined && x !== "");
+    o.state === "stopped" ? { icon: "play", name: "Start", off, run: () => power(o, "start") } : !line && { icon: "rotate-cw", name: "Restart", off, run: () => power(o, "restart") }, !line && o.state !== "stopped" && { icon: "square", name: "Stop", off, run: () => power(o, "stop") },
+    !line && { icon: "download", name: "Update", off, run: () => update(o) }, { icon: "pencil", name: "Name and icon", run: () => editOther(o, looks(o, true)) }, web(o) && { icon: "chart-column", name: "Pick a number", run: () => pickNumbers(o.name, looks(o).name) }, { icon: "share-2", name: "App file", run: () => appFile(o.name) }, !line && null, !line && { icon: "trash-2", name: "Remove", danger: true, off, run: () => remove(o) }].filter((x) => x !== false && x !== undefined && x !== "");
 }
 
 // Every way to open it. The number always works, also when the easy addresses are off
@@ -113,10 +113,11 @@ export function otherPage(raw) {
     const row = (left, right) => h("div", {}, h("div", { class: "tight grow" }, h("h3", {}, left), right && h("p", { class: "dim small" }, right)));
     const toggle = (label, hint, checked, what) => { const box = h("input", { type: "checkbox", checked, onchange: async () => { try { await ask("other", { name, what, on: box.checked }); await refresh(); toast("Saved"); } catch (e) { box.checked = !box.checked; toast(e.message); } } }); return h("label", { class: "check" }, h("span", {}, label, h("span", { class: "hint" }, hint)), box); };
     about.replaceChildren(...[
-      h("div", { class: "card" }, toggle("Start by itself", "Starts together with the computer, and again after a crash.", a.boot, "boot"), toggle("Show on the Status page", "Switch this off for the ones you never look at.", !first.hidden, "show")),
+      h("div", { class: "card" }, first.app !== "tailscale" && toggle("Start by itself", "Starts together with the computer, and again after a crash.", a.boot, "boot"), toggle("Show on the Status page", "Switch this off for the ones you never look at.", !first.hidden, "show")),
       already().vpn.some((v) => v.name === name) && h("div", { class: "note" }, icon("info"), h("div", { class: "stack" }, "New download apps can go through this Gluetun, so you don't need a second one.", h("div", {}, h("a", { class: "button", href: "#/settings/already/own_vpn" }, already().tunnel === name ? "Look at it" : "Use it")))),
       first.can && h("div", { class: "note" }, icon("info"), h("div", { class: "stack" }, `This is ${desk.catalog.apps[first.app].name}. OneClickarr can look after it like an app it installed: with its numbers, plugins, accounts and backups. Nothing about it changes.`, h("div", {}, h("a", { class: "button main", href: "#/bring" }, "Bring it in")))),
-      first.app && !first.can && h("p", { class: "dim" }, "This looks like ", h("b", {}, desk.catalog.apps[first.app].name), ". ", h("a", { href: `#/app/${first.app}` }, "Read about it in the App store"), "."),
+      first.app === "tailscale" && h("div", { class: "note" }, icon("shield-check"), h("div", {}, "OneClickarr only looks at your Tailscale. It does not stop, restart, update or change it, so everybody who uses it stays connected.")),
+      first.app && first.app !== "tailscale" && !first.can && h("p", { class: "dim" }, "This looks like ", h("b", {}, desk.catalog.apps[first.app].name), ". ", h("a", { href: `#/app/${first.app}` }, "Read about it in the App store"), "."),
       helpersOf(first).length > 0 && h("section", {}, h("h2", {}, "Belongs to it"), h("div", { class: "card" }, h("div", { class: "list" }, helpersOf(first).map((x) => h("a", { href: link(x) }, logo(looks(x)), h("div", { class: "tight grow" }, h("h3", {}, looks(x).name), h("p", { class: "dim small" }, x.kind === "database" ? "Keeps its data" : "Makes it faster")), h("span", { class: `dot ${x.state}`, title: WORDS[x.state], role: "img", "aria-label": WORDS[x.state] })))))),
       addresses(first), backupPart(first),
       h("details", { class: "card" }, h("summary", {}, "How it is made"), h("div", { class: "stack" },

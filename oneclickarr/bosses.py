@@ -197,6 +197,8 @@ class Bosses:
             return f"{owner}choose where on this computer things are kept."
         if op == "setup" and ask_.get("login"):
             return f"{owner}change the owner's login."
+        if op == "same" or op == "bring" and ask_.get("same"):
+            return f"{owner}change the owner's login in the apps."
         if op == "login":
             return f"{owner}change how OneClickarr signs in to an app."
         if op == "owner":
@@ -207,7 +209,10 @@ class Bosses:
             return f"{owner}bring back a whole server."
         if op == "history" and what == "clear" or op == "care" and ask_.get("part") == "history":
             return f"{owner}clear the history or switch it off."
-        if op in ("install", "bring") and set(CLOSED) & {str(a) for a in ask_.get("apps") or [ask_.get("app")] if isinstance(a, str)}:
+        picked = [a for a in ask_["apps"]] if isinstance(ask_.get("apps"), list) and ask_["apps"] else [ask_.get("app")]
+        if op == "bring":  # these are containers, whatever they are called
+            picked = [self.others.get(str(a.get("name")), {}).get("app") for a in picked if isinstance(a, dict)]
+        if op in ("install", "bring") and set(CLOSED) & {a for a in picked if isinstance(a, str)}:
             return f"{owner}add Portainer, because it controls the whole computer."
         if op == "mine" and what == "add" and isinstance(ask_.get("folders"), dict) and any(str(v).startswith("/") for v in ask_["folders"].values()):
             return f"{owner}give an app a folder of this computer. Pick a kind of folder instead, such as Movies."
@@ -314,6 +319,11 @@ class Bosses:
         user, password = self.box().login(a)
         name = self.apps[a]["name"]
         login = self.state["login"]
+        if self.active():  # its login may be changing right now
+            return
+        if not there and self.brought(a):  # an app from before only gets accounts that its owner makes. Maybe the account has another name now
+            self.owner_away(a, "word")
+            return
         try:
             if a == "immich":
                 self.immich_owner(user)
@@ -408,11 +418,15 @@ class Bosses:
         if not self.wait_for(a, 180):
             raise No(f"{name} does not answer yet. Try it again when it runs.")
         user, password = self.box().login(a)
+        gone = False
         for box in self.ways_into(a):
             try:
                 if a in SINGLE_BACK:
                     SINGLE_BACK[a](box, user, password)
                 elif a in people.PEOPLE:
+                    if self.brought(a) and a != "immich" and not self.owner_in(a, Mixed(box, self.box(), a)):
+                        gone = True
+                        break
                     if a == "immich":
                         self.immich_owner(user)
                     p = {"name": user, "show": self.state["login"]["user"], "password": password, "email": user if a in people.BY_MAIL else self.box().email, "mail": False, "age": 0}
@@ -428,6 +442,8 @@ class Bosses:
                 return
             except WRONG as e:
                 log.warning("Getting the owner back into %s: %s", a, connect.plain(e)[:200])
+        if gone:
+            raise No(f"{name} has no account called {user} any more, and OneClickarr makes no new ones in an app you had before. If it has another name now, type that one under Did you change the password.")
         raise No(f"{name} did not let OneClickarr change it. Press Fix it on the page of {name}, and pick the copy of last night. It has your login in it.")
 
 

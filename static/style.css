@@ -338,3 +338,6 @@ dialog.tour { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width
 .chips.wrap { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
 .disk { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: calc(18px * var(--round)); background: var(--fill); } .disk > svg { flex: none; color: var(--dim); } .disk .tight > * { display: block; }
 @media (max-width: 560px) { .strip:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; } }
+/* On top of the App store: apps that run here already */
+.had { gap: 16px; } .had .logos { display: flex; } .had .logos .logo { width: 44px; height: 44px; box-shadow: 0 0 0 3px var(--card); } .had .logos .logo + .logo { margin-left: -8px; } .had .more { background: var(--fill); color: var(--dim); display: grid; place-items: center; font-weight: 600; font-size: calc(14px * var(--size)); }
+.plainlist { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 6px; } .card > .plainlist:first-child { margin-top: 0; }

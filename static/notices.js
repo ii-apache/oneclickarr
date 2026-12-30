@@ -1,7 +1,7 @@
 // The small notices next to the widgets of the Status page: what runs, what needs somebody, and what is left to do.
 import { ago, ask, h, icon, logo, pressed, size, toast } from "/ui.js";
 import { backupTodos } from "/backup.js";
-import { foundNews } from "/bring.js";
+import { foundNews, locked, waiting } from "/bring.js";
 import { foundRows } from "/keep.js";
 import { already, foundWords } from "/already.js";
 import { link, looks, withNews } from "/others.js";
@@ -99,6 +99,20 @@ function all() {
   const rank = { work: 0, bad: 1, warn: 2 };
   const place = (n) => rank[n.tone] ?? (n.key === "https" ? 3 : 4);
   return out.sort((a, b) => place(a) - place(b));
+}
+
+// On top of the App store: apps that run on this computer already, before somebody installs a second one
+export function haveAlready() {
+  const { apps, jobs } = desk.state, list = waiting(), signs = locked();
+  if (jobs.some((j) => ["running", "waiting"].includes(j.state)) || !list.length && !signs.length) return null;
+  const ids = list.length ? list.map((o) => o.app) : signs, key = mark(`store${list.length ? "in" : "sign"}${[...ids].sort().join()}`), one = ids.length === 1, some = ids.slice(0, 3).map(nameOf), rest = ids.length - some.length;
+  if (quiet(key)) return null;
+  const said = rest ? `${some.join(", ")} and ${rest} more` : some.join(", ").replace(/, ([^,]*)$/, " and $1"), news = !list.length && foundNews();
+  return h("section", { class: "card had", "aria-label": "Apps you already have" }, h("div", { class: "logos", "aria-hidden": "true" }, ids.slice(0, 5).map((a) => logo(desk.catalog.apps[a])), ids.length > 5 && h("span", { class: "logo more nums" }, `+${ids.length - 5}`)),
+    h("div", { class: "tight" }, h("h2", {}, news ? news.title : one ? `You already have ${some[0]}` : `You already have ${ids.length} of these apps`),
+      h("p", { class: "dim" }, news ? news.text : `${said} ${one ? "is" : "are"} on this computer already. Bring ${one ? "it" : "them"} in, and OneClickarr shows how ${one ? "it is" : "they are"} doing and connects ${one ? "it" : "them"} to what you install here. ${one ? "It stays where it is and keeps its" : "They stay where they are and keep their"} settings.`)),
+    h("div", { class: "row wrap" }, h("a", { class: "button main", href: "#/bring" }, news ? "Sign in" : one ? "Bring it in" : "Bring them in"),
+      h("button", { onclick: pressed(null, async () => { await keep({ quiet: [...(board().quiet || []), key].slice(-150) }); toast(news ? "You can still sign in on the page of each app" : "You find this again on the Apps page"); }) }, "Not now")));
 }
 
 export function notices() {

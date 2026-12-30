@@ -424,7 +424,7 @@ function getButtons(id) {
 function aboutApp(id) {
   const spec = desk.catalog.apps[id], miss = blocked(id), mine = otherFor(id), compare = { vpn: ["vpn", "Compare VPNs"], sabnzbd: ["usenet", "Compare Usenet providers"], prowlarr: ["indexer", "Compare indexers"] }[id];
   const facts = [["Download", spec.download.replace("about ", "")], ["Account", { login: "Made for you", email: "Made for you", own: "You make one", none: "Not needed" }[spec.signin]], ["Price", spec.price || "Free"], miss && ["Needs", names(miss, "or")]].filter(Boolean);
-  return [missingNote(id, () => dispatchEvent(new HashChangeEvent("hashchange"))), h("p", { class: "about" }, spec.about), mine && h("p", { class: "dim" }, `You have ${spec.name} on this computer already, as ${mine.name}. A second one starts empty.`),
+  return [missingNote(id, () => dispatchEvent(new HashChangeEvent("hashchange"))), h("p", { class: "about" }, spec.about), mine && !(id === "tailscale" && desk.state.tailnet?.host) && h("p", { class: "dim" }, `You have ${spec.name} on this computer already, as ${mine.name}. A second one starts empty.`),
     h("div", { class: "strip" }, facts.map(([k, v]) => h("div", {}, h("span", {}, k), h("b", {}, v)))),
     spec.risk && h("div", { class: "note warn" }, icon("circle-alert"), h("div", {}, spec.risk)), compare && h("div", {}, h("a", { class: "button", href: `#/choose/${compare[0]}` }, icon("scale"), compare[1])),
     desk.state.left.includes(id) && h("div", { class: "note" }, icon("info"), h("div", { class: "stack" }, "The settings from last time are still here. They come back when you install it again.", h("div", {}, h("button", { class: "danger", onclick: () => deleteApp(id) }, icon("trash-2"), "Delete them")))),
