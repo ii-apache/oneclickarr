@@ -1,0 +1,72 @@
+{
+  "name": "Radarr",
+  "tagline": "Collects movies",
+  "about": "Keeps track of the movies you want. It finds them, sends them to your download app, and files them neatly in your Movies folder.",
+  "icon": "radarr",
+  "color": "#c08a1a",
+  "port": 7878,
+  "inside": 7878,
+  "download": "about 150 MB",
+  "website": "https://radarr.video",
+  "signin": "login",
+  "answers": "/ping",
+  "does": [
+    "Sets your name and password",
+    "Uses the right folder and tidy file names",
+    "Keeps subtitles that come with a download",
+    "Connects your download apps",
+    "Tells Jellyfin, Emby or Plex when something new arrives",
+    "Sends a message to your phone, if you have ntfy"
+  ],
+  "better_with": [
+    "prowlarr",
+    "jellyfin",
+    "seerr"
+  ],
+  "services": {
+    "radarr": {
+      "image": "linuxserver/radarr:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK": "002"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}:/data"
+      ],
+      "media": [
+        "movies"
+      ]
+    }
+  },
+  "maker": "LinuxServer.io, a well-known volunteer team, because Radarr makes no image of its own",
+  "options": [
+    {
+      "key": "quality",
+      "type": "choice",
+      "label": "Picture quality",
+      "hint": "Used for everything people ask for in Seerr. Titles you have already keep their own.",
+      "default": "HD-1080p",
+      "choices": [
+        [
+          "HD-1080p",
+          "Full HD (1080p), good for most people"
+        ],
+        [
+          "Ultra-HD",
+          "4K, sharper and about 4 times as large"
+        ],
+        [
+          "HD - 720p/1080p",
+          "HD (720p or 1080p), smaller files"
+        ],
+        [
+          "Any",
+          "Whatever is found first"
+        ]
+      ]
+    }
+  ],
+  "tells": "New movies, and when a download or search site has a problem"
+}

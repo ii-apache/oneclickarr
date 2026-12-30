@@ -1,0 +1,44 @@
+{
+  "name": "Vaultwarden",
+  "tagline": "Keeps your passwords",
+  "about": "A password manager that works with the Bitwarden apps, with all passwords stored on your own server.",
+  "icon": "vaultwarden",
+  "color": "#2b5fc7",
+  "port": 8222,
+  "inside": 80,
+  "download": "about 100 MB",
+  "website": "https://github.com/dani-garcia/vaultwarden",
+  "signin": "own",
+  "answers": "/alive",
+  "does": [
+    "Gets its own lock (https) from Nginx Proxy Manager, without a domain",
+    "Starts it, ready for you to make an account"
+  ],
+  "options": [
+    {
+      "key": "signups",
+      "type": "switch",
+      "label": "Allow new accounts",
+      "hint": "Leave this on until you made your own account, then switch it off.",
+      "default": true
+    }
+  ],
+  "services": {
+    "vaultwarden": {
+      "image": "vaultwarden/server:latest",
+      "env": {
+        "SIGNUPS_ALLOWED": "{option.signups}"
+      },
+      "volumes": [
+        "{config}:/data"
+      ]
+    }
+  },
+  "loses": "All passwords saved in it are gone for good. Export them first if you still need them.",
+  "lock": true,
+  "needs": [
+    [
+      "proxy"
+    ]
+  ]
+}

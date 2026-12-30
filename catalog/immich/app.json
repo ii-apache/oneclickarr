@@ -1,0 +1,79 @@
+{
+  "name": "Immich",
+  "tagline": "Back up and browse your photos",
+  "about": "Backs up the photos and videos on your phone and lets you search them by person, place or what is in the picture. All of it stays on your server.",
+  "icon": "immich",
+  "color": "#3f6fd8",
+  "port": 2283,
+  "inside": 2283,
+  "download": "about 2 GB",
+  "website": "https://immich.app",
+  "signin": "email",
+  "answers": "/api/server/ping",
+  "does": [
+    "Sets up its database and photo search",
+    "Creates your account and skips the questions"
+  ],
+  "memory": 6,
+  "services": {
+    "immich": {
+      "image": "ghcr.io/immich-app/immich-server:v4",
+      "volumes": [
+        "{data}/photos:/data"
+      ],
+      "env": {
+        "DB_HOSTNAME": "immich-database",
+        "DB_USERNAME": "postgres",
+        "DB_PASSWORD": "{secret.database}",
+        "DB_DATABASE_NAME": "immich",
+        "REDIS_HOSTNAME": "immich-redis"
+      },
+      "depends_on": [
+        "redis",
+        "database"
+      ],
+      "graphics": true
+    },
+    "machine-learning": {
+      "image": "ghcr.io/immich-app/immich-machine-learning:v4",
+      "volumes": [
+        "{config}/models:/cache"
+      ],
+      "env": {
+        "IMMICH_HOST": "0.0.0.0"
+      }
+    },
+    "redis": {
+      "image": "valkey/valkey:9",
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "valkey-cli ping | grep -q PONG || exit 1"
+        ]
+      }
+    },
+    "database": {
+      "image": "ghcr.io/immich-app/postgres:19-vectorchord1.5.0",
+      "shm_size": "128mb",
+      "stop_grace_period": "1m",
+      "volumes": [
+        "{config}/database:/var/lib/postgresql/data"
+      ],
+      "env": {
+        "POSTGRES_PASSWORD": "{secret.database}",
+        "POSTGRES_USER": "postgres",
+        "POSTGRES_DB": "immich",
+        "POSTGRES_INITDB_ARGS": "--data-checksums"
+      }
+    }
+  },
+  "folders": [
+    "models",
+    "database"
+  ],
+  "secrets": [
+    "database"
+  ],
+  "loses": "Your albums, people and accounts are gone. The photos themselves stay in the photos folder.",
+  "widget": "How many photos came this week"
+}

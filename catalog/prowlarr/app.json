@@ -1,0 +1,39 @@
+{
+  "name": "Prowlarr",
+  "tagline": "Manages where to search",
+  "about": "One list of the sites to search. You add a site here once, and Sonarr, Radarr and Lidarr can all search it.",
+  "icon": "search",
+  "color": "#cf5a24",
+  "port": 9696,
+  "inside": 9696,
+  "download": "about 150 MB",
+  "website": "https://prowlarr.com",
+  "signin": "login",
+  "answers": "/ping",
+  "does": [
+    "Sets your name and password",
+    "Adds Internet Archive, a free first site",
+    "Connects Sonarr, Radarr, Lidarr and Bindery, and hands them every site you add",
+    "Connects your download apps, and FlareSolverr if you have it"
+  ],
+  "better_with": [
+    "sonarr",
+    "radarr"
+  ],
+  "services": {
+    "prowlarr": {
+      "image": "linuxserver/prowlarr:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK": "002"
+      },
+      "volumes": [
+        "{config}:/config"
+      ]
+    }
+  },
+  "maker": "LinuxServer.io, a well-known volunteer team, because Prowlarr makes no image of its own",
+  "widget": "Which search sites work, with a test button",
+  "tells": "When a search site stops working, and when it works again"
+}

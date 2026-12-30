@@ -1,0 +1,41 @@
+{
+  "name": "Maintainerr",
+  "tagline": "Clears out what nobody watches",
+  "about": "Your drives fill up with things people watched once or never. You make simple rules, for example \"movies nobody opened for 6 months\". Maintainerr shows what fits, waits a while, and only then deletes it. Without a rule of yours it deletes nothing.",
+  "icon": "brush-cleaning",
+  "color": "#3f8f7a",
+  "port": 6246,
+  "inside": 6246,
+  "download": "about 400 MB",
+  "website": "https://maintainerr.info",
+  "signin": "none",
+  "answers": "/api/health/ready",
+  "does": [
+    "Connects your media server, Sonarr, Radarr, Seerr and Tautulli"
+  ],
+  "needs": [
+    [
+      "jellyfin",
+      "plex",
+      "emby"
+    ]
+  ],
+  "addon_to": [
+    "jellyfin",
+    "plex",
+    "emby"
+  ],
+  "addon_only": true,
+  "risk": "This plugin can delete movies and shows, and it has no password of its own. Everyone in your home network can open it. Look at the list a rule makes before you switch the rule on.",
+  "services": {
+    "maintainerr": {
+      "image": "maintainerr/maintainerr:latest",
+      "user": "{uid}:{gid}",
+      "volumes": [
+        "{config}:/opt/data"
+      ]
+    }
+  },
+  "widget": "What will be deleted soon, with a Keep button",
+  "tells": "What it is about to delete"
+}

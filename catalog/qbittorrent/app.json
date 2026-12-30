@@ -1,0 +1,39 @@
+{
+  "name": "qBittorrent",
+  "tagline": "Downloads torrents",
+  "about": "Downloads torrents for Sonarr, Radarr and Lidarr, or ones you add yourself. Put it behind Gluetun VPN if you want the VPN's address to be the one others see.",
+  "icon": "qbittorrent",
+  "color": "#2f67ba",
+  "port": 8081,
+  "inside": "same",
+  "vpn": true,
+  "download": "about 120 MB",
+  "website": "https://www.qbittorrent.org",
+  "signin": "login",
+  "answers": "/",
+  "does": [
+    "Sets your name and password",
+    "Sorts downloads into folders for movies, shows and music",
+    "Connects to Sonarr, Radarr and Lidarr"
+  ],
+  "better_with": [
+    "vpn"
+  ],
+  "services": {
+    "qbittorrent": {
+      "image": "qbittorrentofficial/qbittorrent-nox:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK": "002",
+        "QBT_WEBUI_PORT": "{port}",
+        "QBT_LEGAL_NOTICE": "confirm"
+      },
+      "stop_grace_period": "1m",
+      "volumes": [
+        "{config}:/config",
+        "{data}:/data"
+      ]
+    }
+  }
+}

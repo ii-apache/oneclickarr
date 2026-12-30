@@ -1,0 +1,47 @@
+{
+  "name": "AdGuard Home",
+  "tagline": "Blocks ads on every device",
+  "about": "Blocks ads and trackers for your whole home, TVs and phones included. Your router has to be told to use it, and the guide shows how.",
+  "icon": "adguard",
+  "color": "#4a9a5a",
+  "port": 3053,
+  "inside": 3000,
+  "download": "about 30 MB",
+  "website": "https://adguard.com/adguard-home/overview.html",
+  "signin": "login",
+  "answers": "/",
+  "does": [
+    "Creates your account",
+    "Switches on blocking with a good first list",
+    "Listens on port 53, where devices ask for addresses"
+  ],
+  "extra_ports": [
+    {
+      "port": 53,
+      "kind": "tcp",
+      "label": "Port for devices",
+      "fixed": true
+    },
+    {
+      "port": 53,
+      "kind": "udp",
+      "label": "Port for devices",
+      "fixed": true
+    }
+  ],
+  "ends": "If your router uses AdGuard Home, your devices can't open websites without it. Change the router back first.",
+  "services": {
+    "adguard": {
+      "image": "adguard/adguardhome:latest",
+      "volumes": [
+        "{config}/work:/opt/adguardhome/work",
+        "{config}/conf:/opt/adguardhome/conf"
+      ]
+    }
+  },
+  "folders": [
+    "work",
+    "conf"
+  ],
+  "widget": "What was blocked today, with a pause button"
+}

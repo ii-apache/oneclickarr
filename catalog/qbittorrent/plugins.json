@@ -1,0 +1,15 @@
+{
+  "list": [
+    {
+      "id": "vuetorrent",
+      "name": "VueTorrent",
+      "tagline": "A modern look that works on phones",
+      "by": "the VueTorrent team",
+      "website": "https://github.com/VueTorrent/VueTorrent",
+      "icon": "palette",
+      "color": "#3b7fc4",
+      "folder": "vuetorrent",
+      "url": "https://github.com/VueTorrent/VueTorrent/releases/latest/download/vuetorrent.zip"
+    }
+  ]
+}

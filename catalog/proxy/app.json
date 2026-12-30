@@ -1,0 +1,53 @@
+{
+  "name": "Nginx Proxy Manager",
+  "tagline": "Nice addresses with a lock",
+  "about": "Gives your apps names such as jellyfin.home with a secure connection, instead of a number and a port. This server makes the certificates itself, so you don't need to buy a domain. If you own one, it works with that too.",
+  "icon": "nginxproxymanager",
+  "color": "#c6532b",
+  "port": 8181,
+  "inside": 81,
+  "download": "about 700 MB",
+  "website": "https://nginxproxymanager.com",
+  "signin": "email",
+  "answers": "/api/",
+  "does": [
+    "Creates your account",
+    "Gets a certificate that this server made, and one entry for each app",
+    "Listens for web visitors on ports 80 and 443"
+  ],
+  "extra_ports": [
+    {
+      "port": 80,
+      "label": "Port for web visitors",
+      "fixed": true,
+      "may_miss": true
+    },
+    {
+      "port": 443,
+      "label": "Port for secure web visitors",
+      "fixed": true,
+      "may_miss": true
+    }
+  ],
+  "services": {
+    "proxy": {
+      "image": "jc21/nginx-proxy-manager:latest",
+      "env": {
+        "INITIAL_ADMIN_EMAIL": "{login.email}",
+        "INITIAL_ADMIN_PASSWORD": "{login.password}",
+        "DISABLE_IPV6": "{ipv4_only}"
+      },
+      "volumes": [
+        "{config}/data:/data",
+        "{config}/letsencrypt:/etc/letsencrypt"
+      ],
+      "keys": true
+    }
+  },
+  "folders": [
+    "data",
+    "letsencrypt"
+  ],
+  "loses": "Your web addresses and their certificates stop working.",
+  "widget": "Your names with a lock, and how long each certificate lasts"
+}

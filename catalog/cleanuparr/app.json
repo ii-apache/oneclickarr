@@ -1,0 +1,85 @@
+{
+  "name": "Cleanuparr",
+  "tagline": "Clears stuck and bad downloads by itself",
+  "about": "Watches the downloads of Sonarr, Radarr and Lidarr. When one is stuck for hours, broken or a fake, it removes it, remembers it as bad and looks for a better one.",
+  "icon": "brush-cleaning",
+  "color": "#7b5cc4",
+  "port": 11011,
+  "inside": 11011,
+  "download": "about 250 MB",
+  "website": "https://cleanuparr.github.io/Cleanuparr/",
+  "signin": "login",
+  "answers": "/health",
+  "needs": [
+    [
+      "sonarr",
+      "radarr",
+      "lidarr"
+    ],
+    [
+      "qbittorrent",
+      "sabnzbd"
+    ]
+  ],
+  "addon_to": [
+    "sonarr",
+    "radarr",
+    "lidarr"
+  ],
+  "does": [
+    "Creates your account",
+    "Connects itself to Sonarr, Radarr, Lidarr, qBittorrent and SABnzbd",
+    "Leaves downloads from private sites alone",
+    "Looks for a better one after it removed something"
+  ],
+  "options": [
+    {
+      "key": "wait",
+      "type": "choice",
+      "label": "A stuck torrent may wait",
+      "default": "3",
+      "choices": [
+        [
+          "1",
+          "1 hour"
+        ],
+        [
+          "3",
+          "3 hours"
+        ],
+        [
+          "6",
+          "6 hours"
+        ],
+        [
+          "24",
+          "1 day"
+        ]
+      ],
+      "hint": "Stuck means that nothing arrived in all that time."
+    },
+    {
+      "key": "fakes",
+      "type": "switch",
+      "label": "Block fake files",
+      "default": true,
+      "hint": "Some torrents hold a program that pretends to be a video. It checks new torrents once a minute and does not load such files."
+    }
+  ],
+  "services": {
+    "cleanuparr": {
+      "image": "ghcr.io/cleanuparr/cleanuparr:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK": "002",
+        "PORT": "11011"
+      },
+      "volumes": [
+        "{config}:/config"
+      ]
+    }
+  },
+  "widget": "What it removed, and which downloads it watches",
+  "tells": "When it removed a download"
+}

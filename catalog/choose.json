@@ -1,0 +1,648 @@
+{
+ "checked": "2026-12-28",
+ "euro": 1.07,
+ "pound": 1.28,
+ "note": "Nobody pays to be on this list and no link earns anyone money.",
+ "kinds": [
+  {
+   "id": "vpn",
+   "name": "VPNs",
+   "app": "vpn",
+   "title": "Choose a VPN",
+   "text": "A VPN hides your home address from the people you share torrents with. You need one only if you use qBittorrent and want that. OneClickarr works with any VPN that gives you a WireGuard file.",
+   "popular": "Share of VPN users in the United States who use it (they could name more than one)",
+   "popular_unit": "%",
+   "sources": [
+    {
+     "name": "Popularity: Security.org survey, August 2026, 1,008 adults",
+     "url": "https://www.security.org/resources/vpn-consumer-report-annual/2023/"
+    },
+    {
+     "name": "Surfshark's price after the first term: Cyberpresso, December 2026",
+     "url": "https://cyberpresso.com/reviews/surfshark-alternatives"
+    },
+    {
+     "name": "Free VPNs: Tom's Guide, October 2026",
+     "url": "https://www.tomsguide.com/best-picks/best-free-vpn"
+    },
+    {
+     "name": "Free hide.me: Top10VPN, December 2026",
+     "url": "https://www.top10vpn.com/reviews/hide-me/"
+    },
+    {
+     "name": "Free Windscribe: IP Trackers, 2026",
+     "url": "https://www.ip-trackers.com/blog/windscribe-review"
+    }
+   ],
+   "items": [
+    {
+     "name": "Proton VPN",
+     "url": "https://protonvpn.com/pricing",
+     "popular": 15,
+     "start": 3.49,
+     "year": 83.88,
+     "price": "$83.76 for the first 24 months",
+     "later": "$83.88 a year",
+     "works": true,
+     "good": "Based in Switzerland, and outside experts have checked that it keeps no logs. The paid plan allows torrents.",
+     "watch": "The first price is only for the first term. Look at the price after that.",
+     "file": "account.protonvpn.com, then Downloads, then WireGuard configuration",
+     "file_url": "https://protonvpn.com/support/wireguard-configurations",
+     "live": [
+      {
+       "page": "https://protonvpn.com/pricing",
+       "find": "Billed at <total> for the first <months> months, then renews at <renew> every <every> months"
+      }
+     ]
+    },
+    {
+     "name": "Proton VPN Free",
+     "url": "https://protonvpn.com/free-vpn",
+     "free": true,
+     "popular": 15,
+     "start": 0,
+     "year": 0,
+     "price": "Free",
+     "later": "Free",
+     "works": true,
+     "good": "The best free one: no limit on data, no ads, and outside experts have checked that it keeps no logs.",
+     "watch": "No torrents on the free servers, so use it with SABnzbd and not with qBittorrent. Fewer countries, and it can be slow at busy times.",
+     "file": "account.protonvpn.com, then Downloads, then WireGuard configuration",
+     "file_url": "https://protonvpn.com/support/wireguard-configurations"
+    },
+    {
+     "name": "Windscribe Free",
+     "url": "https://windscribe.com",
+     "free": true,
+     "popular": 5,
+     "start": 0,
+     "year": 0,
+     "price": "Free",
+     "later": "Free",
+     "works": false,
+     "good": "Works on all your devices at once, in about 10 countries. Outside experts checked in 2025 that it keeps no logs.",
+     "watch": "10 GB a month, and only after you confirm your e-mail address. Its WireGuard file needs the paid plan, so the free one is for your phone or computer and not for Gluetun."
+    },
+    {
+     "name": "hide.me Free",
+     "url": "https://hide.me/en/free-vpn",
+     "free": true,
+     "popular": null,
+     "start": 0,
+     "year": 0,
+     "price": "Free",
+     "later": "Free",
+     "works": false,
+     "good": "No limit on data and no ads. Outside experts checked in 2024 that it keeps no logs.",
+     "watch": "One device, 7 countries and no torrents. We found no WireGuard file for the free plan, so it is for your phone or computer and not for Gluetun."
+    },
+    {
+     "name": "NordVPN",
+     "url": "https://nordvpn.com/pricing/",
+     "popular": 24,
+     "start": 2.99,
+     "year": 139.08,
+     "price": "$80.73 for the first 27 months",
+     "later": "$139.08 a year",
+     "works": true,
+     "good": "The best known one, with servers in most countries.",
+     "watch": "The price after the first term is higher.",
+     "file": "Nord Account, then NordVPN, Advanced settings, Set up NordVPN manually, pick a server, WireGuard, Download config",
+     "file_url": "https://support.nordvpn.com/hc/en-us/articles/51470867535633",
+     "live": [
+      {
+       "page": "https://nordvpn.com/pricing/",
+       "find": "<total>[^$€£]{0,60}first <months> months.{0,160}?Renews at <renew>\\s?/\\s?year"
+      }
+     ]
+    },
+    {
+     "name": "Surfshark",
+     "url": "https://surfshark.com/pricing",
+     "popular": 6,
+     "start": 2.09,
+     "year": 79,
+     "price": "$56.43 for the first 27 months",
+     "later": "$79 a year",
+     "works": true,
+     "good": "Low first price and no limit on the number of devices.",
+     "watch": "The price goes up after the first term.",
+     "file": "my.surfshark.com, then VPN, Manual setup, Desktop or mobile, WireGuard, I don't have a key pair",
+     "file_url": "https://support.surfshark.com/hc/en-us/articles/6586553044498",
+     "live": [
+      {
+       "page": "https://surfshark.com/pricing",
+       "find": "<total>[^$€£]{0,30}first <months> months"
+      }
+     ]
+    },
+    {
+     "name": "Mullvad",
+     "url": "https://mullvad.net/en/pricing/",
+     "popular": 3,
+     "start": 5.35,
+     "year": 64.2,
+     "price": "€5 a month",
+     "later": "€5 a month",
+     "works": true,
+     "good": "One price that never changes, no e-mail address needed, and you can pay with cash.",
+     "watch": "No discount for paying longer.",
+     "file": "mullvad.net, then Account, WireGuard configuration, choose Linux",
+     "file_url": "https://mullvad.net/en/account/wireguard-config",
+     "live": [
+      {
+       "page": "https://mullvad.net/en/pricing/",
+       "find": "1 month <month> per month",
+       "same": true
+      }
+     ]
+    },
+    {
+     "name": "Windscribe",
+     "url": "https://windscribe.com/upgrade",
+     "popular": 5,
+     "start": 5.75,
+     "year": 69,
+     "price": "$69 a year, or $9 for a single month",
+     "later": "$69 a year",
+     "works": true,
+     "good": "Lets you pick single countries for a lower price, and its paid plan has WireGuard files for every place.",
+     "watch": "The WireGuard file needs the paid plan.",
+     "file": "windscribe.com, then My Account, WireGuard Config Generator",
+     "file_url": "https://windscribe.com/getconfig/wireguard",
+     "live": [
+      {
+       "page": "https://windscribe.com/upgrade",
+       "find": "Billed <total> USD every <months> months",
+       "same": true,
+       "or": "Billed <single> USD every month"
+      }
+     ]
+    },
+    {
+     "name": "AirVPN",
+     "url": "https://airvpn.org/buy/",
+     "popular": null,
+     "start": 3.5,
+     "year": 52.43,
+     "price": "€39.20 for the first year, or €7 for a single month",
+     "later": "€49 a year",
+     "works": true,
+     "good": "Lets you open a port, which helps qBittorrent connect to more people. A 3 day pass costs €2.",
+     "watch": "Its website is technical.",
+     "file": "airvpn.org, then Client Area, Config Generator, choose WireGuard and a server",
+     "file_url": "https://airvpn.org/generator/",
+     "live": [
+      {
+       "page": "https://airvpn.org/buy/",
+       "find": "One year <total>",
+       "months": 12,
+       "old_later": true,
+       "or": "One month <single>"
+      }
+     ]
+    },
+    {
+     "name": "IVPN",
+     "url": "https://www.ivpn.net/en/pricing/",
+     "popular": null,
+     "start": 5,
+     "year": 60,
+     "price": "$60 a year",
+     "later": "$60 a year",
+     "works": true,
+     "good": "The price stays the same, and no e-mail address is needed.",
+     "watch": "Fewer countries than the big names.",
+     "file": "ivpn.net, then Account, WireGuard, Configuration generator",
+     "file_url": "https://www.ivpn.net/en/account/"
+    },
+    {
+     "name": "Private Internet Access",
+     "url": "https://www.privateinternetaccess.com/buy-vpn-online",
+     "popular": 4,
+     "start": 2.03,
+     "year": 26.33,
+     "price": "$2.03 a month, paid for 39 months at once",
+     "later": "$79 every 3 years",
+     "works": false,
+     "good": "One of the lowest prices per month when you pay for a few years at once.",
+     "watch": "We found no WireGuard file to download on its site, so it will probably not work with OneClickarr's VPN app.",
+     "live": [
+      {
+       "page": "https://www.privateinternetaccess.com/buy-vpn-online",
+       "find": "3 Years \\+ <extra> Months.{0,40}?<month>\\s?/\\s?mo.{0,80}?Autorenews at <renew> every 3 years",
+       "months": 36,
+       "every": 36
+      }
+     ]
+    },
+    {
+     "name": "ExpressVPN",
+     "url": "https://www.expressvpn.com/order",
+     "popular": 7,
+     "start": 2.99,
+     "year": 99.95,
+     "price": "$83.72 for the first 28 months",
+     "later": "$99.95 a year",
+     "works": false,
+     "good": "Easy to use apps for phones and TVs.",
+     "watch": "We found no WireGuard file to download on its site, so it will probably not work with OneClickarr's VPN app.",
+     "live": [
+      {
+       "page": "https://www.expressvpn.com/order",
+       "find": "Billed <total> for the first <months> months\\. Then autorenews at <renew> annually"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "usenet",
+   "name": "Usenet providers",
+   "app": "sabnzbd",
+   "title": "Choose a Usenet provider",
+   "text": "A Usenet provider is the company SABnzbd downloads from. You need one only if you use SABnzbd. Look for a high number of days: that is how long files are kept. To begin, one provider is enough.",
+   "popular": "Number of customer reviews on Trustpilot. More reviews means better known, not better.",
+   "popular_unit": " reviews",
+   "sources": [
+    {
+     "name": "Popularity: Trustpilot, read December 2026",
+     "url": "https://www.trustpilot.com/review/eweka.nl"
+    },
+    {
+     "name": "Deals: 4usenet",
+     "url": "https://4usenet.com/"
+    }
+   ],
+   "items": [
+    {
+     "name": "Eweka",
+     "url": "https://www.eweka.nl/en",
+     "popular": 3016,
+     "stars": 4.1,
+     "start": 7.48,
+     "year": null,
+     "price": "€6.99 a month",
+     "later": "The price after the first term is not on their page. Look for it when you pay.",
+     "days": 6705,
+     "network": "Eweka",
+     "good": "Its own network in the Netherlands, a good pick in Europe.",
+     "watch": "Two of its plans look alike. The one marked as special offer has the VPN included.",
+     "live": [
+      {
+       "page": "https://www.eweka.nl/en",
+       "find": "Special Offer.{0,40}?<month>\\s?/\\s?mo"
+      }
+     ],
+     "deal_find": "Eweka deal (?:was )?<deal>\\s?/\\s?mo"
+    },
+    {
+     "name": "Newshosting",
+     "url": "https://www.newshosting.com",
+     "popular": 1816,
+     "stars": 3.7,
+     "start": 12.95,
+     "year": 155.4,
+     "price": "$12.95 a month",
+     "later": "$12.95 a month",
+     "days": 6708,
+     "network": "Omicron",
+     "good": "One of the best known, with 100 connections and a VPN included.",
+     "watch": "Its deals are often much cheaper than the normal price, so look for one first.",
+     "live": [
+      {
+       "page": "https://www.newshosting.com",
+       "find": "Regularly:? <month>\\s?/\\s?mo",
+       "same": true
+      }
+     ],
+     "deal_find": "Newshosting deal (?:was )?<deal>\\s?/\\s?mo"
+    },
+    {
+     "name": "Easynews",
+     "url": "https://www.easynews.com",
+     "popular": 1200,
+     "stars": 4.3,
+     "start": 9.99,
+     "year": 119.88,
+     "price": "$119.88 a year",
+     "later": "$119.88 a year",
+     "days": 6708,
+     "network": "Omicron",
+     "good": "Also has a search page of its own, so you can use it in a browser.",
+     "watch": "One of the higher prices when there is no deal.",
+     "live": [
+      {
+       "page": "https://signup.easynews.com/checkout/",
+       "find": "<total> billed annually",
+       "months": 12,
+       "same": true
+      }
+     ],
+     "deal_find": "Easynews deal (?:was )?<deal>\\s?/\\s?mo"
+    },
+    {
+     "name": "TweakNews",
+     "url": "https://www.tweaknews.eu",
+     "popular": 436,
+     "stars": 4.5,
+     "start": 13.86,
+     "year": 166.28,
+     "price": "€155.40 a year",
+     "later": "€155.40 a year",
+     "days": 6000,
+     "network": "Omicron",
+     "good": "Good reviews and European servers.",
+     "watch": "The plan with the best price is paid by the year.",
+     "live": [
+      {
+       "page": "https://www.tweaknews.eu",
+       "find": "<total>\\s?/\\s?yr",
+       "months": 12,
+       "same": true
+      }
+     ],
+     "deal_find": "TweakNews deal (?:was )?<deal>\\s?/\\s?mo"
+    },
+    {
+     "name": "NewsDemon",
+     "url": "https://www.newsdemon.com",
+     "popular": 325,
+     "stars": 3.9,
+     "start": 6,
+     "year": 72,
+     "price": "$6 a month",
+     "later": "$6 a month",
+     "days": 5980,
+     "network": "UsenetExpress",
+     "good": "Also sells blocks: pay once for an amount, and it never expires.",
+     "watch": "Fewer reviews than the big ones.",
+     "live": [
+      {
+       "page": "https://www.newsdemon.com",
+       "find": "UNL GB.{0,90}?<month>\\s?/\\s?m(?:on)?th",
+       "same": true
+      }
+     ],
+     "deal_find": "NewsDemon deal (?:was )?<deal>\\s?/\\s?mo"
+    },
+    {
+     "name": "UsenetServer",
+     "url": "https://www.usenetserver.com",
+     "popular": 292,
+     "stars": 4.5,
+     "start": 7.95,
+     "year": 95.4,
+     "price": "$95.40 a year, or $14.95 for a single month",
+     "later": "$95.40 a year",
+     "days": 6708,
+     "network": "Omicron",
+     "good": "Good reviews, and cheaper when you pay by the year.",
+     "watch": "It uses the same network as Newshosting, so having both adds little.",
+     "live": [
+      {
+       "page": "https://www.usenetserver.com/pricing",
+       "find": "12 Months.{0,160}?Total Price: <total>",
+       "months": 12,
+       "same": true,
+       "or": "1 Month\\b.{0,30}?<single>"
+      }
+     ],
+     "deal_find": "UsenetServer deal (?:was )?<deal>\\s?/\\s?mo"
+    },
+    {
+     "name": "NewsgroupNinja",
+     "url": "https://www.newsgroup.ninja",
+     "popular": 11,
+     "stars": 3.8,
+     "start": 5.83,
+     "year": 69.99,
+     "price": "$5.83 a month, paid for a year at once, or $7.99 for a single month",
+     "later": "About $70 a year",
+     "days": 6709,
+     "network": "Omicron",
+     "good": "One simple plan: 50 connections, and a VPN is included when you pay by the year.",
+     "watch": "Few reviews. It uses the same network as Newshosting, so having both adds little.",
+     "live": [
+      {
+       "page": "https://www.newsgroup.ninja/en/signup",
+       "find": "YEARLY.{0,30}?<month>\\s?/\\s?mo",
+       "months": 12,
+       "same": true,
+       "or": "MONTHLY.{0,30}?<single>\\s?/\\s?mo"
+      }
+     ]
+    },
+    {
+     "name": "NewsgroupDirect",
+     "url": "https://newsgroupdirect.com",
+     "popular": 24,
+     "stars": 4.3,
+     "start": 4.17,
+     "year": 50,
+     "price": "$50 for the first year",
+     "later": "$50 a year",
+     "days": 5981,
+     "network": "UsenetExpress",
+     "good": "Its yearly deal keeps its price when it renews. Sells blocks too.",
+     "watch": "Smaller company with few reviews.",
+     "live": [
+      {
+       "page": "https://newsgroupdirect.com",
+       "find": "<total>\\s?/\\s?year\\b.{0,60}?Renews at <renew> a year",
+       "months": 12
+      },
+      {
+       "page": "https://newsgroupdirect.com",
+       "find": "Unlimited Yearly\\W{0,10}<total>",
+       "months": 12,
+       "same": true
+      }
+     ],
+     "deal_find": "NewsgroupDirect deal (?:was )?<deal>\\s?/\\s?mo"
+    },
+    {
+     "name": "Frugal Usenet",
+     "url": "https://frugalusenet.com",
+     "popular": 2,
+     "stars": 3.0,
+     "start": 5,
+     "year": 60,
+     "price": "$60 a year, or $5.99 for a single month",
+     "later": "$60 a year",
+     "days": 5000,
+     "network": "Netnews",
+     "good": "Cheap by the month, without a contract.",
+     "watch": "Keeps files for fewer days than the big ones.",
+     "live": [
+      {
+       "page": "https://frugalusenet.com",
+       "find": "<total> per year",
+       "months": 12,
+       "same": true,
+       "or": "<single> per month"
+      }
+     ],
+     "deal_find": "Frugal\\s?Usenet deal (?:was )?<deal>\\s?/\\s?mo"
+    },
+    {
+     "name": "ViperNews",
+     "url": "https://www.vipernews.com",
+     "popular": null,
+     "stars": null,
+     "start": 3.59,
+     "year": 43.08,
+     "price": "$3.59 a month, paid for a year at once",
+     "later": "About $43 a year",
+     "days": 4500,
+     "network": "ViperNews",
+     "good": "A low price that stays the same, and a 7 day free trial on the yearly plan.",
+     "watch": "Keeps files for fewer days than the big ones.",
+     "live": [
+      {
+       "page": "https://www.vipernews.com",
+       "find": "VIPERUNL.{0,120}?As low as <month>\\s?/\\s?mo",
+       "months": 12,
+       "same": true
+      }
+     ],
+     "deal_find": "ViperNews deal (?:was )?<deal>\\s?/\\s?mo"
+    }
+   ]
+  },
+  {
+   "id": "indexer",
+   "name": "Indexers",
+   "app": "prowlarr",
+   "title": "Choose an indexer",
+   "text": "An indexer is the search engine that Prowlarr asks. SABnzbd needs a Usenet indexer. For torrents, this list only names places whose files are free to share. Start with one, and add a second later if it often finds nothing.",
+   "popular": "Place among all websites in the world by visits, from Similarweb, November 2026. A lower number means more visitors.",
+   "popular_unit": "",
+   "popular_low": true,
+   "sources": [
+    {
+     "name": "Popularity: Similarweb, November 2026",
+     "url": "https://www.similarweb.com/website/nzbplanet.net/competitors/"
+    },
+    {
+     "name": "Prices and sign-up: Best NZB Sites, December 2026",
+     "url": "https://www.bestnzbsites.com/"
+    },
+    {
+     "name": "Prices: NZB indexer list",
+     "url": "https://valthrunner.github.io/nzb-indexer-list/"
+    }
+   ],
+   "items": [
+    {
+     "name": "NZBGeek",
+     "url": "https://nzbgeek.info",
+     "popular": 38998,
+     "start": 1,
+     "year": 12,
+     "price": "$12 a year",
+     "later": "$12 a year, or $80 once for life",
+     "kind": "Usenet",
+     "signup": "Open to everyone",
+     "good": "The most visited one, and the usual first choice.",
+     "watch": "The free account can't be used with Prowlarr."
+    },
+    {
+     "name": "NZBFinder",
+     "url": "https://nzbfinder.ws",
+     "popular": 62041,
+     "start": 0,
+     "year": 15,
+     "price": "Free for a few downloads a day",
+     "later": "From $15 a year",
+     "kind": "Usenet",
+     "signup": "Open to everyone",
+     "good": "You can try it for free, together with Prowlarr.",
+     "watch": "The free account only allows about 3 to 5 downloads a day."
+    },
+    {
+     "name": "NZBPlanet",
+     "url": "https://nzbplanet.net",
+     "popular": 62638,
+     "start": 1.17,
+     "year": 14.08,
+     "price": "£11 a year",
+     "later": "£11 a year, or £40 once for life",
+     "kind": "Usenet",
+     "signup": "Opens and closes",
+     "good": "The cheapest lifetime price of the well-known ones.",
+     "watch": "The free account ends after a day. Sign-up is sometimes by invitation only."
+    },
+    {
+     "name": "DOGnzb",
+     "url": "https://dognzb.cr",
+     "popular": 340704,
+     "start": 1.67,
+     "year": 20,
+     "price": "$20 a year",
+     "later": "$20 a year",
+     "kind": "Usenet",
+     "signup": "By invitation only",
+     "good": "Many people like its watch list.",
+     "watch": "You need an invitation."
+    },
+    {
+     "name": "DrunkenSlug",
+     "url": "https://drunkenslug.com",
+     "popular": null,
+     "start": 0,
+     "year": 16.05,
+     "price": "Free for a few downloads a day",
+     "later": "From €15 a year",
+     "kind": "Usenet",
+     "signup": "By invitation only",
+     "good": "Good at finding older things.",
+     "watch": "Only opens for a few days a year."
+    },
+    {
+     "name": "altHUB",
+     "url": "https://althub.co.za",
+     "popular": null,
+     "start": 0,
+     "year": 10,
+     "price": "Free for up to 25 downloads a day",
+     "later": "$10 a year, or $55 once for life",
+     "kind": "Usenet",
+     "signup": "Open to everyone",
+     "good": "The most generous free account, so it is a good place to start.",
+     "watch": "Finds less than the big ones."
+    },
+    {
+     "name": "Internet Archive",
+     "url": "https://archive.org/details/movies",
+     "popular": null,
+     "start": 0,
+     "year": 0,
+     "price": "Free",
+     "later": "Free",
+     "kind": "Torrents",
+     "signup": "No account needed",
+     "good": "Thousands of old movies, shows and concerts that anyone may copy. Perfect for testing your setup.",
+     "watch": "No new movies."
+    },
+    {
+     "name": "LinuxTracker",
+     "url": "https://linuxtracker.org",
+     "popular": null,
+     "start": 0,
+     "year": 0,
+     "price": "Free",
+     "later": "Free",
+     "kind": "Torrents",
+     "signup": "No account needed",
+     "good": "Free operating systems. Handy for testing qBittorrent.",
+     "watch": "No movies or shows."
+    }
+   ]
+  }
+ ],
+ "deals": {
+  "name": "4usenet",
+  "url": "https://4usenet.com/"
+ }
+}

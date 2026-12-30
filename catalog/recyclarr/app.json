@@ -1,0 +1,67 @@
+{
+  "name": "Recyclarr",
+  "tagline": "Teaches Sonarr and Radarr which version is best",
+  "about": "Brings the advice of the TRaSH Guides to Sonarr and Radarr: good picture and sound, no bad copies, sensible file sizes. It stays up to date by itself every night.",
+  "icon": "thumbs-up",
+  "color": "#b5780d",
+  "port": null,
+  "no_page": true,
+  "download": "about 90 MB",
+  "website": "https://recyclarr.dev",
+  "signin": "none",
+  "needs": [
+    [
+      "sonarr",
+      "radarr"
+    ]
+  ],
+  "addon_to": [
+    "sonarr",
+    "radarr"
+  ],
+  "addon_only": true,
+  "does": [
+    "Adds a good quality profile to Sonarr and Radarr",
+    "Sets sensible file sizes",
+    "Looks for new advice every night",
+    "Never touches the videos you have"
+  ],
+  "options": [
+    {
+      "key": "size",
+      "type": "choice",
+      "label": "What do you want to watch?",
+      "default": "1080",
+      "choices": [
+        [
+          "1080",
+          "Full HD, for most people"
+        ],
+        [
+          "2160",
+          "4K, needs about four times the room"
+        ]
+      ]
+    },
+    {
+      "key": "seerr",
+      "type": "switch",
+      "label": "Use it for new requests in Seerr",
+      "default": true,
+      "hint": "What you already have stays as it is."
+    }
+  ],
+  "services": {
+    "recyclarr": {
+      "image": "ghcr.io/recyclarr/recyclarr:8",
+      "user": "{uid}:{gid}",
+      "env": {
+        "CRON_SCHEDULE": "37 4 * * *"
+      },
+      "volumes": [
+        "{config}:/config"
+      ]
+    }
+  },
+  "widget": "When it last brought new advice, and a button to do it now"
+}

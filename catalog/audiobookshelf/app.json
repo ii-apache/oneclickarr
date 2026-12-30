@@ -1,0 +1,40 @@
+{
+  "name": "Audiobookshelf",
+  "tagline": "Listen to audiobooks and podcasts",
+  "about": "Plays your audiobooks and podcasts and remembers where you stopped, on every device. It has its own phone apps.",
+  "icon": "audiobookshelf",
+  "color": "#8a5a2b",
+  "port": 13378,
+  "inside": 13378,
+  "download": "about 200 MB",
+  "website": "https://www.audiobookshelf.org",
+  "signin": "login",
+  "answers": "/healthcheck",
+  "does": [
+    "Creates your account",
+    "Adds an Audiobooks library and a Podcasts library"
+  ],
+  "services": {
+    "audiobookshelf": {
+      "image": "advplyr/audiobookshelf:latest",
+      "user": "{uid}:{gid}",
+      "env": {
+        "PORT": "13378"
+      },
+      "volumes": [
+        "{config}/config:/config",
+        "{config}/metadata:/metadata",
+        "{data}/media:/data/media"
+      ],
+      "media": [
+        "audiobooks",
+        "podcasts"
+      ]
+    }
+  },
+  "folders": [
+    "config",
+    "metadata"
+  ],
+  "loses": "It forgets how far you listened. The audiobooks themselves stay."
+}

@@ -1,0 +1,38 @@
+{
+  "name": "Calibre-Web Automated",
+  "tagline": "Your e-book library, with Send to Kindle",
+  "about": "A bookshelf for e-books that fixes covers and titles, converts formats and can send books to a Kindle. Drop a book in its inbox folder and it is added by itself.",
+  "icon": "book-marked",
+  "color": "#7a5230",
+  "port": 8084,
+  "inside": 8083,
+  "download": "about 1 GB",
+  "website": "https://github.com/crocodilestick/Calibre-Web-Automated",
+  "signin": "login",
+  "answers": "/login",
+  "does": [
+    "Replaces its well-known starting password with yours",
+    "Makes a book library and an inbox folder for new books"
+  ],
+  "services": {
+    "calibre-web": {
+      "image": "crocodilestick/calibre-web-automated:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}"
+      },
+      "env_network": {
+        "NETWORK_SHARE_MODE": "true"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}/media/books/Calibre:/calibre-library",
+        "{data}/downloads/book-inbox:/cwa-book-ingest"
+      ]
+    }
+  },
+  "data": [
+    "media/books/Calibre",
+    "downloads/book-inbox"
+  ]
+}

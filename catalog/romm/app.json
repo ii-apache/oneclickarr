@@ -1,0 +1,71 @@
+{
+  "name": "RomM",
+  "tagline": "Your retro game collection",
+  "about": "Shows your own game copies with covers and descriptions, and plays many of them right in the browser.",
+  "icon": "gamepad-2",
+  "color": "#6b46b8",
+  "port": 8086,
+  "inside": 8080,
+  "download": "about 600 MB",
+  "website": "https://romm.app",
+  "signin": "login",
+  "answers": "/api/heartbeat",
+  "does": [
+    "Creates your account",
+    "Makes a folder for each console that can be played in the browser",
+    "Sets up its database"
+  ],
+  "services": {
+    "romm": {
+      "image": "rommapp/romm:latest",
+      "without": ["SSL_CERT_FILE"],
+      "env": {
+        "DB_HOST": "romm-database",
+        "DB_NAME": "romm",
+        "DB_USER": "romm",
+        "DB_PASSWD": "{secret.database}",
+        "ROMM_AUTH_SECRET_KEY": "{secret.session}",
+        "IPV4_ONLY": "{ipv4_only}"
+      },
+      "volumes": [
+        "{config}/resources:/romm/resources",
+        "{config}/redis:/redis-data",
+        "{config}/assets:/romm/assets",
+        "{config}/config:/romm/config",
+        "{data}/media/games:/romm/library"
+      ],
+      "depends_on": [
+        "database"
+      ]
+    },
+    "database": {
+      "image": "mariadb:11",
+      "env": {
+        "MARIADB_RANDOM_ROOT_PASSWORD": "1",
+        "MARIADB_DATABASE": "romm",
+        "MARIADB_USER": "romm",
+        "MARIADB_PASSWORD": "{secret.database}"
+      },
+      "stop_grace_period": "1m",
+      "volumes": [
+        "{config}/database:/var/lib/mysql"
+      ]
+    }
+  },
+  "folders": [
+    "resources",
+    "redis",
+    "assets",
+    "config",
+    "database"
+  ],
+  "secrets": [
+    "database",
+    "session"
+  ],
+  "data": [
+    "media/games",
+    "media/games/roms"
+  ],
+  "loses": "Saved games and collections in it are gone. The games themselves stay."
+}

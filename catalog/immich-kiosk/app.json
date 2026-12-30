@@ -1,0 +1,53 @@
+{
+  "name": "Immich Kiosk",
+  "tagline": "Turns a screen into a photo frame",
+  "about": "Shows your Immich photos as a slideshow on any tablet, TV or old laptop with a browser.",
+  "icon": "frame",
+  "color": "#4a86c9",
+  "port": 3006,
+  "inside": 3000,
+  "download": "about 50 MB",
+  "website": "https://github.com/damongolding/immich-kiosk",
+  "signin": "none",
+  "answers": "/",
+  "needs": [
+    [
+      "immich"
+    ]
+  ],
+  "addon_to": [
+    "immich"
+  ],
+  "addon_only": true,
+  "does": [
+    "Gets its key from Immich by itself"
+  ],
+  "risk": "The slideshow has no password. Everyone in your home network can see the photos it shows.",
+  "options": [
+    {
+      "key": "seconds",
+      "type": "number",
+      "label": "Seconds per photo",
+      "default": 60,
+      "min": 5,
+      "max": 3600
+    },
+    {
+      "key": "clock",
+      "type": "switch",
+      "label": "Show the time",
+      "default": true
+    }
+  ],
+  "services": {
+    "immich-kiosk": {
+      "image": "ghcr.io/damongolding/immich-kiosk:latest",
+      "env": {
+        "KIOSK_IMMICH_URL": "http://immich:2283",
+        "KIOSK_IMMICH_API_KEY": "{secret.immich}",
+        "KIOSK_DURATION": "{option.seconds}",
+        "KIOSK_SHOW_TIME": "{option.clock}"
+      }
+    }
+  }
+}

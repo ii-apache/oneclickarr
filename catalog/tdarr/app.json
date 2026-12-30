@@ -1,0 +1,103 @@
+{
+  "name": "Tdarr",
+  "tagline": "Makes large videos smaller",
+  "about": "Turns old, large videos into a newer format that looks the same and takes about half the room. It works quietly in the background, one video at a time.",
+  "icon": "file-video",
+  "color": "#0f766e",
+  "port": 8265,
+  "inside": 8265,
+  "download": "about 1.5 GB",
+  "website": "https://home.tdarr.io",
+  "signin": "login",
+  "user": "admin",
+  "answers": "/api/v2/status",
+  "does": [
+    "Creates your account",
+    "Knows your movies and shows",
+    "Compares every new file with the old one before it replaces it",
+    "Rests until you press Start"
+  ],
+  "risk": "It replaces your video files with smaller ones, and that can't be undone. It does not begin before you press Start in its widget.",
+  "options": [
+    {
+      "key": "quality",
+      "type": "choice",
+      "label": "How should they look?",
+      "default": "same",
+      "choices": [
+        [
+          "same",
+          "The same to the eye"
+        ],
+        [
+          "less",
+          "A little softer, saves more room"
+        ]
+      ]
+    },
+    {
+      "key": "when",
+      "type": "choice",
+      "label": "When may it work?",
+      "default": "always",
+      "choices": [
+        [
+          "always",
+          "All day, but everything else goes first"
+        ],
+        [
+          "night",
+          "Only at night, from 1 to 7 o'clock"
+        ]
+      ],
+      "hint": "A film takes one to several hours on an ordinary processor."
+    }
+  ],
+  "secrets": [
+    "key",
+    "session"
+  ],
+  "data": [
+    "tdarr-work"
+  ],
+  "folders": [
+    "server",
+    "configs",
+    "logs"
+  ],
+  "services": {
+    "tdarr": {
+      "image": "haveagitgat/tdarr:latest",
+      "graphics": true,
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK_SET": "002",
+        "serverIP": "0.0.0.0",
+        "serverPort": "8266",
+        "webUIPort": "8265",
+        "internalNode": "true",
+        "inContainer": "true",
+        "nodeName": "This server",
+        "auth": "true",
+        "authSecretKey": "{secret.session}",
+        "seededAdminPassword": "{login.password}",
+        "seededApiKey": "tapi_{secret.key}",
+        "apiKey": "tapi_{secret.key}",
+        "openBrowser": "false",
+        "maxLogSizeMB": "10"
+      },
+      "volumes": [
+        "{config}/server:/app/server",
+        "{config}/configs:/app/configs",
+        "{config}/logs:/app/logs",
+        "{data}:/data"
+      ],
+      "media": [
+        "movies",
+        "tv"
+      ]
+    }
+  },
+  "widget": "How much room it saved, what it works on, and Start and Pause"
+}

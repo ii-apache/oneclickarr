@@ -1,0 +1,43 @@
+{
+  "name": "Diun",
+  "tagline": "Tells you when updates are out",
+  "about": "Looks every morning for new versions of your containers and sends a message to your phone. It only tells you, it never changes anything.",
+  "icon": "bell",
+  "color": "#5a6fc0",
+  "port": null,
+  "no_page": true,
+  "download": "about 20 MB",
+  "website": "https://crazymax.dev/diun/",
+  "signin": "none",
+  "does": [
+    "Looks at all containers every morning at 9",
+    "Sends its messages through your ntfy"
+  ],
+  "needs": [
+    [
+      "ntfy"
+    ]
+  ],
+  "risk": "This app can control Docker, and with it the whole server. Keep its password safe, and only install it if you need it.",
+  "services": {
+    "diun": {
+      "image": "crazymax/diun:latest",
+      "env": {
+        "DIUN_WATCH_WORKERS": "5",
+        "DIUN_WATCH_SCHEDULE": "0 9 * * *",
+        "DIUN_WATCH_FIRSTCHECKNOTIF": "false",
+        "DIUN_PROVIDERS_DOCKER": "true",
+        "DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT": "true"
+      },
+      "volumes": [
+        "/var/run/docker.sock:/var/run/docker.sock:ro",
+        "{config}:/data"
+      ]
+    }
+  },
+  "addon_to": [
+    "ntfy"
+  ],
+  "widget": "What has a new version, with an Update button",
+  "tells": "When there is a new version of a container"
+}

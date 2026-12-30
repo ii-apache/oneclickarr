@@ -1,0 +1,31 @@
+{
+  "name": "Watchtower",
+  "tagline": "Updates your other containers",
+  "about": "Updates containers you started yourself, every night at 4. It leaves the apps from OneClickarr alone, because OneClickarr updates those more carefully, with a way back.",
+  "icon": "refresh-cw",
+  "color": "#3d7f8f",
+  "port": null,
+  "no_page": true,
+  "download": "about 10 MB",
+  "website": "https://github.com/nicholas-fedor/watchtower",
+  "signin": "none",
+  "does": [
+    "Checks every night at 4 o'clock and removes old downloads"
+  ],
+  "risk": "This app can control Docker, and with it the whole server. Keep its password safe, and only install it if you need it.",
+  "services": {
+    "watchtower": {
+      "image": "nickfedor/watchtower:latest",
+      "env": {
+        "WATCHTOWER_SCHEDULE": "0 0 4 * * *",
+        "WATCHTOWER_CLEANUP": "true"
+      },
+      "volumes": [
+        "/var/run/docker.sock:/var/run/docker.sock"
+      ]
+    }
+  },
+  "maker": "the team that took Watchtower over (nickfedor), because the first makers stopped working on it",
+  "widget": "What it updated lately",
+  "tells": "Which containers it updated, and what did not work"
+}

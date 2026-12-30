@@ -1,0 +1,37 @@
+{
+  "name": "Authelia",
+  "tagline": "One login for all your apps",
+  "about": "Your apps ask Authelia who you are. You sign in once, and the others open without asking again. OneClickarr sets it up and connects your apps to it. Every app keeps its own login too, so nobody is ever locked out.",
+  "icon": "key-round",
+  "color": "#3f51b5",
+  "port": 9091,
+  "inside": 9091,
+  "https": true,
+  "download": "about 30 MB",
+  "website": "https://www.authelia.com",
+  "signin": "login",
+  "answers": "/api/health",
+  "does": [
+    "Uses the same name and password as your apps",
+    "Adds a sign-in button to every app that can have one",
+    "Knows the people from Accounts"
+  ],
+  "services": {
+    "authelia": {
+      "image": "authelia/authelia:latest",
+      "keys": true,
+      "env": {
+        "X_AUTHELIA_CONFIG": "/config/configuration.yml"
+      },
+      "volumes": [
+        "{config}:/config"
+      ]
+    }
+  },
+  "secrets": [
+    "session",
+    "storage"
+  ],
+  "loses": "Your apps ask for their own name and password again, which stay the same.",
+  "widget": "Which apps use your one login, and who signed in lately"
+}

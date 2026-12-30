@@ -1,0 +1,27 @@
+{
+  "name": "Portainer",
+  "tagline": "Look inside Docker",
+  "about": "Shows every container on this server with all its details. You don't need it for OneClickarr. It is for people who also run containers of their own.",
+  "icon": "portainer",
+  "color": "#1a7fb5",
+  "port": 9000,
+  "inside": 9000,
+  "download": "about 100 MB",
+  "website": "https://www.portainer.io",
+  "signin": "login",
+  "answers": "/api/system/status",
+  "does": [
+    "Creates your account"
+  ],
+  "risk": "This app can control Docker, and with it the whole server. Keep its password safe, and only install it if you need it.",
+  "services": {
+    "portainer": {
+      "image": "portainer/portainer-ce:lts",
+      "volumes": [
+        "/var/run/docker.sock:/var/run/docker.sock",
+        "{config}:/data"
+      ]
+    }
+  },
+  "widget": "Your containers in numbers, and the ones in trouble"
+}

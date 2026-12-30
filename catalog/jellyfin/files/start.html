@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Jellyfin</title>
+<style>html { background: #101010; }</style>
+<noscript><meta http-equiv="refresh" content="0; url=index.html"></noscript>
+<script>
+// The first page of this Jellyfin: Moonfin when its plugin is there, Jellyfin's own page when it is not.
+(function () {
+  // Came with the Open button of OneClickarr: Jellyfin keeps who is signed in on this device, and so does this
+  var came = new URLSearchParams(location.hash.slice(1));
+  if (came.get("token")) {
+    history.replaceState(null, "", location.pathname);
+    try {
+      var kept = JSON.parse(localStorage.getItem("jellyfin_credentials") || "{}"), base = location.origin + location.pathname.replace(/\/web\/.*$/, "");
+      var others = (kept.Servers || []).filter(function (s) { return s.Id !== came.get("server"); });
+      localStorage.setItem("jellyfin_credentials", JSON.stringify({ Servers: others.concat({ Id: came.get("server"), ManualAddress: base, manualAddressOnly: true, LastConnectionMode: 2, AccessToken: came.get("token"), UserId: came.get("user"), DateLastAccessed: Date.now() }) }));
+      localStorage.setItem("enableAutoLogin", "true");
+    } catch (e) { /* a private window: then Jellyfin asks itself */ }
+  }
+  var own = function () { location.replace("index.html"); };
+  // Jellyfin's own phone and desktop programs open this page too, and only work with Jellyfin's own page
+  if (window.NativeInterface || window.NativeShell || window.ReactNativeWebView || window.jmpInfo || /; wv\)|QtWebEngine|Electron|Web0S|Tizen/.test(navigator.userAgent)) return own();
+  var late = setTimeout(own, 6000);
+  fetch("../Moonfin/Web/", { cache: "no-store" }).then(function (answer) {
+    clearTimeout(late);
+    if (answer.ok) location.replace("../Moonfin/Web/"); else own();
+  }).catch(function () { clearTimeout(late); own(); });
+})();
+</script>
+</head>
+<body></body>
+</html>

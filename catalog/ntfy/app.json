@@ -1,0 +1,32 @@
+{
+  "name": "ntfy",
+  "tagline": "Sends messages to your phone",
+  "about": "Your apps can send short messages to your phone through it, for example when a movie arrives. Free phone app, no account needed.",
+  "icon": "ntfy",
+  "color": "#2f8a70",
+  "port": 8083,
+  "inside": 80,
+  "download": "about 30 MB",
+  "website": "https://ntfy.sh",
+  "signin": "none",
+  "answers": "/v1/health",
+  "does": [
+    "Connects all your apps that can send messages"
+  ],
+  "services": {
+    "ntfy": {
+      "image": "binwiederhier/ntfy:latest",
+      "command": "serve",
+      "env": {
+        "NTFY_BASE_URL": "http://{host}:{port}",
+        "NTFY_CACHE_FILE": "/var/cache/ntfy/cache.db",
+        "NTFY_UPSTREAM_BASE_URL": "https://ntfy.sh",
+        "NTFY_CACHE_DURATION": "168h"
+      },
+      "volumes": [
+        "{config}:/var/cache/ntfy"
+      ]
+    }
+  },
+  "widget": "The newest messages. The bell at the top shows all of them in any case"
+}

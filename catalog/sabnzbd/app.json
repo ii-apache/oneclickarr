@@ -1,0 +1,71 @@
+{
+  "name": "SABnzbd",
+  "tagline": "Downloads from Usenet",
+  "about": "Downloads from Usenet for Sonarr, Radarr and Lidarr. Usenet needs an account with a Usenet provider, which usually costs a few dollars a month.",
+  "icon": "download",
+  "color": "#b8860b",
+  "port": 8085,
+  "inside": 8080,
+  "vpn": true,
+  "download": "about 100 MB",
+  "website": "https://sabnzbd.org",
+  "signin": "login",
+  "answers": "/",
+  "options": [
+    {
+      "key": "news_host",
+      "type": "text",
+      "label": "Your Usenet provider's server",
+      "hint": "Your provider's welcome mail shows it, for example news.example.com. You can also add it later.",
+      "default": "",
+      "pattern": "([A-Za-z0-9.-]{3,200})?"
+    },
+    {
+      "key": "news_user",
+      "type": "text",
+      "label": "Username at your provider",
+      "default": "",
+      "pattern": "\\S{0,120}"
+    },
+    {
+      "key": "news_password",
+      "type": "password",
+      "label": "Password at your provider",
+      "default": "",
+      "pattern": ".{0,200}"
+    },
+    {
+      "key": "news_connections",
+      "type": "number",
+      "label": "Connections",
+      "hint": "How many downloads at once your provider allows. 20 is a safe start.",
+      "default": 20,
+      "min": 1,
+      "max": 500,
+      "advanced": true
+    }
+  ],
+  "does": [
+    "Skips the setup questions and sets your name and password",
+    "Sorts downloads into folders for movies, shows and music",
+    "Connects to Sonarr, Radarr and Lidarr"
+  ],
+  "better_with": [
+    "vpn"
+  ],
+  "services": {
+    "sabnzbd": {
+      "image": "linuxserver/sabnzbd:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK": "002"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}:/data"
+      ]
+    }
+  },
+  "maker": "LinuxServer.io, a well-known volunteer team, because SABnzbd makes no image of its own"
+}

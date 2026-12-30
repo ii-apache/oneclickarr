@@ -1,0 +1,42 @@
+{
+  "name": "Home Assistant",
+  "tagline": "Lamps, heating and sensors in one place",
+  "about": "Brings the smart things in your home together, whatever the brand, and lets them work with each other. Everything stays in your house.",
+  "icon": "homeassistant",
+  "color": "#0a7ea8",
+  "port": 8123,
+  "inside": "same",
+  "download": "about 700 MB",
+  "website": "https://www.home-assistant.io",
+  "signin": "login",
+  "does": [
+    "Creates your account",
+    "Finds the smart things in your network",
+    "Can send messages through your ntfy",
+    "Knows what plays in Jellyfin"
+  ],
+  "risk": "It looks for devices in your whole home network, so it runs outside of the walls the other apps have around them.",
+  "services": {
+    "homeassistant": {
+      "image": "homeassistant/home-assistant:stable",
+      "host_network": true,
+      "env": {},
+      "volumes": [
+        "{config}:/config",
+        "/run/dbus:/run/dbus:ro"
+      ],
+      "stop_grace_period": "2m",
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -sf -o /dev/null http://127.0.0.1:$$(sed -n 's/^  server_port: //p' /config/configuration.yaml | grep . || echo 8123)/manifest.json"
+        ],
+        "interval": "30s",
+        "timeout": "10s",
+        "retries": 4,
+        "start_period": "5m"
+      }
+    }
+  },
+  "widget": "Lights that are on, open doors, and who is at home"
+}

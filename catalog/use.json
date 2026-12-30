@@ -1,0 +1,323 @@
+{
+ "about": "What each app needs. rest and work: memory in MB with everything it brings along, measured while idle and with its heaviest usual work. disk: MB on the disk after unpacking, without your files. cores and machine (GB) are what the makers name as the least. threads: what changing a video takes without a graphics chip. hard: keeps the processor busy for hours.",
+ "jellyfin": {
+  "rest": 310,
+  "work": 1200,
+  "disk": 1800,
+  "threads": 4,
+  "does": "changes a video while somebody watches"
+ },
+ "plex": {
+  "rest": 130,
+  "work": 900,
+  "disk": 450,
+  "threads": 4,
+  "does": "changes a video while somebody watches"
+ },
+ "emby": {
+  "rest": 260,
+  "work": 1000,
+  "disk": 700,
+  "threads": 4,
+  "does": "changes a video while somebody watches"
+ },
+ "navidrome": {
+  "rest": 40,
+  "work": 250,
+  "disk": 250,
+  "does": "reads in your music"
+ },
+ "audiobookshelf": {
+  "rest": 130,
+  "work": 400,
+  "disk": 450,
+  "does": "reads in your books"
+ },
+ "kavita": {
+  "rest": 300,
+  "work": 700,
+  "disk": 500,
+  "does": "reads in your books"
+ },
+ "calibre-web": {
+  "rest": 120,
+  "work": 450,
+  "disk": 2300,
+  "does": "converts a book"
+ },
+ "komga": {
+  "rest": 450,
+  "work": 1100,
+  "disk": 700,
+  "does": "reads in your comics"
+ },
+ "bindery": {
+  "rest": 30,
+  "work": 150,
+  "disk": 100,
+  "does": "looks for books"
+ },
+ "seerr": {
+  "rest": 260,
+  "work": 450,
+  "disk": 520,
+  "does": "looks through your library"
+ },
+ "sonarr": {
+  "rest": 210,
+  "work": 450,
+  "disk": 200,
+  "does": "looks through your shows"
+ },
+ "radarr": {
+  "rest": 240,
+  "work": 500,
+  "disk": 200,
+  "does": "looks through your movies"
+ },
+ "lidarr": {
+  "rest": 240,
+  "work": 600,
+  "disk": 250,
+  "does": "looks through your music"
+ },
+ "prowlarr": {
+  "rest": 210,
+  "work": 320,
+  "disk": 180,
+  "does": "searches many sites"
+ },
+ "bazarr": {
+  "rest": 220,
+  "work": 400,
+  "disk": 420,
+  "does": "looks for subtitles"
+ },
+ "flaresolverr": {
+  "rest": 200,
+  "work": 700,
+  "disk": 1100,
+  "does": "opens a site in its browser"
+ },
+ "qbittorrent": {
+  "rest": 30,
+  "work": 600,
+  "disk": 240,
+  "does": "downloads"
+ },
+ "sabnzbd": {
+  "rest": 110,
+  "work": 900,
+  "disk": 220,
+  "does": "downloads and unpacks"
+ },
+ "immich": {
+  "rest": 1250,
+  "work": 3500,
+  "disk": 4400,
+  "cores": 2,
+  "machine": 6,
+  "v2": true,
+  "does": "learns the faces in your photos"
+ },
+ "nextcloud": {
+  "rest": 260,
+  "work": 900,
+  "disk": 2100,
+  "does": "several people use it at once"
+ },
+ "romm": {
+  "rest": 500,
+  "work": 1000,
+  "disk": 1700,
+  "does": "looks through your games"
+ },
+ "vpn": {
+  "rest": 20,
+  "work": 80,
+  "disk": 60,
+  "does": "is busy"
+ },
+ "tailscale": {
+  "rest": 35,
+  "work": 120,
+  "disk": 140,
+  "does": "is busy"
+ },
+ "adguard": {
+  "rest": 60,
+  "work": 180,
+  "disk": 90,
+  "does": "is busy"
+ },
+ "unbound": {
+  "rest": 15,
+  "work": 80,
+  "disk": 60,
+  "does": "is busy"
+ },
+ "proxy": {
+  "rest": 135,
+  "work": 260,
+  "disk": 1300,
+  "does": "is busy"
+ },
+ "vaultwarden": {
+  "rest": 20,
+  "work": 80,
+  "disk": 250,
+  "does": "is busy"
+ },
+ "uptime-kuma": {
+  "rest": 200,
+  "work": 320,
+  "disk": 1750,
+  "does": "is busy"
+ },
+ "ntfy": {
+  "rest": 15,
+  "work": 50,
+  "disk": 100,
+  "does": "is busy"
+ },
+ "scrutiny": {
+  "rest": 55,
+  "work": 160,
+  "disk": 300,
+  "does": "looks at your drives"
+ },
+ "tautulli": {
+  "rest": 100,
+  "work": 220,
+  "disk": 220,
+  "does": "is busy"
+ },
+ "portainer": {
+  "rest": 20,
+  "work": 130,
+  "disk": 110,
+  "does": "is busy"
+ },
+ "watchtower": {
+  "rest": 13,
+  "work": 60,
+  "disk": 88,
+  "does": "looks for updates"
+ },
+ "diun": {
+  "rest": 13,
+  "work": 60,
+  "disk": 70,
+  "does": "looks for updates"
+ },
+ "jellystat": {
+  "rest": 210,
+  "work": 420,
+  "disk": 1150,
+  "does": "reads what was watched"
+ },
+ "maintainerr": {
+  "rest": 165,
+  "work": 350,
+  "disk": 400,
+  "does": "looks through your library"
+ },
+ "unpackerr": {
+  "rest": 15,
+  "work": 300,
+  "disk": 50,
+  "does": "unpacks"
+ },
+ "lingarr": {
+  "rest": 200,
+  "work": 450,
+  "disk": 700,
+  "does": "translates"
+ },
+ "komf": {
+  "rest": 200,
+  "work": 350,
+  "disk": 450,
+  "does": "looks for covers"
+ },
+ "immich-kiosk": {
+  "rest": 30,
+  "work": 120,
+  "disk": 100,
+  "does": "is busy"
+ },
+ "dozzle": {
+  "rest": 20,
+  "work": 90,
+  "disk": 105,
+  "does": "shows the logs"
+ },
+ "speedtest": {
+  "rest": 145,
+  "work": 300,
+  "disk": 390,
+  "does": "measures your internet"
+ },
+ "cleanuparr": {
+  "rest": 240,
+  "work": 350,
+  "disk": 780,
+  "does": "looks through your downloads"
+ },
+ "recyclarr": {
+  "rest": 28,
+  "work": 200,
+  "disk": 195,
+  "does": "reads new advice at night"
+ },
+ "kometa": {
+  "rest": 85,
+  "work": 700,
+  "disk": 735,
+  "does": "makes collections at night"
+ },
+ "tdarr": {
+  "rest": 230,
+  "work": 1600,
+  "disk": 4310,
+  "does": "makes videos smaller",
+  "hard": true
+ },
+ "crowdsec": {
+  "rest": 100,
+  "work": 300,
+  "disk": 1020,
+  "does": "reads who visits you"
+ },
+ "paperless": {
+  "rest": 620,
+  "work": 1300,
+  "disk": 4300,
+  "does": "reads the text in new documents",
+  "hard": true
+ },
+ "homeassistant": {
+  "rest": 340,
+  "work": 700,
+  "disk": 3670,
+  "does": "looks after your devices"
+ },
+ "authelia": {
+  "rest": 35,
+  "work": 150,
+  "disk": 120,
+  "does": "checks a password"
+ },
+ "transmission": {
+  "rest": 20,
+  "work": 300,
+  "disk": 100,
+  "does": "downloads"
+ },
+ "nzbget": {
+  "rest": 20,
+  "work": 500,
+  "disk": 200,
+  "does": "downloads and unpacks"
+ }
+}

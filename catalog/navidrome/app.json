@@ -1,0 +1,40 @@
+{
+  "name": "Navidrome",
+  "tagline": "Listen to your music",
+  "about": "Your own music streaming service. Use its web page, or any of the many phone apps that speak Subsonic.",
+  "icon": "music",
+  "color": "#2f74d0",
+  "port": 4533,
+  "inside": 4533,
+  "download": "about 100 MB",
+  "website": "https://www.navidrome.org",
+  "signin": "login",
+  "answers": "/ping",
+  "does": [
+    "Creates your account",
+    "Uses your Music folder and looks for new songs every hour"
+  ],
+  "better_with": [
+    "lidarr"
+  ],
+  "services": {
+    "navidrome": {
+      "image": "deluan/navidrome:latest",
+      "user": "{uid}:{gid}",
+      "env": {
+        "ND_DATAFOLDER": "/config",
+        "ND_MUSICFOLDER": "/data/media/music",
+        "ND_SCANNER_SCHEDULE": "@every 1h",
+        "ND_ENABLEINSIGHTSCOLLECTOR": "false"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}/media:/data/media:ro"
+      ],
+      "media": [
+        "music"
+      ],
+      "media_read_only": true
+    }
+  }
+}

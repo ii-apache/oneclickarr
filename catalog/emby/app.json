@@ -1,0 +1,47 @@
+{
+  "name": "Emby",
+  "tagline": "Watch your movies and shows, another way",
+  "about": "A streaming service like Jellyfin and Plex. Some features need a paid Emby Premiere key. If you are not sure which one to take, start with Jellyfin.",
+  "icon": "play",
+  "color": "#3c9a4a",
+  "port": 8920,
+  "inside": 8096,
+  "download": "about 250 MB",
+  "website": "https://emby.media",
+  "signin": "login",
+  "answers": "/emby/System/Ping",
+  "options": [
+    {
+      "key": "graphics",
+      "type": "switch",
+      "label": "Use the graphics chip for converting video",
+      "hint": "Only has an effect if this computer has an Intel or AMD graphics chip. The guide shows the one switch to turn on inside the app.",
+      "default": true
+    }
+  ],
+  "does": [
+    "Creates your account",
+    "Adds your Movies, TV shows and Music folders as libraries",
+    "Hears from Sonarr, Radarr and Lidarr when something new arrives"
+  ],
+  "services": {
+    "emby": {
+      "image": "emby/embyserver:latest",
+      "env": {
+        "UID": "{uid}",
+        "GID": "{gid}"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}/media:/data/media:ro"
+      ],
+      "media": [
+        "movies",
+        "tv",
+        "music"
+      ],
+      "media_read_only": true,
+      "graphics": true
+    }
+  }
+}

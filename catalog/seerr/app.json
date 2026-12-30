@@ -1,0 +1,40 @@
+{
+  "name": "Seerr",
+  "tagline": "Ask for a movie or show",
+  "about": "A friendly page where you and your family search for a movie or show and press Request. Sonarr and Radarr then do the rest.",
+  "icon": "sparkles",
+  "color": "#6a5be0",
+  "port": 5055,
+  "inside": 5055,
+  "download": "about 300 MB",
+  "website": "https://seerr.dev",
+  "signin": "login",
+  "answers": "/api/v1/settings/public",
+  "does": [
+    "Signs in through Jellyfin, Emby or Plex, so everyone uses the login they have",
+    "Connects Sonarr and Radarr, so a request starts by itself",
+    "Sends a message to your phone, if you have ntfy"
+  ],
+  "better_with": [
+    "jellyfin",
+    "sonarr",
+    "radarr"
+  ],
+  "services": {
+    "seerr": {
+      "image": "seerr/seerr:latest",
+      "user": "{uid}:{gid}",
+      "init": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "volumes": [
+        "{config}:/app/config"
+      ]
+    }
+  },
+  "tells": "When somebody asks for a movie or show, or reports a problem"
+}

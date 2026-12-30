@@ -1,0 +1,147 @@
+{
+  "name": "Paperless-ngx",
+  "tagline": "Your letters and receipts, found in a second",
+  "about": "Scan a letter or drop a PDF, and Paperless reads it, sorts it and finds it again by any word in it.",
+  "icon": "paperlessngx",
+  "color": "#17541f",
+  "port": 8010,
+  "inside": 8000,
+  "download": "about 1.2 GB",
+  "website": "https://docs.paperless-ngx.com",
+  "signin": "login",
+  "answers": "/accounts/login/",
+  "does": [
+    "Creates your account",
+    "Reads text in scans and photos",
+    "Takes everything you put in the folder paperless-inbox",
+    "Sets up its helper"
+  ],
+  "options": [
+    {
+      "key": "language",
+      "type": "choice",
+      "label": "Language of your letters",
+      "default": "eng",
+      "choices": [
+        [
+          "eng",
+          "English"
+        ],
+        [
+          "spa",
+          "Spanish"
+        ],
+        [
+          "fra",
+          "French"
+        ],
+        [
+          "deu",
+          "German"
+        ],
+        [
+          "ita",
+          "Italian"
+        ],
+        [
+          "por",
+          "Portuguese"
+        ],
+        [
+          "nld",
+          "Dutch"
+        ],
+        [
+          "pol",
+          "Polish"
+        ],
+        [
+          "swe",
+          "Swedish"
+        ],
+        [
+          "dan",
+          "Danish"
+        ],
+        [
+          "nor",
+          "Norwegian"
+        ],
+        [
+          "fin",
+          "Finnish"
+        ],
+        [
+          "ces",
+          "Czech"
+        ],
+        [
+          "tur",
+          "Turkish"
+        ],
+        [
+          "rus",
+          "Russian"
+        ],
+        [
+          "ukr",
+          "Ukrainian"
+        ],
+        [
+          "jpn",
+          "Japanese"
+        ]
+      ],
+      "hint": "It always reads English too."
+    }
+  ],
+  "secrets": [
+    "session"
+  ],
+  "data": [
+    "paperless-inbox"
+  ],
+  "folders": [
+    "data",
+    "media",
+    "redis"
+  ],
+  "services": {
+    "paperless": {
+      "image": "paperlessngx/paperless-ngx:latest",
+      "env": {
+        "PAPERLESS_REDIS": "redis://paperless-redis:6379",
+        "PAPERLESS_BIND_ADDR": "0.0.0.0",
+        "USERMAP_UID": "{uid}",
+        "USERMAP_GID": "{gid}",
+        "PAPERLESS_ADMIN_USER": "{login.user}",
+        "PAPERLESS_ADMIN_PASSWORD": "{login.password}",
+        "PAPERLESS_ADMIN_MAIL": "{login.email}",
+        "PAPERLESS_SECRET_KEY": "{secret.session}",
+        "PAPERLESS_TIME_ZONE": "{timezone}",
+        "PAPERLESS_OCR_LANGUAGE": "{option.language}+eng",
+        "PAPERLESS_OCR_LANGUAGES": "{option.language}",
+        "PAPERLESS_CONSUMER_RECURSIVE": "true",
+        "PAPERLESS_CONSUMER_POLLING_INTERVAL": "20",
+        "PAPERLESS_ENABLE_UPDATE_CHECK": "false",
+        "PAPERLESS_PROXY_SSL_HEADER": "[\"HTTP_X_FORWARDED_PROTO\", \"https\"]"
+      },
+      "volumes": [
+        "{config}/data:/usr/src/paperless/data",
+        "{config}/media:/usr/src/paperless/media",
+        "{data}/paperless-inbox:/usr/src/paperless/consume"
+      ],
+      "depends_on": [
+        "redis"
+      ],
+      "stop_grace_period": "1m"
+    },
+    "redis": {
+      "image": "valkey/valkey:9",
+      "volumes": [
+        "{config}/redis:/data"
+      ]
+    }
+  },
+  "widget": "Your newest documents, and the ones nobody looked at yet"
+}

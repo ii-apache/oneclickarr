@@ -1,0 +1,32 @@
+{
+  "name": "Komga",
+  "tagline": "A server for comics and manga",
+  "about": "Made for large comic and manga collections. Works with many reading apps, such as Mihon and Panels. Kavita does the same and books too, so most people need only one of them.",
+  "icon": "panels-top-left",
+  "color": "#4059b8",
+  "port": 25600,
+  "inside": 25600,
+  "download": "about 350 MB",
+  "website": "https://komga.org",
+  "signin": "email",
+  "answers": "/actuator/health",
+  "does": [
+    "Creates your account",
+    "Adds your Comics folder as a library"
+  ],
+  "services": {
+    "komga": {
+      "image": "gotson/komga:latest",
+      "java": true,
+      "user": "{uid}:{gid}",
+      "volumes": [
+        "{config}:/config",
+        "{data}/media:/data/media:ro"
+      ],
+      "media": [
+        "comics"
+      ],
+      "media_read_only": true
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Unpackerr",
+  "tagline": "Unpacks downloads for you",
+  "about": "Some downloads arrive as packed archives, which Sonarr and Radarr can't file away. Unpackerr opens them the moment they arrive and tidies up afterwards. It has no page: it just works in the background.",
+  "icon": "package-open",
+  "color": "#4a7fb5",
+  "port": null,
+  "no_page": true,
+  "download": "about 20 MB",
+  "website": "https://unpackerr.zip",
+  "signin": "none",
+  "does": [
+    "Finds the archives in your downloads",
+    "Connects itself to Sonarr, Radarr and Lidarr"
+  ],
+  "needs": [
+    [
+      "sonarr",
+      "radarr",
+      "lidarr"
+    ]
+  ],
+  "addon_to": [
+    "sonarr",
+    "radarr",
+    "lidarr"
+  ],
+  "addon_only": true,
+  "services": {
+    "unpackerr": {
+      "image": "golift/unpackerr:latest",
+      "user": "{uid}:{gid}",
+      "env": {
+        "UN_INTERVAL": "1m",
+        "UN_START_DELAY": "1m",
+        "UN_FILE_MODE": "0664",
+        "UN_DIR_MODE": "0775"
+      },
+      "volumes": [
+        "{data}:/data"
+      ]
+    }
+  }
+}

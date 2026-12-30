@@ -1,0 +1,77 @@
+# OneClickarr. The installer (install.sh) fills in the .env file next to this one.
+name: oneclickarr
+
+services:
+  page:
+    build: .
+    image: oneclickarr:local
+    container_name: oneclickarr
+    restart: unless-stopped
+    ports:
+      - "${ONECLICKARR_LISTEN:-0.0.0.0}:${ONECLICKARR_PORT:-8484}:8484"
+    environment:
+      ONECLICKARR_CODE: ${ONECLICKARR_CODE:?Run install.sh first}
+    volumes:
+      - ${ONECLICKARR_FOLDER:?Run install.sh first}/page:/data
+      - door:/door
+      - files:/files
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true", "label=disable"]  # label: for Fedora and others with SELinux
+    mem_limit: 256m
+    cpu_shares: 256  # when the computer is busy, the apps go first
+    logging: &logs
+      driver: local
+      options: {max-size: "5m", max-file: "2"}
+    pids_limit: 512
+    networks: [page]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8484/healthz"]
+      interval: 2m
+      timeout: 5s
+      start_period: 20s
+      start_interval: 1s
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+
+  # The only part that may talk to Docker. It has no port, so nothing outside can reach it.
+  helper:
+    image: oneclickarr:local
+    pull_policy: never
+    container_name: oneclickarr-helper
+    restart: unless-stopped
+    command: ["python3", "-m", "oneclickarr.helper"]
+    environment:
+      ONECLICKARR_FOLDER: ${ONECLICKARR_FOLDER:?Run install.sh first}
+      OWNER_UID: ${OWNER_UID:-1000}
+      OWNER_GID: ${OWNER_GID:-1000}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Same path inside and outside, so the paths in the compose file it writes are right
+      - ${ONECLICKARR_FOLDER:?Run install.sh first}:${ONECLICKARR_FOLDER:?Run install.sh first}
+      # Read only: for choosing folders, free space, and which ports are in use
+      - /:/host:${HOST_MOUNT:-ro}
+      - door:/door
+      - files:/files
+      - family:/family
+    security_opt: ["label=disable"]
+    mem_limit: 512m
+    cpu_shares: 256
+    logging: *logs
+    networks: [apps]
+    depends_on: [page]
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+
+networks:
+  page:
+  apps:
+    name: oneclickarr-apps
+
+volumes:
+  door:
+  files:
+    name: oneclickarr-files
+  family:
+    name: oneclickarr-family

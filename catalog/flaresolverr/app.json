@@ -1,0 +1,33 @@
+{
+  "name": "FlareSolverr",
+  "tagline": "A helper for Prowlarr",
+  "about": "Some sites show a browser check before they let you in. FlareSolverr opens a real browser in the background and passes that check for Prowlarr. Only install it if a site in Prowlarr asks for it.",
+  "icon": "shield-check",
+  "color": "#d06a2c",
+  "download": "about 400 MB",
+  "port": 8191,
+  "inside": 8191,
+  "website": "https://github.com/FlareSolverr/FlareSolverr",
+  "signin": "none",
+  "no_page": true,
+  "answers": "/health",
+  "does": [
+    "Adds itself to Prowlarr"
+  ],
+  "needs": [
+    [
+      "prowlarr"
+    ]
+  ],
+  "services": {
+    "flaresolverr": {
+      "image": "flaresolverr/flaresolverr:latest",
+      "env": {
+        "LOG_LEVEL": "info"
+      }
+    }
+  },
+  "addon_to": [
+    "prowlarr"
+  ]
+}

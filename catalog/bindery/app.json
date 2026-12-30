@@ -1,0 +1,46 @@
+{
+  "name": "Bindery",
+  "tagline": "Collects books and audiobooks",
+  "about": "Does for books what Sonarr does for shows: follow an author, and new e-books and audiobooks are found, downloaded and filed for you.",
+  "icon": "library",
+  "color": "#a2543c",
+  "port": 8787,
+  "inside": 8787,
+  "download": "about 50 MB",
+  "website": "https://github.com/vavallee/bindery",
+  "signin": "login",
+  "answers": "/api/v1/health",
+  "does": [
+    "Creates your account",
+    "Uses your Books and Audiobooks folders",
+    "Connects it to your download apps and to Prowlarr"
+  ],
+  "better_with": [
+    "prowlarr",
+    "sabnzbd",
+    "qbittorrent",
+    "audiobookshelf",
+    "kavita"
+  ],
+  "services": {
+    "bindery": {
+      "image": "vavallee/bindery:latest",
+      "user": "{uid}:{gid}",
+      "env": {
+        "BINDERY_LIBRARY_DIR": "/data/media/books",
+        "BINDERY_AUDIOBOOK_DIR": "/data/media/audiobooks",
+        "BINDERY_DOWNLOAD_DIR": "/data/downloads",
+        "BINDERY_TELEMETRY_DISABLED": "true",
+        "BINDERY_DIR_MODE": "0775"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}:/data"
+      ],
+      "media": [
+        "books",
+        "audiobooks"
+      ]
+    }
+  }
+}

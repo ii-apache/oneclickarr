@@ -1,0 +1,320 @@
+{
+ "jellyfin": [
+  {
+   "id": "iphone",
+   "name": "iPhone or iPad",
+   "icon": "smartphone",
+   "app": "Jellyfin Mobile",
+   "link": "https://apps.apple.com/us/app/jellyfin-mobile/id1480192618"
+  },
+  {
+   "id": "android",
+   "name": "Android phone or tablet",
+   "icon": "tablet",
+   "app": "Jellyfin",
+   "link": "https://play.google.com/store/apps/details?id=org.jellyfin.mobile"
+  },
+  {
+   "id": "googletv",
+   "name": "Google TV or Android TV",
+   "icon": "tv",
+   "app": "Jellyfin for Android TV",
+   "link": "https://play.google.com/store/apps/details?id=org.jellyfin.androidtv"
+  },
+  {
+   "id": "firetv",
+   "name": "Fire TV",
+   "icon": "tv",
+   "app": "Jellyfin",
+   "link": "https://www.amazon.com/gp/aw/d/B07TX7Z725"
+  },
+  {
+   "id": "appletv",
+   "name": "Apple TV",
+   "icon": "tv",
+   "app": "Swiftfin",
+   "link": "https://apps.apple.com/ca/app/swiftfin/id1604098728"
+  },
+  {
+   "id": "roku",
+   "name": "Roku",
+   "icon": "tv",
+   "app": "Jellyfin",
+   "link": "https://channelstore.roku.com/details/592369/jellyfin"
+  },
+  {
+   "id": "samsung",
+   "name": "Samsung TV",
+   "icon": "tv",
+   "app": "Jellyfin",
+   "link": "https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202007021208",
+   "more": "Samsung has this app for TVs from 2021 on. With an older one, use a small box such as a Fire TV Stick, Roku or Google TV."
+  },
+  {
+   "id": "lg",
+   "name": "LG TV",
+   "icon": "tv",
+   "app": "Jellyfin",
+   "link": "https://us.lgappstv.com/main/tvapp/detail?appId=1030579"
+  },
+  {
+   "id": "xbox",
+   "name": "Xbox",
+   "icon": "gamepad-2",
+   "app": "Jellyfin",
+   "link": "https://apps.microsoft.com/detail/9P2DRTG62QF8"
+  },
+  {
+   "id": "browser",
+   "name": "Any browser",
+   "icon": "globe"
+  }
+ ],
+ "moonfin": [
+  {
+   "id": "iphone",
+   "name": "iPhone or iPad",
+   "icon": "smartphone",
+   "app": "Moonfin",
+   "link": "https://apps.apple.com/app/moonfin/id6761283970"
+  },
+  {
+   "id": "android",
+   "name": "Android phone or tablet",
+   "icon": "tablet",
+   "app": "Moonfin",
+   "link": "https://play.google.com/store/apps/details?id=org.moonfin.androidtv"
+  },
+  {
+   "id": "googletv",
+   "name": "Google TV or Android TV",
+   "icon": "tv",
+   "app": "Moonfin",
+   "link": "https://play.google.com/store/apps/details?id=org.moonfin.androidtv"
+  },
+  {
+   "id": "firetv",
+   "name": "Fire TV",
+   "icon": "tv",
+   "app": "Moonfin",
+   "link": "https://www.amazon.com/Moonfin/dp/B0H76BG3DW"
+  },
+  {
+   "id": "appletv",
+   "name": "Apple TV",
+   "icon": "tv",
+   "app": "Moonfin",
+   "link": "https://apps.apple.com/app/moonfin/id6761283970"
+  },
+  {
+   "id": "roku",
+   "name": "Roku",
+   "icon": "tv",
+   "app": "Moonfin",
+   "link": "https://channelstore.roku.com/details/92a83c9f4112b76a7bcee3dc076254ca:3251a91bf7af7339652d5409ccfdcb39/moonfin"
+  },
+  {
+   "id": "samsung",
+   "name": "Samsung TV",
+   "icon": "tv",
+   "app": "Jellyfin",
+   "link": "https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202007021208",
+   "more": "Moonfin is not in the app store of Samsung yet, so use Jellyfin on this TV. It shows the same movies and shows, with the same login. Samsung has this app for TVs from 2021 on. With an older one, use a small box such as a Fire TV Stick, Roku or Google TV."
+  },
+  {
+   "id": "lg",
+   "name": "LG TV",
+   "icon": "tv",
+   "app": "Jellyfin",
+   "link": "https://us.lgappstv.com/main/tvapp/detail?appId=1030579",
+   "more": "Moonfin is not in the app store of LG yet, so use Jellyfin on this TV. It shows the same movies and shows, with the same login."
+  },
+  {
+   "id": "windows",
+   "name": "Windows computer",
+   "icon": "laptop",
+   "app": "Moonfin",
+   "link": "https://apps.microsoft.com/detail/9plb327dd51d"
+  },
+  {
+   "id": "mac",
+   "name": "Mac",
+   "icon": "laptop",
+   "app": "Moonfin",
+   "link": "https://apps.apple.com/app/moonfin/id6761283970"
+  },
+  {
+   "id": "xbox",
+   "name": "Xbox",
+   "icon": "gamepad-2",
+   "app": "Moonfin",
+   "link": "https://apps.microsoft.com/detail/9plb327dd51d"
+  },
+  {
+   "id": "browser",
+   "name": "Any browser",
+   "icon": "globe"
+  }
+ ],
+ "emby": [
+  {
+   "id": "iphone",
+   "name": "iPhone or iPad",
+   "icon": "smartphone",
+   "app": "Emby"
+  },
+  {
+   "id": "android",
+   "name": "Android phone or tablet",
+   "icon": "tablet",
+   "app": "Emby for Android"
+  },
+  {
+   "id": "tv",
+   "name": "TV or streaming box",
+   "icon": "tv",
+   "app": "Emby",
+   "more": "Most TVs and boxes have it: Apple TV, Google TV, Fire TV, Roku, Samsung and LG."
+  },
+  {
+   "id": "browser",
+   "name": "Any browser",
+   "icon": "globe"
+  }
+ ],
+ "plex": [
+  {
+   "id": "phone",
+   "name": "Phone or tablet",
+   "icon": "smartphone",
+   "app": "Plex",
+   "steps": [
+    "Get the app **Plex** from the app store.",
+    "Sign in with your own Plex account, or make one. It is free.",
+    "This server is in the list once its owner has shared it with you."
+   ]
+  },
+  {
+   "id": "tv",
+   "name": "TV or streaming box",
+   "icon": "tv",
+   "app": "Plex",
+   "steps": [
+    "Get the app **Plex** from the app store.",
+    "Sign in with your own Plex account, or make one. It is free.",
+    "This server is in the list once its owner has shared it with you."
+   ]
+  },
+  {
+   "id": "browser",
+   "name": "Any browser",
+   "icon": "globe"
+  }
+ ],
+ "audiobookshelf": [
+  {
+   "id": "iphone",
+   "name": "iPhone or iPad",
+   "icon": "smartphone",
+   "app": "ShelfPlayer",
+   "more": "Plappa works too."
+  },
+  {
+   "id": "android",
+   "name": "Android phone or tablet",
+   "icon": "tablet",
+   "app": "Audiobookshelf"
+  },
+  {
+   "id": "browser",
+   "name": "Any browser",
+   "icon": "globe"
+  }
+ ],
+ "immich": [
+  {
+   "id": "iphone",
+   "name": "iPhone or iPad",
+   "icon": "smartphone",
+   "app": "Immich",
+   "more": "For a copy of your photos, switch on the backup in the app under the cloud sign."
+  },
+  {
+   "id": "android",
+   "name": "Android phone or tablet",
+   "icon": "tablet",
+   "app": "Immich",
+   "more": "For a copy of your photos, switch on the backup in the app under the cloud sign."
+  },
+  {
+   "id": "browser",
+   "name": "Any browser",
+   "icon": "globe"
+  }
+ ],
+ "nextcloud": [
+  {
+   "id": "iphone",
+   "name": "iPhone or iPad",
+   "icon": "smartphone",
+   "app": "Nextcloud"
+  },
+  {
+   "id": "android",
+   "name": "Android phone or tablet",
+   "icon": "tablet",
+   "app": "Nextcloud"
+  },
+  {
+   "id": "computer",
+   "name": "Computer",
+   "icon": "laptop",
+   "app": "Nextcloud",
+   "more": "On a computer, the app is at nextcloud.com/install."
+  },
+  {
+   "id": "browser",
+   "name": "Any browser",
+   "icon": "globe"
+  }
+ ],
+ "navidrome": [
+  {
+   "id": "iphone",
+   "name": "iPhone or iPad",
+   "icon": "smartphone",
+   "app": "Arpeggi",
+   "more": "Amperfy works too. If it asks for a kind of server, pick Navidrome or Subsonic."
+  },
+  {
+   "id": "android",
+   "name": "Android phone or tablet",
+   "icon": "tablet",
+   "app": "Tempo",
+   "more": "Symfonium is another good one, but it costs a little. If it asks for a kind of server, pick Navidrome or Subsonic."
+  },
+  {
+   "id": "browser",
+   "name": "Any browser",
+   "icon": "globe"
+  }
+ ],
+ "vaultwarden": [
+  {
+   "id": "phone",
+   "name": "Phone or tablet",
+   "icon": "smartphone",
+   "app": "Bitwarden",
+   "steps": [
+    "Get the app **Bitwarden Password Manager** from the app store.",
+    "On the sign-in page, open the list next to **Logging in on** and pick **Self-hosted**. Type the address below.",
+    "Sign in with your own account. If you have none yet, open the address in a browser and press Create account."
+   ]
+  },
+  {
+   "id": "browser",
+   "name": "Any browser",
+   "icon": "globe"
+  }
+ ]
+}

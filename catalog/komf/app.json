@@ -1,0 +1,40 @@
+{
+  "name": "Komf",
+  "tagline": "Finds covers and descriptions for manga",
+  "about": "Looks up your manga series online and adds covers, summaries, authors and tags to Komga and Kavita. It has no page: it works by itself whenever you add a series.",
+  "icon": "wand-sparkles",
+  "color": "#b0567e",
+  "port": null,
+  "no_page": true,
+  "download": "about 200 MB",
+  "website": "https://github.com/Snd-R/komf",
+  "signin": "none",
+  "does": [
+    "Connects itself to Komga and Kavita",
+    "Looks up every new series by itself"
+  ],
+  "needs": [
+    [
+      "komga",
+      "kavita"
+    ]
+  ],
+  "addon_to": [
+    "komga",
+    "kavita"
+  ],
+  "addon_only": true,
+  "services": {
+    "komf": {
+      "image": "sndxr/komf:latest",
+      "java": true,
+      "user": "{uid}:{gid}",
+      "env": {
+        "JAVA_TOOL_OPTIONS": "-XX:+UseSerialGC -Xmx512m"
+      },
+      "volumes": [
+        "{config}:/config"
+      ]
+    }
+  }
+}

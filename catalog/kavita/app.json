@@ -1,0 +1,32 @@
+{
+  "name": "Kavita",
+  "tagline": "Read books, comics and manga",
+  "about": "A reading room for your e-books, comics and manga, in the browser or in a reading app.",
+  "icon": "book-open",
+  "color": "#3d8a5f",
+  "port": 5150,
+  "inside": 5000,
+  "download": "about 250 MB",
+  "website": "https://www.kavitareader.com",
+  "signin": "login",
+  "answers": "/api/health",
+  "does": [
+    "Creates your account",
+    "Adds a Books library and a Comics library"
+  ],
+  "services": {
+    "kavita": {
+      "image": "jvmilazz0/kavita:latest",
+      "user": "{uid}:{gid}",
+      "volumes": [
+        "{config}:/kavita/config",
+        "{data}/media:/data/media:ro"
+      ],
+      "media": [
+        "books",
+        "comics"
+      ],
+      "media_read_only": true
+    }
+  }
+}

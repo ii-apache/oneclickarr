@@ -1,0 +1,17 @@
+[
+  {"id": "movies", "name": "Movies and shows", "icon": "clapperboard", "color": "#7b5cc4", "text": "Your own streaming service. Ask for a movie or show, and it arrives with subtitles, ready to play on every screen.",
+    "apps": ["jellyfin", "seerr", "sonarr", "radarr", "prowlarr", "bazarr"], "swap": {"jellyfin": ["jellyfin", "plex", "emby"]}, "ask": "What do you want to watch with?", "download": true,
+    "extras": ["jellyfin/moonfin", "flaresolverr", "jellystat", "tautulli", "maintainerr", "lingarr"], "open": ["jellyfin", "plex", "emby", "seerr"]},
+  {"id": "music", "name": "Music", "icon": "music", "color": "#2f7de1", "text": "Your albums on your phone and your speakers. Lidarr looks for new ones from the artists you follow.",
+    "apps": ["navidrome", "lidarr", "prowlarr"], "download": true, "extras": ["flaresolverr"], "open": ["navidrome", "lidarr"]},
+  {"id": "books", "name": "Books and audiobooks", "icon": "book-open", "color": "#c07a3a", "text": "Read in the browser and listen on your phone. Bindery looks for the books you want.",
+    "apps": ["audiobookshelf", "kavita", "bindery", "prowlarr"], "download": true, "extras": ["calibre-web", "flaresolverr"], "open": ["audiobookshelf", "kavita", "bindery"]},
+  {"id": "comics", "name": "Comics and manga", "icon": "library", "color": "#4159b8", "text": "A shelf for your comics that remembers the page you were on. Komf finds the covers and descriptions.",
+    "apps": ["komga", "komf"], "extras": [], "open": ["komga"]},
+  {"id": "photos", "name": "Photos and files", "icon": "image", "color": "#248a3d", "text": "The photos of your phone and your documents, saved at home and not with a big company.",
+    "apps": ["immich", "nextcloud"], "extras": ["immich-kiosk"], "open": ["immich", "nextcloud"]},
+  {"id": "network", "name": "No ads, and safe from anywhere", "icon": "shield-check", "color": "#0f766e", "text": "Blocks ads on every device at home, and lets you reach your apps from the road without opening your router.",
+    "apps": ["adguard", "unbound", "tailscale"], "extras": [], "open": ["adguard"]},
+  {"id": "care", "name": "Look after the server", "icon": "activity", "color": "#c4236b", "text": "Tells your phone when an app stops or a drive gets old, before you notice it yourself.",
+    "apps": ["uptime-kuma", "ntfy", "scrutiny"], "extras": ["portainer", "diun"], "open": ["uptime-kuma", "scrutiny", "ntfy"]}
+]

@@ -1,0 +1,142 @@
+{
+  "list": [
+    {
+      "id": "moonfin",
+      "name": "Moonfin",
+      "tagline": "A modern app for phones, TVs and computers",
+      "by": "the Moonfin team",
+      "website": "https://github.com/Moonfin-Client",
+      "icon": "moon",
+      "color": "#5b4bd6",
+      "guid": "8c5d0e91-4f2a-4b6d-9e3f-1a7c8d9e0f2b",
+      "repository": "https://raw.githubusercontent.com/Moonfin-Client/Plugin/refs/heads/master/manifest.json",
+      "with": [
+        "file-transformation",
+        "intro-skipper",
+        "open-subtitles"
+      ]
+    },
+    {
+      "id": "intro-skipper",
+      "name": "Intro Skipper",
+      "tagline": "Adds a Skip Intro button",
+      "by": "the Intro Skipper team",
+      "website": "https://github.com/intro-skipper/intro-skipper",
+      "icon": "fast-forward",
+      "color": "#c2410c",
+      "guid": "c83d86bb-a1e0-4c35-a113-e2101cf4ee6b",
+      "repository": "https://intro-skipper.org/manifest.json"
+    },
+    {
+      "id": "file-transformation",
+      "name": "File Transformation",
+      "tagline": "Lets other plugins change Jellyfin's page",
+      "by": "IAmParadox27",
+      "website": "https://github.com/IAmParadox27/jellyfin-plugin-file-transformation",
+      "icon": "file-pen-line",
+      "color": "#0f766e",
+      "guid": "5e87cc92-571a-4d8d-8d98-d2d4147f9f90",
+      "repository": "https://www.iamparadox.dev/jellyfin/plugins/manifest.json"
+    },
+    {
+      "id": "open-subtitles",
+      "name": "Open Subtitles",
+      "tagline": "Finds subtitles while you watch",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-opensubtitles",
+      "icon": "captions",
+      "color": "#2f7de1",
+      "guid": "4b9ed42f-5185-48b5-9803-6ff2989014c4"
+    },
+    {
+      "id": "box-sets",
+      "name": "TMDb Box Sets",
+      "tagline": "Groups movies that belong together",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-tmdbboxsets",
+      "icon": "library",
+      "color": "#7b5cc4",
+      "guid": "bc4aad2e-d3d0-4725-a5e2-fd07949e5b42"
+    },
+    {
+      "id": "trakt",
+      "name": "Trakt",
+      "tagline": "Remembers what you watched, everywhere",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-trakt",
+      "icon": "activity",
+      "color": "#b4232a",
+      "guid": "4fe3201e-d6ae-4f2e-8917-e12bda571281"
+    },
+    {
+      "id": "fanart",
+      "name": "Fanart",
+      "tagline": "More and nicer pictures",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-fanart",
+      "icon": "image-plus",
+      "color": "#0f8a8a",
+      "guid": "170a157f-ac6c-437a-abdd-ca9c25cebd39"
+    },
+    {
+      "id": "thetvdb",
+      "name": "TheTVDB",
+      "tagline": "Better descriptions for shows",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-tvdb",
+      "icon": "tv",
+      "color": "#3f7d3a",
+      "guid": "a677c0da-fac5-4cde-941a-7134223f14c8"
+    },
+    {
+      "id": "subtitle-extract",
+      "name": "Subtitle Extract",
+      "tagline": "Makes built-in subtitles start faster",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-subtitleextract",
+      "icon": "file-text",
+      "color": "#64748b",
+      "guid": "CD893C24-B59E-4060-87B2-184070E1BF68"
+    },
+    {
+      "id": "anilist",
+      "name": "AniList",
+      "tagline": "Titles and pictures for anime",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-anilist",
+      "icon": "sparkles",
+      "color": "#1d72b8",
+      "guid": "1bd22884-44be-40f3-ad95-fc4a7834ba2c"
+    },
+    {
+      "id": "playback-reporting",
+      "name": "Playback Reporting",
+      "tagline": "Simple charts of what is watched",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-playbackreporting",
+      "icon": "chart-line",
+      "color": "#7a4fc0",
+      "guid": "5c534381-91a3-43cb-907a-35aa02eb9d2c"
+    },
+    {
+      "id": "webhook",
+      "name": "Webhook",
+      "tagline": "Sends messages when something happens",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-webhook",
+      "icon": "bell",
+      "color": "#b7791f",
+      "guid": "71552A5A-5C5C-4350-A2AE-EBE451A30173"
+    },
+    {
+      "id": "bookshelf",
+      "name": "Bookshelf",
+      "tagline": "Reads details of e-books",
+      "by": "the Jellyfin team",
+      "website": "https://github.com/jellyfin/jellyfin-plugin-bookshelf",
+      "icon": "book-open",
+      "color": "#8a5a2b",
+      "guid": "9c4e63f1-031b-4f25-988b-4f7d78a8b53e"
+    }
+  ]
+}

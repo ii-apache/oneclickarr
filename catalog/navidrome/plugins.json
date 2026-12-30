@@ -1,0 +1,34 @@
+{
+  "list": [
+    {
+      "id": "apple-music",
+      "name": "Apple Music details",
+      "tagline": "Artist photos and life stories",
+      "by": "the Navidrome team",
+      "website": "https://github.com/navidrome/apple-music-plugin",
+      "icon": "mic-vocal",
+      "color": "#d1345b",
+      "url": "https://github.com/navidrome/apple-music-plugin/releases/latest/download/apple-music.ndp",
+      "env": {
+        "ND_AGENTS": "apple-music,deezer,lastfm"
+      }
+    },
+    {
+      "id": "nd-lyrics",
+      "name": "Lyrics",
+      "tagline": "Song texts while you listen",
+      "by": "J0R6IT0",
+      "website": "https://github.com/J0R6IT0/navidrome-lyrics-plugin",
+      "icon": "message-circle",
+      "color": "#6b5bd6",
+      "url": "https://github.com/J0R6IT0/navidrome-lyrics-plugin/releases/latest/download/nd-lyrics.ndp",
+      "env": {
+        "ND_LYRICSPRIORITY": ".lrc,.txt,embedded,nd-lyrics"
+      },
+      "allow": [
+        "--all-users",
+        "--all-libraries"
+      ]
+    }
+  ]
+}

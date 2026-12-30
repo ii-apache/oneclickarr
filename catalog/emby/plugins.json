@@ -1,0 +1,35 @@
+{
+  "by_hand": true,
+  "list": [
+    {
+      "id": "open-subtitles",
+      "name": "Open Subtitles",
+      "tagline": "Finds subtitles while you watch",
+      "by": "the Emby team",
+      "website": "https://emby.media/support/articles/Open-Subtitles.html",
+      "icon": "captions",
+      "color": "#2f7de1",
+      "by_hand": true
+    },
+    {
+      "id": "auto-box-sets",
+      "name": "Auto Box Sets",
+      "tagline": "Groups movies that belong together",
+      "by": "the Emby team",
+      "website": "https://emby.media/support/articles/Plugins.html",
+      "icon": "library",
+      "color": "#4b8b3b",
+      "by_hand": true
+    },
+    {
+      "id": "trakt",
+      "name": "Trakt",
+      "tagline": "Remembers what you watched, everywhere",
+      "by": "the Emby team",
+      "website": "https://emby.media/support/articles/Plugins.html",
+      "icon": "activity",
+      "color": "#b4232a",
+      "by_hand": true
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "list": [
+    {
+      "id": "oisd",
+      "name": "OISD Big",
+      "tagline": "Blocks more ads, rarely breaks anything",
+      "by": "OISD",
+      "website": "https://oisd.nl",
+      "icon": "shield",
+      "color": "#2f7de1",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_27.txt"
+    },
+    {
+      "id": "hagezi-pro",
+      "name": "HaGeZi Pro",
+      "tagline": "Strong blocking of ads and trackers",
+      "by": "HaGeZi",
+      "website": "https://github.com/hagezi/dns-blocklists",
+      "icon": "shield-check",
+      "color": "#6b46b8",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_48.txt"
+    },
+    {
+      "id": "smart-tv",
+      "name": "Smart TV",
+      "tagline": "Less spying by your TV",
+      "by": "Perflyst and Dandelion Sprout",
+      "website": "https://github.com/Perflyst/PiHoleBlocklist",
+      "icon": "tv",
+      "color": "#0f8a8a",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_7.txt"
+    },
+    {
+      "id": "samsung",
+      "name": "Samsung devices",
+      "tagline": "Less spying by Samsung TVs and phones",
+      "by": "HaGeZi",
+      "website": "https://github.com/hagezi/dns-blocklists",
+      "icon": "tv",
+      "color": "#1f5fbf",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_61.txt"
+    },
+    {
+      "id": "lg",
+      "name": "LG TVs",
+      "tagline": "Less spying by LG TVs",
+      "by": "HaGeZi",
+      "website": "https://github.com/hagezi/dns-blocklists",
+      "icon": "tv",
+      "color": "#a11d4b",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_72.txt"
+    },
+    {
+      "id": "windows",
+      "name": "Windows and Office",
+      "tagline": "Less spying by Windows",
+      "by": "HaGeZi",
+      "website": "https://github.com/hagezi/dns-blocklists",
+      "icon": "panels-top-left",
+      "color": "#2f67ba",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_63.txt"
+    },
+    {
+      "id": "urlhaus",
+      "name": "Dangerous downloads",
+      "tagline": "Blocks addresses that spread viruses",
+      "by": "URLhaus",
+      "website": "https://urlhaus.abuse.ch",
+      "icon": "bug",
+      "color": "#b4232a",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_11.txt"
+    },
+    {
+      "id": "phishing",
+      "name": "Fake websites",
+      "tagline": "Blocks pages that steal passwords",
+      "by": "Phishing Army",
+      "website": "https://phishing.army",
+      "icon": "shield-check",
+      "color": "#c2410c",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_18.txt"
+    },
+    {
+      "id": "gambling",
+      "name": "Gambling",
+      "tagline": "Blocks betting and casino websites",
+      "by": "HaGeZi",
+      "website": "https://github.com/hagezi/dns-blocklists",
+      "icon": "gavel",
+      "color": "#4f7a5a",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_47.txt"
+    },
+    {
+      "id": "consoles",
+      "name": "Game consoles",
+      "tagline": "No ads in console menus",
+      "by": "Dandelion Sprout",
+      "website": "https://github.com/DandelionSprout/adfilt",
+      "icon": "gamepad",
+      "color": "#3d8a5f",
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_6.txt"
+    }
+  ]
+}

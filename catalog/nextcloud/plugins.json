@@ -1,0 +1,112 @@
+{
+  "list": [
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "tagline": "Your calendar, on your own server",
+      "by": "the Nextcloud community",
+      "website": "https://apps.nextcloud.com/apps/calendar",
+      "icon": "calendar",
+      "color": "#2f7de1"
+    },
+    {
+      "id": "contacts",
+      "name": "Contacts",
+      "tagline": "Your address book",
+      "by": "the Nextcloud community",
+      "website": "https://apps.nextcloud.com/apps/contacts",
+      "icon": "contact",
+      "color": "#3d8a5f"
+    },
+    {
+      "id": "tasks",
+      "name": "Tasks",
+      "tagline": "To-do lists with dates",
+      "by": "the Nextcloud community",
+      "website": "https://apps.nextcloud.com/apps/tasks",
+      "icon": "list-checks",
+      "color": "#c2410c"
+    },
+    {
+      "id": "notes",
+      "name": "Notes",
+      "tagline": "Quick notes on every device",
+      "by": "the Nextcloud community",
+      "website": "https://apps.nextcloud.com/apps/notes",
+      "icon": "notebook-pen",
+      "color": "#b7791f"
+    },
+    {
+      "id": "deck",
+      "name": "Deck",
+      "tagline": "Boards with cards, for plans and chores",
+      "by": "Nextcloud GmbH",
+      "website": "https://apps.nextcloud.com/apps/deck",
+      "icon": "kanban",
+      "color": "#1f8fb8"
+    },
+    {
+      "id": "mail",
+      "name": "Mail",
+      "tagline": "Read your mail in Nextcloud",
+      "by": "Nextcloud GmbH",
+      "website": "https://apps.nextcloud.com/apps/mail",
+      "icon": "mail",
+      "color": "#2f67ba"
+    },
+    {
+      "id": "spreed",
+      "name": "Talk",
+      "tagline": "Chat and video calls",
+      "by": "Nextcloud GmbH",
+      "website": "https://apps.nextcloud.com/apps/spreed",
+      "icon": "phone",
+      "color": "#0f8a8a"
+    },
+    {
+      "id": "memories",
+      "name": "Memories",
+      "tagline": "A timeline of your photos",
+      "by": "the makers of Memories",
+      "website": "https://apps.nextcloud.com/apps/memories",
+      "icon": "image",
+      "color": "#6b46b8"
+    },
+    {
+      "id": "bookmarks",
+      "name": "Bookmarks",
+      "tagline": "Keeps your bookmarks together",
+      "by": "the makers of Bookmarks",
+      "website": "https://apps.nextcloud.com/apps/bookmarks",
+      "icon": "bookmark",
+      "color": "#a2543c"
+    },
+    {
+      "id": "cookbook",
+      "name": "Cookbook",
+      "tagline": "Saves recipes from the web",
+      "by": "the Nextcloud community",
+      "website": "https://apps.nextcloud.com/apps/cookbook",
+      "icon": "cooking-pot",
+      "color": "#c07a3a"
+    },
+    {
+      "id": "forms",
+      "name": "Forms",
+      "tagline": "Surveys and sign-up lists",
+      "by": "Nextcloud GmbH",
+      "website": "https://apps.nextcloud.com/apps/forms",
+      "icon": "list-checks",
+      "color": "#4f7a5a"
+    },
+    {
+      "id": "twofactor_totp",
+      "name": "Two-factor sign-in",
+      "tagline": "A second lock for your account",
+      "by": "Nextcloud GmbH",
+      "website": "https://apps.nextcloud.com/apps/twofactor_totp",
+      "icon": "key-round",
+      "color": "#8f2430"
+    }
+  ]
+}

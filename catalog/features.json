@@ -1,0 +1,499 @@
+{
+ "parts": [
+  {
+   "id": "backups",
+   "name": "Backups",
+   "icon": "archive",
+   "color": "#0f766e",
+   "text": "Copies of your apps, photos and files on a USB disk, a NAS or online",
+   "with": "Uses restic, in a container that only runs while a copy is made.",
+   "to": "#/backups"
+  },
+  {
+   "id": "names",
+   "name": "Easy addresses",
+   "icon": "globe",
+   "color": "#0f766e",
+   "text": "Open your apps as jellyfin.home instead of a number",
+   "with": "Uses AdGuard Home and Nginx Proxy Manager. OneClickarr installs what is missing.",
+   "to": "#/settings/network/names"
+  },
+  {
+   "id": "family",
+   "name": "Page for your family",
+   "icon": "heart",
+   "color": "#c4236b",
+   "text": "What works, their apps, and help for a phone or TV",
+   "with": "Runs in a small container of its own, so nobody comes near your server.",
+   "to": "#/settings/family"
+  },
+  {
+   "id": "ups",
+   "name": "Safe when the power goes out",
+   "icon": "battery-charging",
+   "color": "#a35c00",
+   "text": "Shuts the server down in time when your UPS runs low",
+   "with": "Uses NUT, in a container. Only needed if you have a UPS.",
+   "to": "#/settings/power"
+  },
+  {
+   "id": "dns",
+   "name": "Encrypted DNS",
+   "icon": "lock",
+   "color": "#1f7a4d",
+   "text": "Nobody on the way reads which websites your home looks up",
+   "with": "Uses AdGuard Home. OneClickarr installs it when it is missing.",
+   "to": "#/settings/network/dns"
+  },
+  {
+   "id": "admins",
+   "name": "Admins",
+   "icon": "shield-check",
+   "color": "#8944ab",
+   "text": "Let somebody help you look after the server. You stay the owner",
+   "with": "Only for people you trust. You need your password for it.",
+   "to": "#/people"
+  }
+ ],
+ "adds": [
+  {
+   "id": "soon",
+   "by": [
+    "sonarr",
+    "radarr",
+    "lidarr"
+   ],
+   "name": "Coming up",
+   "icon": "calendar-days",
+   "color": "#1d6fd1",
+   "text": "The episodes, movies and albums of the next two weeks, on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "loads",
+   "by": [
+    "sabnzbd",
+    "qbittorrent",
+    "transmission",
+    "nzbget"
+   ],
+   "name": "Downloads",
+   "icon": "download",
+   "color": "#b8860b",
+   "text": "What is on its way and how long it takes, on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "slow",
+   "by": [
+    "sabnzbd",
+    "qbittorrent",
+    "transmission",
+    "nzbget"
+   ],
+   "name": "Downloads that wait their turn",
+   "icon": "gauge",
+   "color": "#5b6472",
+   "text": "They pause before a disk is full, and slow down while somebody watches",
+   "to": "#/settings/downloads"
+  },
+  {
+   "id": "asked",
+   "by": [
+    "seerr"
+   ],
+   "name": "Requests",
+   "icon": "inbox",
+   "color": "#7b5cc4",
+   "text": "What your family asks for, with Yes and No on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "watching",
+   "by": [
+    "jellyfin",
+    "emby",
+    "plex"
+   ],
+   "name": "Watching now",
+   "icon": "monitor-play",
+   "color": "#8944ab",
+   "text": "Who watches what at this moment, on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "space",
+   "by": [
+    "jellyfin",
+    "emby",
+    "plex"
+   ],
+   "name": "What nobody watches",
+   "icon": "chart-pie",
+   "color": "#c2410c",
+   "text": "Shows large titles that nobody opened for a year",
+   "to": "#/space"
+  },
+  {
+   "id": "accounts",
+   "by": [
+    "jellyfin",
+    "emby",
+    "seerr",
+    "audiobookshelf",
+    "calibre-web",
+    "kavita",
+    "komga",
+    "navidrome",
+    "immich",
+    "nextcloud",
+    "romm",
+    "bindery"
+   ],
+   "name": "Accounts",
+   "icon": "users",
+   "color": "#8944ab",
+   "text": "Give family and friends one login for all your apps",
+   "to": "#/people"
+  },
+  {
+   "id": "tunnel",
+   "by": [
+    "vpn"
+   ],
+   "name": "Downloads through a VPN",
+   "icon": "shield-check",
+   "color": "#248a3d",
+   "text": "Your download apps get a switch for it. If the VPN drops, they stop",
+   "to": "#/app/vpn"
+  },
+  {
+   "id": "far",
+   "by": [
+    "tailscale"
+   ],
+   "name": "Your apps from anywhere",
+   "icon": "smartphone",
+   "color": "#2f7de1",
+   "text": "Every app gets an address that works away from home, only for your own devices",
+   "to": "#/app/tailscale"
+  },
+  {
+   "id": "names",
+   "by": [
+    "adguard"
+   ],
+   "name": "Easy addresses",
+   "icon": "globe",
+   "color": "#0f766e",
+   "text": "Open your apps as jellyfin.home instead of a number",
+   "to": "#/settings/network/names"
+  },
+  {
+   "id": "ads",
+   "by": [
+    "adguard"
+   ],
+   "name": "Ads blocked",
+   "icon": "shield-check",
+   "color": "#248a3d",
+   "text": "How much was asked and blocked today, on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "locks",
+   "by": [
+    "proxy"
+   ],
+   "name": "Names with a lock",
+   "icon": "lock",
+   "color": "#0f766e",
+   "text": "Every app also opens with https, with certificates your server makes itself or at your own web address",
+   "to": "#/settings/network/locks"
+  },
+  {
+   "id": "alerts",
+   "by": [
+    "ntfy"
+   ],
+   "name": "Messages on your phone",
+   "icon": "bell",
+   "color": "#c4231b",
+   "text": "OneClickarr and your apps tell you when something needs you",
+   "to": "#/settings/alerts"
+  },
+  {
+   "id": "watch",
+   "by": [
+    "uptime-kuma"
+   ],
+   "name": "An eye on every app",
+   "icon": "activity",
+   "color": "#248a3d",
+   "text": "Knocks at every app each minute, shows the past on your Status page, and says when one stops",
+   "to": "#/"
+  },
+  {
+   "id": "disks",
+   "by": [
+    "scrutiny"
+   ],
+   "name": "Health of your disks",
+   "icon": "hard-drive",
+   "color": "#5b6472",
+   "text": "Every disk with its temperature and whether it is failing, on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "statistics",
+   "by": [
+    "tautulli",
+    "jellystat"
+   ],
+   "name": "Who watches what",
+   "icon": "chart-column",
+   "color": "#6b5bd6",
+   "text": "What was watched most, on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "docker",
+   "by": [
+    "portainer"
+   ],
+   "name": "A look into Docker",
+   "icon": "package-open",
+   "color": "#1d6fd1",
+   "text": "Containers, images and volumes in numbers, on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "renew",
+   "by": [
+    "watchtower"
+   ],
+   "name": "Updates for everything else",
+   "icon": "refresh-cw",
+   "color": "#0f766e",
+   "text": "Keeps the containers fresh that OneClickarr did not install",
+   "to": "#/settings/updates"
+  },
+  {
+   "id": "fresh",
+   "by": [
+    "diun"
+   ],
+   "name": "New versions",
+   "icon": "sparkles",
+   "color": "#b8860b",
+   "text": "Lists what has a new version, and tells your phone",
+   "to": "#/"
+  },
+  {
+   "id": "bell",
+   "by": [
+    "ntfy"
+   ],
+   "name": "The bell",
+   "icon": "bell",
+   "color": "#1d6fd1",
+   "text": "All messages that your apps sent, at the top of the Status page",
+   "to": "#/"
+  },
+  {
+   "id": "stuck",
+   "by": [
+    "sonarr",
+    "radarr",
+    "lidarr"
+   ],
+   "name": "Stuck downloads",
+   "icon": "hourglass",
+   "color": "#c2410c",
+   "text": "Shows what hangs, with a button to look for another copy",
+   "to": "#/"
+  },
+  {
+   "id": "clean",
+   "by": [
+    "cleanuparr"
+   ],
+   "name": "Stuck downloads clear up by themselves",
+   "icon": "brush-cleaning",
+   "color": "#248a3d",
+   "text": "What Cleanuparr watches and what it removed, on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "sites",
+   "by": [
+    "prowlarr"
+   ],
+   "name": "Your search sites",
+   "icon": "search",
+   "color": "#c2410c",
+   "text": "Which sites answer, and a test with one press",
+   "to": "#/"
+  },
+  {
+   "id": "subs",
+   "by": [
+    "bazarr"
+   ],
+   "name": "Missing subtitles",
+   "icon": "captions",
+   "color": "#7b5cc4",
+   "text": "Which subtitles are still missing, with a button to search",
+   "to": "#/"
+  },
+  {
+   "id": "leaving",
+   "by": [
+    "maintainerr"
+   ],
+   "name": "Leaving soon",
+   "icon": "trash-2",
+   "color": "#b8860b",
+   "text": "What will be deleted soon, with a button to keep it",
+   "to": "#/"
+  },
+  {
+   "id": "devices",
+   "by": [
+    "tailscale"
+   ],
+   "name": "Your devices",
+   "icon": "smartphone",
+   "color": "#1d6fd1",
+   "text": "Which of your devices are online, wherever they are",
+   "to": "#/"
+  },
+  {
+   "id": "files",
+   "by": [
+    "nextcloud",
+    "immich",
+    "paperless"
+   ],
+   "name": "New this week",
+   "icon": "cloud",
+   "color": "#0a7ea8",
+   "text": "New files, photos and documents of the last days",
+   "to": "#/"
+  },
+  {
+   "id": "speed",
+   "by": [
+    "speedtest"
+   ],
+   "name": "Your internet speed",
+   "icon": "gauge",
+   "color": "#0a7ea8",
+   "text": "How fast it is right now, and a message when it gets slow",
+   "to": "#/"
+  },
+  {
+   "id": "logs",
+   "by": [
+    "dozzle"
+   ],
+   "name": "Errors in your apps",
+   "icon": "file-text",
+   "color": "#5b6472",
+   "text": "Which apps report errors, and a message when one is serious",
+   "to": "#/"
+  },
+  {
+   "id": "advice",
+   "by": [
+    "recyclarr"
+   ],
+   "name": "Better versions",
+   "icon": "sparkles",
+   "color": "#7b5cc4",
+   "text": "When the advice for good versions changed last",
+   "to": "#/"
+  },
+  {
+   "id": "sets",
+   "by": [
+    "kometa"
+   ],
+   "name": "Collections",
+   "icon": "layers",
+   "color": "#b8860b",
+   "text": "When Kometa runs next and what it made",
+   "to": "#/"
+  },
+  {
+   "id": "smaller",
+   "by": [
+    "tdarr"
+   ],
+   "name": "Room saved",
+   "icon": "file-video",
+   "color": "#0f766e",
+   "text": "How much smaller your videos got, with Start and Pause",
+   "to": "#/"
+  },
+  {
+   "id": "guard",
+   "by": [
+    "crowdsec"
+   ],
+   "name": "Who was kept away",
+   "icon": "shield-alert",
+   "color": "#c4236b",
+   "text": "Attackers that were locked out, with a button to let somebody in",
+   "to": "#/"
+  },
+  {
+   "id": "home",
+   "by": [
+    "homeassistant"
+   ],
+   "name": "Your home",
+   "icon": "house",
+   "color": "#0a7ea8",
+   "text": "Lights and open doors, to switch right on your Status page",
+   "to": "#/"
+  },
+  {
+   "id": "single",
+   "by": [
+    "authelia"
+   ],
+   "name": "One login",
+   "icon": "key-round",
+   "color": "#3f51b5",
+   "text": "Which apps use your one login, and who signed in lately",
+   "to": "#/"
+  }
+ ],
+ "why": {
+  "lock": "An address with a lock",
+  "downloads": "Downloads",
+  "library": "New files show up at once",
+  "search": "Search sites",
+  "messages": "Messages on your phone",
+  "subtitles": "Subtitles",
+  "requests": "Requests",
+  "unpack": "Unpacks downloads",
+  "translate": "Translates subtitles",
+  "comics": "Covers and descriptions",
+  "clean": "Cleaning up",
+  "numbers": "Statistics",
+  "names": "Looks up addresses",
+  "blocks": "Gets past Cloudflare",
+  "photos": "Photos on a screen",
+  "signin": "One sign-in",
+  "far": "Works away from home",
+  "books": "New books show up at once",
+  "stuck": "Clears stuck downloads",
+  "best": "Picks better versions",
+  "sets": "Collections",
+  "home": "Used in your smart home",
+  "guard": "Keeps attackers away",
+  "login": "One login"
+ }
+}

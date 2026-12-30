@@ -1,0 +1,704 @@
+{
+ "jellyfin": [
+  [
+   "The official handbook",
+   "https://jellyfin.org/docs/"
+  ],
+  [
+   "Ask in the Jellyfin forum",
+   "https://forum.jellyfin.org/"
+  ],
+  [
+   "How to name movies",
+   "https://jellyfin.org/docs/general/server/media/movies/"
+  ],
+  [
+   "How to name shows",
+   "https://jellyfin.org/docs/general/server/media/shows/"
+  ]
+ ],
+ "plex": [
+  [
+   "Naming movies, and the whole help of Plex",
+   "https://support.plex.tv/articles/naming-and-organizing-your-movie-media-files/"
+  ],
+  [
+   "How to name shows",
+   "https://support.plex.tv/articles/naming-and-organizing-your-tv-show-files/"
+  ],
+  [
+   "Ask in the Plex forum",
+   "https://forums.plex.tv/"
+  ]
+ ],
+ "emby": [
+  [
+   "The official help",
+   "https://emby.media/support/index.html"
+  ],
+  [
+   "Ask in the Emby community",
+   "https://emby.media/community/index.php"
+  ],
+  [
+   "How to name movies",
+   "https://emby.media/support/articles/Movie-Naming.html"
+  ]
+ ],
+ "seerr": [
+  [
+   "The official handbook",
+   "https://docs.seerr.dev/"
+  ],
+  [
+   "Common problems",
+   "https://docs.seerr.dev/troubleshooting/"
+  ],
+  [
+   "Ask the people who make it",
+   "https://github.com/seerr-team/seerr/discussions"
+  ]
+ ],
+ "sonarr": [
+  [
+   "Questions people often ask",
+   "https://wiki.servarr.com/sonarr/faq"
+  ],
+  [
+   "Common problems",
+   "https://wiki.servarr.com/sonarr/troubleshooting"
+  ],
+  [
+   "Better quality, step by step",
+   "https://trash-guides.info/Sonarr/"
+  ]
+ ],
+ "radarr": [
+  [
+   "Questions people often ask",
+   "https://wiki.servarr.com/radarr/faq"
+  ],
+  [
+   "Common problems",
+   "https://wiki.servarr.com/radarr/troubleshooting"
+  ],
+  [
+   "Better quality, step by step",
+   "https://trash-guides.info/Radarr/"
+  ]
+ ],
+ "lidarr": [
+  [
+   "The official handbook",
+   "https://wiki.servarr.com/lidarr"
+  ],
+  [
+   "Questions people often ask",
+   "https://wiki.servarr.com/lidarr/faq"
+  ],
+  [
+   "Common problems",
+   "https://wiki.servarr.com/lidarr/troubleshooting"
+  ]
+ ],
+ "prowlarr": [
+  [
+   "Questions people often ask",
+   "https://wiki.servarr.com/prowlarr/faq"
+  ],
+  [
+   "Common problems",
+   "https://wiki.servarr.com/prowlarr/troubleshooting"
+  ]
+ ],
+ "bazarr": [
+  [
+   "Questions people often ask",
+   "https://wiki.bazarr.media/Troubleshooting/FAQ/"
+  ],
+  [
+   "All settings explained",
+   "https://trash-guides.info/Bazarr/Setup-Guide/"
+  ],
+  [
+   "Known bugs",
+   "https://github.com/morpheus65535/bazarr/issues"
+  ]
+ ],
+ "qbittorrent": [
+  [
+   "Ask in the qBittorrent forum",
+   "https://forum.qbittorrent.org/"
+  ],
+  [
+   "The official handbook",
+   "https://github.com/qbittorrent/qBittorrent/wiki"
+  ]
+ ],
+ "sabnzbd": [
+  [
+   "Questions people often ask",
+   "https://sabnzbd.org/wiki/faq"
+  ],
+  [
+   "Ask in the SABnzbd forum",
+   "https://forums.sabnzbd.org/"
+  ],
+  [
+   "All settings explained",
+   "https://trash-guides.info/Downloaders/SABnzbd/Basic-Setup/"
+  ]
+ ],
+ "vpn": [
+  [
+   "The official handbook of Gluetun",
+   "https://github.com/qdm12/gluetun-wiki"
+  ],
+  [
+   "When the connection is not steady",
+   "https://github.com/qdm12/gluetun-wiki/blob/main/faq/healthcheck.md"
+  ],
+  [
+   "Why a VPN, and for what",
+   "https://wiki.servarr.com/vpn"
+  ]
+ ],
+ "tailscale": [
+  [
+   "The official handbook",
+   "https://tailscale.com/docs"
+  ],
+  [
+   "Common problems",
+   "https://tailscale.com/docs/reference/troubleshooting"
+  ],
+  [
+   "About the sign-in that runs out",
+   "https://tailscale.com/docs/features/access-control/key-expiry"
+  ]
+ ],
+ "audiobookshelf": [
+  [
+   "The official handbook",
+   "https://www.audiobookshelf.org/docs/"
+  ],
+  [
+   "How to name the folders",
+   "https://audiobookshelf.org/docs/documentation/libraries/book-library/directory-structure/"
+  ],
+  [
+   "Questions people often ask",
+   "https://audiobookshelf.org/docs/faq/server/"
+  ],
+  [
+   "Ask other people",
+   "https://github.com/advplyr/audiobookshelf/discussions"
+  ]
+ ],
+ "kavita": [
+  [
+   "The official handbook",
+   "https://wiki.kavitareader.com/"
+  ],
+  [
+   "How to name the files",
+   "https://wiki.kavitareader.com/guides/scanner/managefiles/"
+  ],
+  [
+   "Ask other people",
+   "https://github.com/Kareadita/Kavita/discussions"
+  ]
+ ],
+ "komga": [
+  [
+   "Questions people often ask",
+   "https://komga.org/docs/faq/"
+  ],
+  [
+   "Libraries explained",
+   "https://komga.org/docs/guides/libraries/"
+  ],
+  [
+   "The page of the project",
+   "https://github.com/gotson/komga"
+  ]
+ ],
+ "komf": [
+  [
+   "The official guide",
+   "https://github.com/Snd-R/komf"
+  ],
+  [
+   "Known bugs",
+   "https://github.com/Snd-R/komf/issues"
+  ]
+ ],
+ "calibre-web": [
+  [
+   "The official guide",
+   "https://github.com/crocodilestick/Calibre-Web-Automated"
+  ],
+  [
+   "Ask other people",
+   "https://github.com/crocodilestick/Calibre-Web-Automated/discussions"
+  ]
+ ],
+ "bindery": [
+  [
+   "The official handbook",
+   "https://github.com/vavallee/bindery/blob/main/docs/User-Guide-Wiki.md"
+  ],
+  [
+   "Known bugs",
+   "https://github.com/vavallee/bindery/issues"
+  ]
+ ],
+ "navidrome": [
+  [
+   "Questions people often ask",
+   "https://www.navidrome.org/docs/faq/"
+  ],
+  [
+   "Apps for phones and computers",
+   "https://www.navidrome.org/apps/"
+  ],
+  [
+   "How to repair names and albums",
+   "https://www.navidrome.org/docs/usage/library/tagging/"
+  ],
+  [
+   "Ask other people",
+   "https://github.com/navidrome/navidrome/discussions"
+  ]
+ ],
+ "immich": [
+  [
+   "Questions people often ask",
+   "https://docs.immich.app/FAQ/"
+  ],
+  [
+   "Backing up a phone",
+   "https://docs.immich.app/features/mobile-backup/"
+  ],
+  [
+   "Ask other people",
+   "https://github.com/immich-app/immich/discussions"
+  ]
+ ],
+ "immich-kiosk": [
+  [
+   "The official handbook",
+   "https://docs.immichkiosk.app/"
+  ],
+  [
+   "Everything you can add to the address",
+   "https://docs.immichkiosk.app/configuration/url-params/"
+  ]
+ ],
+ "nextcloud": [
+  [
+   "The official handbook",
+   "https://docs.nextcloud.com/"
+  ],
+  [
+   "Ask in the Nextcloud community",
+   "https://help.nextcloud.com/"
+  ]
+ ],
+ "vaultwarden": [
+  [
+   "Questions people often ask",
+   "https://github.com/dani-garcia/vaultwarden/wiki/FAQs"
+  ],
+  [
+   "Ask other people",
+   "https://github.com/dani-garcia/vaultwarden/discussions"
+  ]
+ ],
+ "proxy": [
+  [
+   "Questions people often ask",
+   "https://nginxproxymanager.com/faq/"
+  ],
+  [
+   "The official guide",
+   "https://nginxproxymanager.com/guide/"
+  ],
+  [
+   "Ask other people",
+   "https://github.com/NginxProxyManager/nginx-proxy-manager/discussions"
+  ]
+ ],
+ "adguard": [
+  [
+   "The official handbook",
+   "https://adguard-dns.io/kb/adguard-home/"
+  ],
+  [
+   "Questions people often ask",
+   "https://adguard-dns.io/kb/adguard-home/faq/"
+  ],
+  [
+   "How to change the DNS on each device",
+   "https://adguard-dns.io/kb/adguard-home/getting-started/"
+  ]
+ ],
+ "unbound": [
+  [
+   "The official handbook",
+   "https://unbound.docs.nlnetlabs.nl/"
+  ],
+  [
+   "Ask in the community",
+   "https://community.nlnetlabs.nl/"
+  ]
+ ],
+ "portainer": [
+  [
+   "The official handbook",
+   "https://docs.portainer.io/"
+  ],
+  [
+   "The page of a container, explained",
+   "https://docs.portainer.io/user/docker/containers/view"
+  ]
+ ],
+ "diun": [
+  [
+   "The official handbook",
+   "https://crazymax.dev/diun/"
+  ],
+  [
+   "Questions people often ask",
+   "https://crazymax.dev/diun/faq/"
+  ]
+ ],
+ "watchtower": [
+  [
+   "The official handbook",
+   "https://watchtower.nickfedor.com/"
+  ],
+  [
+   "Known bugs",
+   "https://github.com/nicholas-fedor/watchtower/issues"
+  ]
+ ],
+ "ntfy": [
+  [
+   "The official handbook",
+   "https://docs.ntfy.sh/"
+  ],
+  [
+   "Help for the phone app",
+   "https://docs.ntfy.sh/subscribe/phone/"
+  ],
+  [
+   "Common problems",
+   "https://docs.ntfy.sh/troubleshooting/"
+  ]
+ ],
+ "uptime-kuma": [
+  [
+   "Common problems",
+   "https://github.com/louislam/uptime-kuma/wiki/Troubleshooting"
+  ],
+  [
+   "All ways to get a message",
+   "https://github.com/louislam/uptime-kuma/wiki/Notification-Methods"
+  ],
+  [
+   "The official handbook",
+   "https://github.com/louislam/uptime-kuma/wiki"
+  ]
+ ],
+ "scrutiny": [
+  [
+   "When a drive is missing",
+   "https://github.com/AnalogJ/scrutiny/blob/master/docs/TROUBLESHOOTING_DEVICE_COLLECTOR.md"
+  ],
+  [
+   "The official guide",
+   "https://github.com/AnalogJ/scrutiny"
+  ],
+  [
+   "Ask other people",
+   "https://github.com/AnalogJ/scrutiny/discussions"
+  ]
+ ],
+ "tautulli": [
+  [
+   "Questions people often ask",
+   "https://docs.tautulli.com/support/frequently-asked-questions"
+  ],
+  [
+   "The official handbook",
+   "https://docs.tautulli.com/"
+  ]
+ ],
+ "jellystat": [
+  [
+   "The official guide",
+   "https://github.com/CyferShepard/Jellystat"
+  ],
+  [
+   "Known bugs",
+   "https://github.com/CyferShepard/Jellystat/issues"
+  ]
+ ],
+ "maintainerr": [
+  [
+   "The official handbook",
+   "https://docs.maintainerr.info/works/"
+  ],
+  [
+   "All about rules",
+   "https://docs.maintainerr.info/rules/"
+  ],
+  [
+   "A first walk through it",
+   "https://docs.maintainerr.info/blog/getting-started-s01e01/"
+  ]
+ ],
+ "romm": [
+  [
+   "Folder names for every console",
+   "https://docs.romm.app/latest/platforms/supported-platforms/"
+  ],
+  [
+   "Questions people often ask",
+   "https://docs.romm.app/latest/about/faqs/"
+  ],
+  [
+   "How folders work",
+   "https://docs.romm.app/latest/getting-started/folder-structure/"
+  ]
+ ],
+ "lingarr": [
+  [
+   "The official guide",
+   "https://github.com/lingarr-translate/lingarr"
+  ],
+  [
+   "Known bugs",
+   "https://github.com/lingarr-translate/lingarr/issues"
+  ]
+ ],
+ "unpackerr": [
+  [
+   "Questions people often ask",
+   "https://unpackerr.zip/docs/unpackerr/faq/"
+  ],
+  [
+   "Common problems",
+   "https://unpackerr.zip/docs/unpackerr/troubleshooting/"
+  ]
+ ],
+ "flaresolverr": [
+  [
+   "The official guide",
+   "https://github.com/FlareSolverr/FlareSolverr"
+  ],
+  [
+   "Known bugs",
+   "https://github.com/FlareSolverr/FlareSolverr/issues"
+  ]
+ ],
+ "jellyfin/moonfin": [
+  [
+   "The page of the project",
+   "https://github.com/Moonfin-Client/Moonfin-Core"
+  ],
+  [
+   "Known bugs",
+   "https://github.com/Moonfin-Client/Moonfin-Core/issues"
+  ]
+ ],
+ "jellyfin/intro-skipper": [
+  [
+   "Common problems",
+   "https://github.com/intro-skipper/intro-skipper/wiki/Troubleshooting"
+  ]
+ ],
+ "qbittorrent/vuetorrent": [
+  [
+   "The official guide",
+   "https://github.com/VueTorrent/VueTorrent/wiki/Installation"
+  ],
+  [
+   "Known bugs",
+   "https://github.com/VueTorrent/VueTorrent/issues"
+  ]
+ ],
+ "adguard/oisd": [
+  [
+   "Questions people often ask",
+   "https://oisd.nl/faq"
+  ]
+ ],
+ "nextcloud/calendar": [
+  [
+   "Calendar on an iPhone",
+   "https://docs.nextcloud.com/server/stable/user_manual/en/groupware/sync_ios.html"
+  ]
+ ],
+ "nextcloud/contacts": [
+  [
+   "Contacts on an iPhone",
+   "https://docs.nextcloud.com/server/stable/user_manual/en/groupware/sync_ios.html"
+  ]
+ ],
+ "adguard/hagezi-pro": [
+  [
+   "Questions people often ask",
+   "https://github.com/hagezi/dns-blocklists/blob/main/FAQ.md"
+  ]
+ ],
+ "adguard/samsung": [
+  [
+   "Questions people often ask",
+   "https://github.com/hagezi/dns-blocklists/blob/main/FAQ.md"
+  ]
+ ],
+ "adguard/lg": [
+  [
+   "Questions people often ask",
+   "https://github.com/hagezi/dns-blocklists/blob/main/FAQ.md"
+  ]
+ ],
+ "adguard/windows": [
+  [
+   "Questions people often ask",
+   "https://github.com/hagezi/dns-blocklists/blob/main/FAQ.md"
+  ]
+ ],
+ "adguard/gambling": [
+  [
+   "Questions people often ask",
+   "https://github.com/hagezi/dns-blocklists/blob/main/FAQ.md"
+  ]
+ ],
+ "dozzle": [
+  [
+   "The official handbook",
+   "https://dozzle.dev/guide/getting-started"
+  ],
+  [
+   "Questions people often ask",
+   "https://dozzle.dev/guide/faq"
+  ]
+ ],
+ "speedtest": [
+  [
+   "The official handbook",
+   "https://docs.speedtest-tracker.dev/"
+  ],
+  [
+   "Questions people often ask",
+   "https://docs.speedtest-tracker.dev/help/faqs"
+  ]
+ ],
+ "cleanuparr": [
+  [
+   "The official handbook",
+   "https://cleanuparr.github.io/Cleanuparr/docs/"
+  ],
+  [
+   "Questions and problems on GitHub",
+   "https://github.com/Cleanuparr/Cleanuparr/issues"
+  ]
+ ],
+ "recyclarr": [
+  [
+   "The official handbook",
+   "https://recyclarr.dev/guide/getting-started/"
+  ],
+  [
+   "The advice itself: TRaSH Guides",
+   "https://trash-guides.info/"
+  ]
+ ],
+ "kometa": [
+  [
+   "The official handbook",
+   "https://kometa.wiki/en/latest/"
+  ],
+  [
+   "All collections it can make",
+   "https://kometa.wiki/en/latest/defaults/collections/"
+  ]
+ ],
+ "tdarr": [
+  [
+   "The official handbook",
+   "https://docs.tdarr.io/docs/welcome/what"
+  ],
+  [
+   "Questions people often ask",
+   "https://docs.tdarr.io/docs/faq"
+  ]
+ ],
+ "paperless": [
+  [
+   "The official handbook",
+   "https://docs.paperless-ngx.com/"
+  ],
+  [
+   "Problems and answers",
+   "https://docs.paperless-ngx.com/troubleshooting/"
+  ]
+ ],
+ "homeassistant": [
+  [
+   "First steps, from the makers",
+   "https://www.home-assistant.io/getting-started/"
+  ],
+  [
+   "Everything it works with",
+   "https://www.home-assistant.io/integrations/"
+  ],
+  [
+   "The forum",
+   "https://community.home-assistant.io/"
+  ]
+ ],
+ "crowdsec": [
+  [
+   "The official handbook",
+   "https://docs.crowdsec.net/"
+  ],
+  [
+   "Look up an address",
+   "https://app.crowdsec.net/cti"
+  ]
+ ],
+ "authelia": [
+  [
+   "The official handbook",
+   "https://www.authelia.com/overview/prologue/introduction/"
+  ],
+  [
+   "Questions people often ask",
+   "https://www.authelia.com/reference/guides/frequently-asked-questions/"
+  ]
+ ],
+ "transmission": [
+  [
+   "Ask in the Transmission forum",
+   "https://forum.transmissionbt.com/"
+  ],
+  [
+   "The official help pages",
+   "https://github.com/transmission/transmission/tree/main/docs"
+  ]
+ ],
+ "nzbget": [
+  [
+   "The official handbook",
+   "https://nzbget.com/documentation/"
+  ],
+  [
+   "Its project page, to ask or report a problem",
+   "https://github.com/nzbgetcom/nzbget"
+  ]
+ ]
+}

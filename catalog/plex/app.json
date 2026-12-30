@@ -1,0 +1,67 @@
+{
+  "name": "Plex",
+  "tagline": "Watch your movies and shows, with a Plex account",
+  "about": "Another streaming service for your own media, with polished apps on almost every TV. It needs a free Plex account, and some features cost money. Most people pick either Jellyfin or Plex.",
+  "icon": "plex",
+  "color": "#c98a06",
+  "port": 32400,
+  "inside": 32400,
+  "download": "about 250 MB",
+  "website": "https://www.plex.tv",
+  "signin": "own",
+  "answers": "/identity",
+  "open": "/web",
+  "options": [
+    {
+      "key": "claim",
+      "type": "text",
+      "label": "Plex claim code",
+      "hint": "Links this server to your Plex account. Get it at plex.tv/claim and press the button here within 4 minutes, because the code expires. You can also do this later in the settings of Plex here.",
+      "default": "",
+      "pattern": "(claim-[A-Za-z0-9_-]{10,60})?",
+      "link": "https://www.plex.tv/claim"
+    },
+    {
+      "key": "graphics",
+      "type": "switch",
+      "label": "Use the graphics chip for converting video",
+      "hint": "Only has an effect if this computer has an Intel or AMD graphics chip. The guide shows the one switch to turn on inside the app.",
+      "default": true
+    }
+  ],
+  "does": [
+    "Connects the server to your Plex account when you give it a claim code",
+    "Adds your Movies, TV shows and Music folders as libraries",
+    "Hears from Sonarr, Radarr and Lidarr when something new arrives"
+  ],
+  "better_with": [
+    "tautulli"
+  ],
+  "services": {
+    "plex": {
+      "image": "plexinc/pms-docker:latest",
+      "env": {
+        "PLEX_UID": "{uid}",
+        "PLEX_GID": "{gid}",
+        "PLEX_CLAIM": "{option.claim}",
+        "ADVERTISE_IP": "http://{host}:{port}/"
+      },
+      "volumes": [
+        "{config}/config:/config",
+        "{config}/transcode:/transcode",
+        "{data}/media:/data/media:ro"
+      ],
+      "media": [
+        "movies",
+        "tv",
+        "music"
+      ],
+      "media_read_only": true,
+      "graphics": true
+    }
+  },
+  "folders": [
+    "config",
+    "transcode"
+  ]
+}

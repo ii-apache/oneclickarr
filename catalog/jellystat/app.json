@@ -1,0 +1,70 @@
+{
+  "name": "Jellystat",
+  "tagline": "Shows who watches what",
+  "about": "Charts for Jellyfin: what is popular, who watches the most, at what time of day, and what nobody ever opened.",
+  "icon": "chart-column",
+  "color": "#6b5bd6",
+  "port": 3005,
+  "inside": 3000,
+  "download": "about 500 MB",
+  "website": "https://github.com/CyferShepard/Jellystat",
+  "signin": "login",
+  "answers": "/auth/isConfigured",
+  "does": [
+    "Sets up its database",
+    "Creates your account",
+    "Connects itself to Jellyfin or Emby"
+  ],
+  "needs": [
+    [
+      "jellyfin",
+      "emby"
+    ]
+  ],
+  "addon_to": [
+    "jellyfin",
+    "emby"
+  ],
+  "addon_only": true,
+  "services": {
+    "jellystat": {
+      "image": "cyfershepard/jellystat:latest",
+      "env": {
+        "POSTGRES_USER": "postgres",
+        "POSTGRES_PASSWORD": "{secret.database}",
+        "POSTGRES_IP": "jellystat-database",
+        "POSTGRES_PORT": "5432",
+        "JWT_SECRET": "{secret.session}",
+        "JS_USER": "{login.user}",
+        "JS_PASSWORD": "{login.password}"
+      },
+      "volumes": [
+        "{config}/backups:/app/backend/backup-data"
+      ],
+      "depends_on": [
+        "database"
+      ]
+    },
+    "database": {
+      "image": "postgres:18",
+      "shm_size": "256m",
+      "stop_grace_period": "1m",
+      "env": {
+        "POSTGRES_USER": "postgres",
+        "POSTGRES_PASSWORD": "{secret.database}"
+      },
+      "volumes": [
+        "{config}/database:/var/lib/postgresql"
+      ]
+    }
+  },
+  "folders": [
+    "backups",
+    "database"
+  ],
+  "secrets": [
+    "database",
+    "session"
+  ],
+  "widget": "What was watched most"
+}

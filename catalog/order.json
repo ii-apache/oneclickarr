@@ -1,0 +1,390 @@
+{
+ "groups": [
+  {
+   "id": "watch",
+   "name": "Movies, shows and music",
+   "apps": [
+    "jellyfin",
+    "plex",
+    "emby",
+    "navidrome"
+   ]
+  },
+  {
+   "id": "read",
+   "name": "Books, audiobooks and comics",
+   "apps": [
+    "audiobookshelf",
+    "kavita",
+    "calibre-web",
+    "komga",
+    "bindery"
+   ]
+  },
+  {
+   "id": "collect",
+   "name": "Request and collect",
+   "apps": [
+    "seerr",
+    "sonarr",
+    "radarr",
+    "lidarr",
+    "prowlarr",
+    "bazarr",
+    "flaresolverr",
+    "cleanuparr"
+   ]
+  },
+  {
+   "id": "download",
+   "name": "Download",
+   "apps": [
+    "qbittorrent",
+    "sabnzbd",
+    "transmission",
+    "nzbget"
+   ]
+  },
+  {
+   "id": "files",
+   "name": "Photos, files and games",
+   "apps": [
+    "immich",
+    "nextcloud",
+    "romm",
+    "paperless"
+   ]
+  },
+  {
+   "id": "home",
+   "name": "Network and privacy",
+   "apps": [
+    "vpn",
+    "tailscale",
+    "adguard",
+    "unbound",
+    "proxy",
+    "authelia",
+    "vaultwarden",
+    "crowdsec",
+    "homeassistant"
+   ]
+  },
+  {
+   "id": "care",
+   "name": "Look after the server",
+   "apps": [
+    "uptime-kuma",
+    "ntfy",
+    "scrutiny",
+    "tautulli",
+    "portainer",
+    "watchtower",
+    "diun",
+    "dozzle",
+    "speedtest",
+    "tdarr"
+   ]
+  },
+  {
+   "id": "plugins",
+   "name": "Plugins",
+   "apps": [
+    "jellystat",
+    "maintainerr",
+    "unpackerr",
+    "lingarr",
+    "komf",
+    "immich-kiosk",
+    "recyclarr",
+    "kometa"
+   ]
+  }
+ ],
+ "suggestions": [
+  {
+   "name": "Watch movies and shows",
+   "color": "#7b5cc4",
+   "text": "Start with Jellyfin. Add Seerr, Sonarr and Radarr when you want new things to arrive by themselves.",
+   "apps": [
+    "jellyfin",
+    "seerr",
+    "sonarr",
+    "radarr",
+    "prowlarr",
+    "bazarr"
+   ]
+  },
+  {
+   "name": "Download",
+   "color": "#b8860b",
+   "text": "SABnzbd is for Usenet, qBittorrent for torrents. One is enough to start. Both can run behind your VPN.",
+   "apps": [
+    "sabnzbd",
+    "qbittorrent"
+   ]
+  },
+  {
+   "name": "Read and listen",
+   "color": "#c07a3a",
+   "text": "One app for audiobooks and podcasts, one for e-books and comics.",
+   "apps": [
+    "audiobookshelf",
+    "kavita",
+    "bindery"
+   ]
+  },
+  {
+   "name": "Reach it from anywhere, safely",
+   "color": "#2f7de1",
+   "text": "Watch on your phone away from home without opening your network to strangers.",
+   "apps": [
+    "tailscale"
+   ]
+  }
+ ],
+ "goes": [
+  {
+   "app": "seerr",
+   "with": [
+    "sonarr",
+    "radarr"
+   ],
+   "text": "A page where your family asks for movies and shows"
+  },
+  {
+   "app": "prowlarr",
+   "with": [
+    "sonarr",
+    "radarr",
+    "lidarr",
+    "bindery"
+   ],
+   "text": "One place for all your search sites"
+  },
+  {
+   "app": "bazarr",
+   "with": [
+    "sonarr",
+    "radarr"
+   ],
+   "text": "Finds subtitles by itself"
+  },
+  {
+   "app": "cleanuparr",
+   "with": [
+    "sonarr",
+    "radarr",
+    "lidarr"
+   ],
+   "text": "Removes stuck and bad downloads and looks for better ones"
+  },
+  {
+   "app": "recyclarr",
+   "with": [
+    "sonarr",
+    "radarr"
+   ],
+   "text": "Picks better versions, with settings from experts"
+  },
+  {
+   "app": "unpackerr",
+   "with": [
+    "qbittorrent"
+   ],
+   "text": "Unpacks downloads that come in archives"
+  },
+  {
+   "app": "vpn",
+   "with": [
+    "qbittorrent"
+   ],
+   "text": "Hides your home address while you download"
+  },
+  {
+   "app": "radarr",
+   "with": [
+    "sonarr"
+   ],
+   "text": "The same for movies"
+  },
+  {
+   "app": "sonarr",
+   "with": [
+    "radarr"
+   ],
+   "text": "The same for shows"
+  },
+  {
+   "app": "tautulli",
+   "with": [
+    "plex"
+   ],
+   "text": "Shows who watched what, and when"
+  },
+  {
+   "app": "kometa",
+   "with": [
+    "plex"
+   ],
+   "text": "Makes collections and nicer posters"
+  },
+  {
+   "app": "jellystat",
+   "with": [
+    "jellyfin"
+   ],
+   "text": "Shows who watched what, and when"
+  },
+  {
+   "app": "maintainerr",
+   "with": [
+    "jellyfin",
+    "plex",
+    "emby"
+   ],
+   "text": "Finds what nobody watches and frees the room"
+  },
+  {
+   "app": "tdarr",
+   "with": [
+    "jellyfin",
+    "plex",
+    "emby"
+   ],
+   "text": "Makes large videos smaller"
+  },
+  {
+   "app": "crowdsec",
+   "with": [
+    "proxy"
+   ],
+   "text": "Keeps attackers away from your addresses"
+  },
+  {
+   "app": "ntfy",
+   "with": [
+    "sonarr",
+    "radarr",
+    "uptime-kuma",
+    "scrutiny",
+    "diun",
+    "watchtower"
+   ],
+   "text": "Sends their messages to your phone"
+  },
+  {
+   "app": "uptime-kuma",
+   "with": [
+    "jellyfin",
+    "plex",
+    "emby",
+    "nextcloud",
+    "immich"
+   ],
+   "text": "Notices when an app stops, before you do"
+  },
+  {
+   "app": "scrutiny",
+   "with": [
+    "immich",
+    "nextcloud",
+    "jellyfin",
+    "plex"
+   ],
+   "text": "Warns you before a drive fails"
+  },
+  {
+   "app": "dozzle",
+   "with": [
+    "portainer",
+    "uptime-kuma"
+   ],
+   "text": "Reads what every app writes down, live"
+  },
+  {
+   "app": "speedtest",
+   "with": [
+    "uptime-kuma",
+    "jellyfin",
+    "plex"
+   ],
+   "text": "Measures whether your internet is as fast as you pay for"
+  },
+  {
+   "app": "tailscale",
+   "with": [
+    "jellyfin",
+    "plex",
+    "immich",
+    "nextcloud",
+    "audiobookshelf"
+   ],
+   "text": "Opens your apps on the road, without opening your router",
+   "not": [
+    "proxy"
+   ]
+  },
+  {
+   "app": "unbound",
+   "with": [
+    "adguard"
+   ],
+   "text": "Looks names up itself, so no company sees them"
+  },
+  {
+   "app": "paperless",
+   "with": [
+    "nextcloud",
+    "immich"
+   ],
+   "text": "Turns paper into files you can search"
+  },
+  {
+   "app": "immich-kiosk",
+   "with": [
+    "immich"
+   ],
+   "text": "Shows your photos on a tablet or TV"
+  },
+  {
+   "app": "komf",
+   "with": [
+    "komga",
+    "kavita"
+   ],
+   "text": "Finds covers and descriptions"
+  },
+  {
+   "app": "lidarr",
+   "with": [
+    "navidrome"
+   ],
+   "text": "Finds new albums of your artists"
+  },
+  {
+   "app": "bindery",
+   "with": [
+    "audiobookshelf",
+    "kavita",
+    "calibre-web"
+   ],
+   "text": "Finds the books you want"
+  },
+  {
+   "app": "lingarr",
+   "with": [
+    "bazarr"
+   ],
+   "text": "Translates subtitles into your language"
+  },
+  {
+   "app": "homeassistant",
+   "with": [
+    "adguard",
+    "jellyfin"
+   ],
+   "text": "Runs your lights, heating and sensors, all at home"
+  }
+ ]
+}

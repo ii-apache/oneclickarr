@@ -1,0 +1,32 @@
+{
+  "name": "Transmission",
+  "tagline": "Downloads torrents",
+  "about": "Downloads torrents. OneClickarr connects the Transmission you already have to Sonarr, Radarr, Lidarr, Prowlarr and Bindery.",
+  "icon": "download",
+  "color": "#c0392b",
+  "port": 9091,
+  "inside": 9091,
+  "download": "about 60 MB",
+  "website": "https://transmissionbt.com",
+  "signin": "login",
+  "answers": "/",
+  "unlisted": true,
+  "does": [
+    "Uses the login you type once",
+    "Connects to Sonarr, Radarr and Lidarr",
+    "Shows its downloads on your Status page"
+  ],
+  "services": {
+    "transmission": {
+      "image": "linuxserver/transmission:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}:/data"
+      ]
+    }
+  }
+}

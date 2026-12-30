@@ -1,0 +1,32 @@
+{
+  "name": "NZBGet",
+  "tagline": "Downloads from Usenet",
+  "about": "Downloads from Usenet. OneClickarr connects the NZBGet you already have to Sonarr, Radarr, Lidarr, Prowlarr and Bindery.",
+  "icon": "download",
+  "color": "#2e8b57",
+  "port": 6789,
+  "inside": 6789,
+  "download": "about 90 MB",
+  "website": "https://nzbget.com",
+  "signin": "login",
+  "answers": "/",
+  "unlisted": true,
+  "does": [
+    "Uses the login you type once",
+    "Connects to Sonarr, Radarr and Lidarr",
+    "Shows its downloads on your Status page"
+  ],
+  "services": {
+    "nzbget": {
+      "image": "nzbgetcom/nzbget:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}:/data"
+      ]
+    }
+  }
+}

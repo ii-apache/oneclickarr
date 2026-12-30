@@ -1,0 +1,31 @@
+{
+  "name": "Uptime Kuma",
+  "tagline": "Tells you when something is down",
+  "about": "Checks your apps every minute and sends a message to your phone when one stops answering. OneClickarr already shows what is running; this adds the alerts.",
+  "icon": "uptimekuma",
+  "color": "#3f9a5b",
+  "port": 3001,
+  "inside": 3001,
+  "download": "about 800 MB",
+  "website": "https://uptime.kuma.pet",
+  "signin": "login",
+  "answers": "/api/entry-page",
+  "does": [
+    "Creates your account",
+    "Watches every app you have, and every app you install later",
+    "Sends a message to your phone through ntfy, if you have it"
+  ],
+  "services": {
+    "uptime-kuma": {
+      "image": "louislam/uptime-kuma:2",
+      "volumes": [
+        "{config}:/app/data"
+      ]
+    }
+  },
+  "better_with": [
+    "ntfy"
+  ],
+  "widget": "Every app with its past, and a button to watch something else",
+  "tells": "When an app stops, and when it is back"
+}

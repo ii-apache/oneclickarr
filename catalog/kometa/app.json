@@ -1,0 +1,80 @@
+{
+  "name": "Kometa",
+  "tagline": "Collections and nicer posters for Plex",
+  "about": "Makes collections such as Marvel, Oscar winners or most popular in your Plex library, and keeps them right every night.",
+  "icon": "images",
+  "color": "#c4236b",
+  "port": null,
+  "no_page": true,
+  "download": "about 300 MB",
+  "website": "https://kometa.wiki",
+  "signin": "none",
+  "needs": [
+    [
+      "plex"
+    ]
+  ],
+  "addon_to": [
+    "plex"
+  ],
+  "addon_only": true,
+  "does": [
+    "Connects itself to Plex",
+    "Makes the collections you pick",
+    "Runs every night at 5 o'clock"
+  ],
+  "options": [
+    {
+      "key": "tmdb",
+      "type": "text",
+      "label": "Your key from TMDb",
+      "default": "",
+      "pattern": "[0-9a-fA-F]{32}",
+      "hint": "Free. Make an account on themoviedb.org, open Settings, then API, and copy the API Key.",
+      "link": "https://www.themoviedb.org/settings/api"
+    },
+    {
+      "key": "charts",
+      "type": "switch",
+      "label": "Popular right now",
+      "default": true,
+      "hint": "Collections of what everybody watches, from what you have."
+    },
+    {
+      "key": "series",
+      "type": "switch",
+      "label": "Film series",
+      "default": true,
+      "hint": "All films of one series in one place, such as Star Wars."
+    },
+    {
+      "key": "awards",
+      "type": "switch",
+      "label": "Prizes",
+      "default": false,
+      "hint": "Oscars, Golden Globes and more."
+    },
+    {
+      "key": "overlays",
+      "type": "switch",
+      "label": "Show 4K and HDR on the posters",
+      "default": false,
+      "hint": "This changes your posters in Plex. Switching it off puts them back at the next run."
+    }
+  ],
+  "services": {
+    "kometa": {
+      "image": "kometateam/kometa:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "KOMETA_TIMES": "05:00"
+      },
+      "volumes": [
+        "{config}:/config"
+      ]
+    }
+  },
+  "widget": "When it last ran, what it made, and a button to run it now",
+  "tells": "When something in it went wrong"
+}

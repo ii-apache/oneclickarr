@@ -1,0 +1,118 @@
+{
+  "name": "CrowdSec",
+  "tagline": "Keeps attackers away",
+  "about": "Reads who tries to get in, and locks them out for a few hours. It also knows the addresses that attack others, and keeps them away before they reach you.",
+  "icon": "shield-alert",
+  "color": "#c4236b",
+  "port": null,
+  "no_page": true,
+  "download": "about 350 MB",
+  "website": "https://docs.crowdsec.net",
+  "signin": "none",
+  "does": [
+    "Watches sign-ins to this computer",
+    "Watches visits to your addresses in Nginx Proxy Manager",
+    "Blocks attackers in the firewall",
+    "Never blocks your home network or Tailscale"
+  ],
+  "options": [
+    {
+      "key": "known",
+      "type": "switch",
+      "label": "Block known attackers from the start",
+      "default": true,
+      "hint": "CrowdSec gives you a list of addresses that attack others right now. In return it gets the address of everybody who attacks you, and what they tried. Nothing about you or your files."
+    },
+    {
+      "key": "tell",
+      "type": "choice",
+      "label": "Messages about blocked addresses",
+      "default": "day",
+      "choices": [
+        [
+          "day",
+          "One message a day"
+        ],
+        [
+          "each",
+          "Every time"
+        ],
+        [
+          "never",
+          "None"
+        ]
+      ],
+      "hint": "On the internet, a few attacks a day are normal."
+    }
+  ],
+  "secrets": [
+    "guard"
+  ],
+  "folders": [
+    "config",
+    "data",
+    "guard"
+  ],
+  "services": {
+    "crowdsec": {
+      "image": "crowdsecurity/crowdsec:latest-debian",
+      "env": {
+        "COLLECTIONS": "crowdsecurity/linux crowdsecurity/nginx-proxy-manager",
+        "BOUNCER_KEY_oneclickarr": "{secret.guard}"
+      },
+      "volumes": [
+        "{config}/config:/etc/crowdsec",
+        "{config}/data:/var/lib/crowdsec/data",
+        "/var/log:/logs/host:ro"
+      ],
+      "only_here": [
+        [
+          18380,
+          8080
+        ]
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "cscli",
+          "lapi",
+          "status"
+        ],
+        "interval": "1m",
+        "timeout": "15s",
+        "retries": 3,
+        "start_period": "3m"
+      }
+    },
+    "guard": {
+      "image": "oneclickarr-guard:local",
+      "made": [
+        "nftables",
+        "crowdsec-firewall-bouncer"
+      ],
+      "host_network": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [
+        "NET_ADMIN",
+        "DAC_READ_SEARCH"
+      ],
+      "command": [
+        "sh",
+        "/guard/start.sh"
+      ],
+      "volumes": [
+        "{config}/guard:/guard:ro"
+      ],
+      "depends_on": [
+        "crowdsec"
+      ]
+    }
+  },
+  "addon_to": [
+    "proxy"
+  ],
+  "widget": "Who was kept away, what they tried, and a button to let somebody in",
+  "tells": "Which addresses were blocked, once a day"
+}

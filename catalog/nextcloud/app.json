@@ -1,0 +1,97 @@
+{
+  "name": "Nextcloud",
+  "tagline": "Your own cloud drive",
+  "about": "Files, calendar and contacts that sync between your computers and phones, like a cloud drive that lives in your house.",
+  "icon": "nextcloud",
+  "color": "#0a78c2",
+  "port": 8082,
+  "inside": 80,
+  "download": "about 700 MB",
+  "website": "https://nextcloud.com",
+  "signin": "login",
+  "answers": "/status.php",
+  "does": [
+    "Skips the setup questions and creates your account",
+    "Sets up a fast database of its own",
+    "Keeps your files in the cloud folder inside your data folder",
+    "Does its background work every 5 minutes"
+  ],
+  "services": {
+    "nextcloud": {
+      "image": "nextcloud:stable",
+      "env": {
+        "NEXTCLOUD_ADMIN_USER": "{login.user}",
+        "NEXTCLOUD_ADMIN_PASSWORD": "{login.password}",
+        "NEXTCLOUD_TRUSTED_DOMAINS": "{host} {host}:{port} nextcloud",
+        "PHP_UPLOAD_LIMIT": "16G",
+        "TRUSTED_PROXIES": "172.16.0.0/12"
+      },
+      "env_database": {
+        "POSTGRES_HOST": "nextcloud-database",
+        "POSTGRES_DB": "nextcloud",
+        "POSTGRES_USER": "nextcloud",
+        "POSTGRES_PASSWORD": "{secret.database}"
+      },
+      "volumes": [
+        "{files}:/var/www/html",
+        "{data}/cloud:/var/www/html/data"
+      ],
+      "depends_on": [
+        "database"
+      ]
+    },
+    "jobs": {
+      "image": "nextcloud:stable",
+      "command": [
+        "/cron.sh"
+      ],
+      "env": {
+        "NEXTCLOUD_ADMIN_USER": "{login.user}",
+        "NEXTCLOUD_ADMIN_PASSWORD": "{login.password}",
+        "NEXTCLOUD_TRUSTED_DOMAINS": "{host} {host}:{port} nextcloud",
+        "PHP_UPLOAD_LIMIT": "16G",
+        "TRUSTED_PROXIES": "172.16.0.0/12"
+      },
+      "env_database": {
+        "POSTGRES_HOST": "nextcloud-database",
+        "POSTGRES_DB": "nextcloud",
+        "POSTGRES_USER": "nextcloud",
+        "POSTGRES_PASSWORD": "{secret.database}"
+      },
+      "volumes": [
+        "{files}:/var/www/html",
+        "{data}/cloud:/var/www/html/data"
+      ],
+      "depends_on": [
+        "database"
+      ]
+    },
+    "database": {
+      "image": "postgres:18",
+      "waits_for": "database",
+      "env": {
+        "POSTGRES_DB": "nextcloud",
+        "POSTGRES_USER": "nextcloud",
+        "POSTGRES_PASSWORD": "{secret.database}"
+      },
+      "stop_grace_period": "1m",
+      "volumes": [
+        "{config}/database:/var/lib/postgresql"
+      ]
+    }
+  },
+  "loses": "Your calendars, contacts, shared links and accounts are gone. The files themselves stay. Their folder is renamed to cloud-old with today's date, so a new Nextcloud can start fresh.",
+  "leftovers": [
+    "cloud/nextcloud.db*",
+    "cloud/nextcloud.log*",
+    "cloud/appdata_*"
+  ],
+  "set_aside": "cloud",
+  "secrets": [
+    "database"
+  ],
+  "data": [
+    "cloud"
+  ],
+  "widget": "New files and who was active"
+}

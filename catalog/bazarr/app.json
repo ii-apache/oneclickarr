@@ -1,0 +1,179 @@
+{
+  "name": "Bazarr",
+  "tagline": "Finds subtitles",
+  "about": "Looks at every movie and episode you have and adds the missing subtitles.",
+  "icon": "captions",
+  "color": "#7a4fc0",
+  "port": 6767,
+  "inside": 6767,
+  "download": "about 250 MB",
+  "website": "https://www.bazarr.media",
+  "signin": "login",
+  "answers": "/",
+  "does": [
+    "Sets your name and password",
+    "Connects Sonarr and Radarr",
+    "Asks for subtitles in your language for everything new",
+    "Switches on two sources that need no account"
+  ],
+  "needs": [
+    [
+      "sonarr",
+      "radarr"
+    ]
+  ],
+  "options": [
+    {
+      "key": "language",
+      "type": "choice",
+      "label": "Subtitle language",
+      "default": "en",
+      "choices": [
+        [
+          "en",
+          "English"
+        ],
+        [
+          "es",
+          "Spanish"
+        ],
+        [
+          "fr",
+          "French"
+        ],
+        [
+          "de",
+          "German"
+        ],
+        [
+          "it",
+          "Italian"
+        ],
+        [
+          "pt",
+          "Portuguese"
+        ],
+        [
+          "nl",
+          "Dutch"
+        ],
+        [
+          "sv",
+          "Swedish"
+        ],
+        [
+          "da",
+          "Danish"
+        ],
+        [
+          "no",
+          "Norwegian"
+        ],
+        [
+          "fi",
+          "Finnish"
+        ],
+        [
+          "pl",
+          "Polish"
+        ],
+        [
+          "cs",
+          "Czech"
+        ],
+        [
+          "ro",
+          "Romanian"
+        ],
+        [
+          "el",
+          "Greek"
+        ],
+        [
+          "tr",
+          "Turkish"
+        ],
+        [
+          "ru",
+          "Russian"
+        ],
+        [
+          "uk",
+          "Ukrainian"
+        ],
+        [
+          "ar",
+          "Arabic"
+        ],
+        [
+          "he",
+          "Hebrew"
+        ],
+        [
+          "hi",
+          "Hindi"
+        ],
+        [
+          "ja",
+          "Japanese"
+        ],
+        [
+          "ko",
+          "Korean"
+        ],
+        [
+          "zh",
+          "Chinese"
+        ],
+        [
+          "vi",
+          "Vietnamese"
+        ],
+        [
+          "id",
+          "Indonesian"
+        ]
+      ]
+    },
+    {
+      "key": "subs_user",
+      "type": "text",
+      "label": "OpenSubtitles.com username",
+      "hint": "The largest free subtitle site. Make a free account at opensubtitles.com, or leave this empty and pick a site later.",
+      "default": "",
+      "pattern": "[^\\s]{0,60}",
+      "link": "https://www.opensubtitles.com"
+    },
+    {
+      "key": "subs_password",
+      "type": "password",
+      "label": "OpenSubtitles.com password",
+      "default": "",
+      "pattern": ".{0,100}"
+    }
+  ],
+  "services": {
+    "bazarr": {
+      "image": "linuxserver/bazarr:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK": "002"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}:/data"
+      ],
+      "media": [
+        "movies",
+        "tv"
+      ]
+    }
+  },
+  "addon_to": [
+    "sonarr",
+    "radarr"
+  ],
+  "maker": "LinuxServer.io, a well-known volunteer team, because Bazarr makes no image of its own",
+  "widget": "Which subtitles are still missing"
+}

@@ -1,0 +1,5 @@
+.env
+static/*.gz
+static/catalog.json
+__pycache__/
+*.pyc

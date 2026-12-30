@@ -1,0 +1,64 @@
+{
+  "name": "Jellyfin",
+  "tagline": "Watch your movies and shows",
+  "about": "Your own streaming service. It shows everything in your media folder with posters and descriptions, and plays it on TVs, phones, tablets and in the browser. Free, with no account at any company.",
+  "icon": "jellyfin",
+  "color": "#7b5cc4",
+  "port": 8096,
+  "inside": 8096,
+  "download": "about 700 MB",
+  "website": "https://jellyfin.org",
+  "signin": "login",
+  "answers": "/System/Info/Public",
+  "options": [
+    {
+      "key": "graphics",
+      "type": "switch",
+      "label": "Use the graphics chip for converting video",
+      "hint": "Only has an effect if this computer has an Intel or AMD graphics chip. OneClickarr finds out what the chip can do and sets it up.",
+      "default": true
+    },
+    {
+      "key": "previews",
+      "type": "switch",
+      "label": "Small pictures while you skip through a video",
+      "hint": "Making them keeps the processor busy for hours when you have many videos.",
+      "default": false
+    }
+  ],
+  "does": [
+    "Skips the setup questions and creates your account",
+    "Adds your Movies, TV shows and Music folders as libraries",
+    "Uses the graphics chip for converting video, if there is one"
+  ],
+  "better_with": [
+    "seerr"
+  ],
+  "room": 2.1,
+  "services": {
+    "jellyfin": {
+      "image": "jellyfin/jellyfin:latest",
+      "user": "{uid}:{gid}",
+      "volumes": [
+        "{config}/config:/config",
+        "{config}/cache:/cache",
+        "{data}/media:/data/media:ro",
+        "{config}/start.html:/jellyfin/jellyfin-web/oneclickarr.html:ro"
+      ],
+      "media": [
+        "movies",
+        "tv",
+        "music"
+      ],
+      "media_read_only": true,
+      "graphics": true,
+      "env": {
+        "JELLYFIN_DefaultRedirectPath": "web/oneclickarr.html"
+      }
+    }
+  },
+  "folders": [
+    "config",
+    "cache"
+  ]
+}

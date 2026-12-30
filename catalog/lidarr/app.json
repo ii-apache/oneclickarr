@@ -1,0 +1,43 @@
+{
+  "name": "Lidarr",
+  "tagline": "Collects music",
+  "about": "The same idea for music: follow an artist, and new albums land in your Music folder.",
+  "icon": "disc-3",
+  "color": "#1d8f55",
+  "port": 8686,
+  "inside": 8686,
+  "download": "about 200 MB",
+  "website": "https://lidarr.audio",
+  "signin": "login",
+  "answers": "/ping",
+  "does": [
+    "Sets your name and password",
+    "Uses the right folder and tidy file names",
+    "Connects your download apps",
+    "Tells Jellyfin, Emby or Plex when something new arrives, and Navidrome too",
+    "Sends a message to your phone, if you have ntfy"
+  ],
+  "better_with": [
+    "prowlarr",
+    "navidrome"
+  ],
+  "services": {
+    "lidarr": {
+      "image": "linuxserver/lidarr:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK": "002"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}:/data"
+      ],
+      "media": [
+        "music"
+      ]
+    }
+  },
+  "maker": "LinuxServer.io, a well-known volunteer team, because Lidarr makes no image of its own",
+  "tells": "New albums, and when a download or search site has a problem"
+}

@@ -1,0 +1,38 @@
+{
+  "name": "Scrutiny",
+  "tagline": "Watches the health of your drives",
+  "about": "Reads what your hard drives and SSDs report about themselves every day, and shows when one is getting weak, before you lose files.",
+  "icon": "hard-drive",
+  "color": "#b0483f",
+  "port": 8088,
+  "inside": 8080,
+  "download": "about 250 MB",
+  "website": "https://github.com/AnalogJ/scrutiny",
+  "signin": "none",
+  "answers": "/api/health",
+  "does": [
+    "Finds the drives in this server and checks them every night",
+    "Warns you through ntfy when a drive fails"
+  ],
+  "services": {
+    "scrutiny": {
+      "image": "ghcr.io/analogj/scrutiny:master-omnibus",
+      "cap_add": [
+        "SYS_RAWIO",
+        "SYS_ADMIN"
+      ],
+      "drives": true,
+      "volumes": [
+        "{config}/config:/opt/scrutiny/config",
+        "{config}/influxdb:/opt/scrutiny/influxdb",
+        "/run/udev:/run/udev:ro"
+      ]
+    }
+  },
+  "folders": [
+    "config",
+    "influxdb"
+  ],
+  "widget": "Every disk with its health, and how warm it was this week",
+  "tells": "When a drive starts to fail"
+}

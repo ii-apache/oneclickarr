@@ -1,0 +1,72 @@
+{
+  "name": "Sonarr",
+  "tagline": "Collects TV shows",
+  "about": "Keeps track of your TV shows. When a new episode comes out, it finds it, sends it to your download app, and files it neatly in your TV folder.",
+  "icon": "sonarr",
+  "color": "#1f8fb8",
+  "port": 8989,
+  "inside": 8989,
+  "download": "about 150 MB",
+  "website": "https://sonarr.tv",
+  "signin": "login",
+  "answers": "/ping",
+  "does": [
+    "Sets your name and password",
+    "Uses the right folder and tidy file names",
+    "Keeps subtitles that come with a download",
+    "Connects your download apps",
+    "Tells Jellyfin, Emby or Plex when something new arrives",
+    "Sends a message to your phone, if you have ntfy"
+  ],
+  "better_with": [
+    "prowlarr",
+    "jellyfin",
+    "seerr"
+  ],
+  "services": {
+    "sonarr": {
+      "image": "linuxserver/sonarr:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK": "002"
+      },
+      "volumes": [
+        "{config}:/config",
+        "{data}:/data"
+      ],
+      "media": [
+        "tv"
+      ]
+    }
+  },
+  "maker": "LinuxServer.io, a well-known volunteer team, because Sonarr makes no image of its own",
+  "options": [
+    {
+      "key": "quality",
+      "type": "choice",
+      "label": "Picture quality",
+      "hint": "Used for everything people ask for in Seerr. Titles you have already keep their own.",
+      "default": "HD-1080p",
+      "choices": [
+        [
+          "HD-1080p",
+          "Full HD (1080p), good for most people"
+        ],
+        [
+          "Ultra-HD",
+          "4K, sharper and about 4 times as large"
+        ],
+        [
+          "HD - 720p/1080p",
+          "HD (720p or 1080p), smaller files"
+        ],
+        [
+          "Any",
+          "Whatever is found first"
+        ]
+      ]
+    }
+  ],
+  "tells": "New episodes, and when a download or search site has a problem"
+}

@@ -1,0 +1,26 @@
+# The small Linux that OneClickarr has on a Mac, made with Lima. OneClickarr.command fills in the words between @ signs.
+minimumLimaVersion: 2.0.0
+base: template:_images/ubuntu-24.04
+vmType: @TYPE@
+mountType: @MOUNTS@
+cpus: @CORES@
+memory: "@MEMORY@GiB"
+disk: "@ROOM@GiB"
+mounts:
+- location: "@BASE@/room"
+  mountPoint: /opt/oneclickarr-mac
+  writable: false
+  9p: {cache: mmap}  # what the keeper writes has to be seen at once
+- location: "@HOME@/OneClickarr"
+  mountPoint: /OneClickarr
+  writable: true
+- location: "@VOLUMES@"
+  mountPoint: /Volumes
+  writable: true
+containerd:
+  system: false
+  user: false
+portForwards:
+- guestIP: 0.0.0.0
+  proto: any
+  hostIP: 0.0.0.0

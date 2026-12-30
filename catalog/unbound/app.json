@@ -1,0 +1,34 @@
+{
+  "name": "Unbound",
+  "tagline": "Looks up internet addresses itself",
+  "about": "An extra for AdGuard Home. Instead of asking a company such as Google where a website is, your server asks the internet's own address books.",
+  "icon": "route",
+  "color": "#4f7a5a",
+  "port": 5335,
+  "inside": 53,
+  "no_page": true,
+  "download": "about 20 MB",
+  "website": "https://nlnetlabs.nl/projects/unbound/",
+  "signin": "none",
+  "does": [
+    "Tells AdGuard Home to use it"
+  ],
+  "needs": [
+    [
+      "adguard"
+    ]
+  ],
+  "port_kinds": [
+    "tcp",
+    "udp"
+  ],
+  "services": {
+    "unbound": {
+      "image": "klutchell/unbound:latest"
+    }
+  },
+  "addon_to": [
+    "adguard"
+  ],
+  "maker": "Kyle Harding (klutchell), because Unbound's makers offer no image"
+}

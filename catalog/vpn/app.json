@@ -1,0 +1,61 @@
+{
+  "name": "Gluetun VPN",
+  "tagline": "Hides your download apps behind your VPN",
+  "about": "Runs your VPN for the download apps only. If the VPN drops, those apps lose the internet instead of showing your home address. The rest of your server is not affected. Gluetun works with every VPN that offers WireGuard.",
+  "icon": "wireguard",
+  "color": "#8f2430",
+  "port": null,
+  "no_page": true,
+  "download": "about 30 MB",
+  "website": "https://github.com/qdm12/gluetun",
+  "signin": "none",
+  "options": [
+    {
+      "key": "file",
+      "type": "wireguard",
+      "label": "WireGuard file from your VPN",
+      "hint": "Download a WireGuard configuration file (it ends in .conf) on your VPN's website and pick it here. The guide shows where to find it.",
+      "default": "",
+      "required": true,
+      "secret": true
+    }
+  ],
+  "does": [
+    "Connects to your VPN",
+    "Moves qBittorrent and SABnzbd behind it",
+    "Blocks their internet whenever the VPN is down"
+  ],
+  "better_with": [
+    "qbittorrent",
+    "sabnzbd"
+  ],
+  "services": {
+    "vpn": {
+      "image": "qmcgaw/gluetun:latest",
+      "cap_add": [
+        "NET_ADMIN"
+      ],
+      "devices": [
+        "/dev/net/tun:/dev/net/tun"
+      ],
+      "volumes": [
+        "{config}:/gluetun"
+      ],
+      "env": {
+        "VPN_SERVICE_PROVIDER": "custom",
+        "VPN_TYPE": "wireguard",
+        "WIREGUARD_ENDPOINT_IP": "{secret.endpoint_ip}",
+        "WIREGUARD_ENDPOINT_PORT": "{secret.endpoint_port}",
+        "WIREGUARD_PUBLIC_KEY": "{secret.public_key}",
+        "WIREGUARD_PRIVATE_KEY": "{secret.private_key}",
+        "WIREGUARD_PRESHARED_KEY": "{secret.preshared_key}",
+        "WIREGUARD_ADDRESSES": "{secret.addresses}"
+      }
+    }
+  },
+  "stays_for": [
+    "qbittorrent",
+    "sabnzbd"
+  ],
+  "widget": "The address others see, and a menu to change the country"
+}

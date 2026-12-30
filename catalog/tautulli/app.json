@@ -1,0 +1,40 @@
+{
+  "name": "Tautulli",
+  "tagline": "Shows who watches what on Plex",
+  "about": "Statistics and history for Plex. Only useful together with Plex.",
+  "icon": "chart-column",
+  "color": "#b5780d",
+  "port": 8182,
+  "inside": 8181,
+  "download": "about 100 MB",
+  "website": "https://tautulli.com",
+  "signin": "login",
+  "answers": "/status",
+  "does": [
+    "Creates your account",
+    "Connects itself to Plex"
+  ],
+  "needs": [
+    [
+      "plex"
+    ]
+  ],
+  "services": {
+    "tautulli": {
+      "image": "tautulli/tautulli:latest",
+      "env": {
+        "PUID": "{uid}",
+        "PGID": "{gid}",
+        "UMASK": "002"
+      },
+      "volumes": [
+        "{config}:/config"
+      ]
+    }
+  },
+  "addon_to": [
+    "plex"
+  ],
+  "widget": "What was played this week, and by whom",
+  "tells": "When a film did not play, somebody watches on a new device, or Plex stopped"
+}
