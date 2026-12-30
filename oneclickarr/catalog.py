@@ -224,14 +224,19 @@ def inside_port(app, own):
     return own["port"] if app.get("inside") == "same" else app.get("inside", own["port"])
 
 
+EVERYWHERE = "0.0.0.0"  # at home. Without it, Docker also opens the newer kind of address (IPv6), which not every router protects
+
+
 def publish(app, own, common):
-    at = f"{common['listen']}:" if common.get("listen") else ""
+    at = f"{common.get('listen') or EVERYWHERE}:"
+    if app.get("inward") and common.get("alone"):  # only for the other apps. It has no password, so nobody else gets to it
+        at = "127.0.0.1:"
     kinds = app.get("port_kinds", ["tcp"])
     ports = [f"{at}{own['port']}:{inside_port(app, own)}/{kind}" for kind in kinds] if app.get("port") else []
     for p in app.get("extra_ports", []):
         if p["port"] in own.get("without", []):
             continue
-        places = [f"{ip}:" for ip in common.get("dns_at", [])] if p["port"] == 53 and not at else []
+        places = [f"{ip}:" for ip in common.get("dns_at", [])] if p["port"] == 53 and not common.get("listen") else []
         ports += [f"{place}{p['port']}:{p.get('inside', p['port'])}/{p.get('kind', 'tcp')}" for place in places or [at]]
     return ports
 
@@ -244,7 +249,7 @@ def compose(apps, installed, common, vpn_apps, extra=None, tunnel=None):
         services.update(services_of(apps[name], own, common, name in vpn_apps and (tunnel or True)))
     services.update({name: {**s, "logging": LOGS, "cpu_shares": 256} for name, s in (extra or {}).items()})  # OneClickarr itself lets the apps go first
     if "proxy" in services:  # apps that only work with https are reached through it, on their own number
-        services["proxy"]["ports"] = services["proxy"].get("ports", []) + [f"{common['listen'] + ':' if common.get('listen') else ''}{own['port']}:{inner_door(own['port'])}" for own in installed.values() if own.get("locked")]
+        services["proxy"]["ports"] = services["proxy"].get("ports", []) + [f"{common.get('listen') or EVERYWHERE}:{own['port']}:{inner_door(own['port'])}" for own in installed.values() if own.get("locked")]
     if "vpn" in services:
         shared = [p for name in installed if name in vpn_apps for p in publish(apps[name], installed[name], common)]
         if shared:

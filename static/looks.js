@@ -1,6 +1,6 @@
 // What the person changed about the look: colors and sizes, the menu, names of apps and widgets, links. Kept on the server, so it is there
 // again after a restart, on every device. This device can have a style of its own.
-import { ask, toast } from "/ui.js";
+import { ask, signed, toast } from "/ui.js";
 import { desk } from "/app.js";
 
 const KEY = "oneclickarr-device";
@@ -52,7 +52,7 @@ export function setStyle(some) {
 }
 addEventListener("pagehide", () => {
   if (!Object.keys(waiting).length) return;
-  fetch("/api/do", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "X-OneClickarr": "1" }, body: JSON.stringify({ op: "look", what: "set", device: device(), style: waiting }) }).catch(() => {});
+  fetch("/api/do", { method: "POST", keepalive: true, headers: signed({ "Content-Type": "application/json" }), body: JSON.stringify({ op: "look", what: "set", device: device(), style: waiting }) }).catch(() => {});
   waiting = {};
 });
 export async function setShared(some) { take(await ask("look", { what: "set", shared: some })); }
@@ -62,7 +62,7 @@ export const takeBack = async () => take(await ask("look", { what: "back" }));
 export const loadLook = async (some, css = look().css || "") => take(await ask("look", { what: "load", device: device(), style: some, css }));
 export const setPicture = async (blob) => {
   let answer;
-  try { answer = await fetch("/api/picture", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-OneClickarr": "1" }, body: blob }); } catch { throw new Error("OneClickarr does not answer."); }
+  try { answer = await fetch("/api/picture", { method: "POST", headers: signed({ "Content-Type": "application/octet-stream" }), body: blob }); } catch { throw new Error("OneClickarr does not answer."); }
   const got = await answer.json().catch(() => ({}));
   if (!answer.ok) throw new Error(got.error || "This picture could not be saved.");
   take(got);

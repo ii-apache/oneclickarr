@@ -33,7 +33,9 @@
     set("--main-text", own ? css(text) : null);
     set("--press", own ? css(mix(color, text === white ? black : white, 0.14)) : null);
     set("--link", own ? css(readable(color, card, 4.6)) : null);
-    set("--picture", back === "picture" ? `url("/picture?v=${now.picture}")` : null);
+    let pass = "";
+    try { pass = JSON.parse(localStorage.getItem("oneclickarr-key")).pass; } catch { /* not signed in */ }
+    set("--picture", back === "picture" ? `url("/picture?v=${now.picture}&pass=${encodeURIComponent(pass)}")` : null);
     set("--show", back === "picture" ? String(s.show / 100) : null);
     set("--blur", back === "picture" && s.blur ? "18px" : null);
     sheet.replaceSync(plain ? "" : now.css || "");

@@ -167,7 +167,7 @@ class Bosses:
                 salt = secrets.token_hex(16)
                 p["proof"] = {"of": mark, "salt": salt, "hash": mix(p["password"], salt)}
             out[i] = {"name": p["name"], "show": p["show"], "salt": p["proof"]["salt"], "hash": p["proof"]["hash"]}
-        text = json.dumps({"owner": (self.state["login"] or {}).get("user", ""), "people": out})
+        text = json.dumps({"owner": (self.state["login"] or {}).get("user", ""), "people": out, "outside": self.care("strangers")["on"]})
         with contextlib.suppress(OSError):
             with open(LISTED, encoding="utf-8") as f:
                 if f.read() == text:
@@ -190,6 +190,11 @@ class Bosses:
                 return f"{owner}change another admin."
             if other.get("boss") and what == "remove":
                 return f"{owner}remove an admin."
+        if op == "care" and ask_.get("part") == "strangers":
+            return f"{owner}open this page to the internet."
+        # A folder of the computer itself, such as somebody's home folder, is a way to take over the computer
+        if op == "place" or op == "setup" and (ask_.get("data") or "places" in ask_):
+            return f"{owner}choose where on this computer things are kept."
         if op == "setup" and ask_.get("login"):
             return f"{owner}change the owner's login."
         if op == "login":
@@ -204,6 +209,8 @@ class Bosses:
             return f"{owner}clear the history or switch it off."
         if op in ("install", "bring") and set(CLOSED) & {str(a) for a in ask_.get("apps") or [ask_.get("app")] if isinstance(a, str)}:
             return f"{owner}add Portainer, because it controls the whole computer."
+        if op == "mine" and what == "add" and isinstance(ask_.get("folders"), dict) and any(str(v).startswith("/") for v in ask_["folders"].values()):
+            return f"{owner}give an app a folder of this computer. Pick a kind of folder instead, such as Movies."
         if op == "mine" and what == "add" and self.mine_deep(ask_.get("draft")):
             return f"{owner}add this app, because it can control the whole computer."
         return None

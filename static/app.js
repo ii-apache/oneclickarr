@@ -1,4 +1,4 @@
-import { ago, ask, back, copyable, guide, guideCards, h, icon, logo, menuButton, pressed, send, size, sure, sureWithPassword, tabs, toast } from "/ui.js";
+import { ago, ask, back, copyable, guide, guideCards, h, icon, keep, logo, menuButton, passed, pressed, send, size, sure, sureWithPassword, tabs, toast } from "/ui.js";
 import { tour } from "/tour.js";
 import { chooseView } from "/choose.js";
 import { setupPage } from "/setup.js";
@@ -66,7 +66,7 @@ function signIn(e) {
   const id = desk.state.enter.find((x) => { const url = appUrl(x); return url && new URL(url).origin === a.origin; });
   if (!id) return;
   const was = a.getAttribute("href");
-  a.setAttribute("href", `/open/${id}?to=${encodeURIComponent(a.href)}`);
+  a.setAttribute("href", passed(`/open/${id}?to=${encodeURIComponent(a.href)}`));
   setTimeout(() => a.setAttribute("href", was), 0);
 }
 for (const kind of ["click", "auxclick"]) document.addEventListener(kind, signIn);
@@ -520,7 +520,7 @@ function signInPage(fresh, several = false) {
   const button = h("button", { class: "main" }, fresh ? "Create password" : "Sign in");
   const name = several && h("input", { type: "text", autocapitalize: "none", spellcheck: "false", autocomplete: "username" });
   const form = h("form", { class: "card" }, name && h("label", { class: "field" }, "Name", h("span", { class: "hint" }, "The owner can leave this empty."), name), fresh && h("label", { class: "field" }, "Setup code", h("span", { class: "hint" }, "The installer showed it at the end."), code), h("label", { class: "field" }, fresh ? "Choose a password for OneClickarr" : "Password", fresh && h("span", { class: "hint" }, "At least 12 characters."), word), button, spot);
-  form.addEventListener("submit", pressed(button, async () => { await send(fresh ? "/api/create" : "/api/login", { code: code.value, password: word.value, name: name ? name.value : "" }); await enter(); }, spot));
+  form.addEventListener("submit", pressed(button, async () => { keep(await send(fresh ? "/api/create" : "/api/login", { code: code.value, password: word.value, name: name ? name.value : "" })); await enter(); }, spot));
   root.replaceChildren(h("main", { class: "narrow", style: { "max-width": "460px", "padding-top": "12vh" } }, h("div", { class: "head" }, h("img", { src: "/icon.svg", alt: "", width: 64, height: 64 }), h("h1", {}, fresh ? "Welcome to OneClickarr" : "OneClickarr"), fresh && h("p", {}, "Set up your own media server by clicking. First, choose a password for this page.")), form));
   (fresh ? code : name || word).focus();
 }

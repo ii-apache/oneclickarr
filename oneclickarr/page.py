@@ -10,12 +10,13 @@ import logging
 import os
 import secrets
 import socket
+import ssl
 import threading
 import time
 import urllib.parse
 
 from . import VERSION, safe, serve, trust
-from .doors import Keys, Server
+from .doors import Keys, Server, stranger
 from .prices import Prices
 
 log = logging.getLogger("page")
@@ -122,7 +123,7 @@ class Keeper:
             return "Use at least 12 characters."
         with self.lock:
             salt = secrets.token_hex(16)
-            self.saved = {"salt": salt, "hash": self.mix(new, salt), "sessions": {}}  # signs everyone out
+            self.saved = {"salt": salt, "hash": self.mix(new, salt), "sessions": {}, "signed": {}}  # signs everyone out
             self.save()
         return None
 
@@ -131,29 +132,38 @@ class Keeper:
         return hashlib.sha256(token.encode()).hexdigest()
 
     def open_session(self, person=None):
-        token = secrets.token_urlsafe(32)
+        """(cookie, key, pass). A browser sends the cookie to every app on this computer, because cookies don't know about port numbers. So
+        the cookie alone opens nothing: the page keeps the key where only it can read it, and sends it along. The pass is for links, such as
+        a download, and only lets somebody read."""
+        token, key, pass_ = (secrets.token_urlsafe(32) for _ in range(3))
         with self.lock:
             now = int(time.time())
-            self.saved["sessions"] = {k: t for k, t in self.saved["sessions"].items() if (t[0] if isinstance(t, list) else t) > now}
-            self.saved["sessions"][self.print_of(token)] = [now + STAY, person, self.admins()["people"][person]["hash"]] if person else now + STAY
+            signed = {k: v for k, v in self.saved.get("signed", {}).items() if v["until"] > now}
+            signed[self.print_of(token)] = {"until": now + STAY, "person": person, "hash": self.admins()["people"][person]["hash"] if person else None, "key": self.print_of(key), "pass": self.print_of(pass_)}
+            self.saved["signed"], self.saved["sessions"] = signed, {}  # "sessions": from before 0.9.12, without a key
             self.save()
-        return token
+        return token, key, pass_
 
     def end_session(self, token):
         with self.lock:
-            if self.saved.get("sessions", {}).pop(self.print_of(token), None):
+            if self.saved.get("signed", {}).pop(self.print_of(token), None):
                 self.save()
 
-    def who(self, token):
+    def who(self, token, key="", pass_=None):
         """Who is signed in: None is nobody, "" the owner, anything else the id of an admin. Their sign-in ends with their password and with their rights."""
-        was = self.saved.get("sessions", {}).get(self.print_of(token), 0) if token else 0
-        if not isinstance(was, list):
-            return "" if was > time.time() else None
-        until, person, hash_ = was
-        return person if until > time.time() and self.admins().get("people", {}).get(person, {}).get("hash") == hash_ else None
+        was = self.saved.get("signed", {}).get(self.print_of(token)) if token else None
+        if not was or was["until"] < time.time() or not hmac.compare_digest(was["key"] if pass_ is None else was["pass"], self.print_of(key if pass_ is None else pass_)):
+            return None
+        if not was["person"]:
+            return ""
+        return was["person"] if self.admins().get("people", {}).get(was["person"], {}).get("hash") == was["hash"] else None
 
-    def knows(self, token):
-        return self.who(token) is not None
+    def from_outside(self):
+        """Did the owner allow that this page answers somebody on the internet?"""
+        return self.admins().get("outside") is True
+
+
+STRANGERS = "This page only answers at home and through Tailscale, so that nobody on the internet can try to get in. The owner can change that at home, in Settings, Network. Is this a server you rent? Type this on your own computer, with your own names, and then open http://localhost:8484 there: ssh -L 8484:localhost:8484 you@your-server"
 
 
 def helper(ask):
@@ -235,20 +245,46 @@ class Page(http.server.BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             self.close_connection = True  # the person closed the page or went on
 
+    def locked(self):
+        """Did the browser come with https? Then its cookie never travels without it, and has a name of its own."""
+        return isinstance(self.connection, ssl.SSLSocket) or self.headers.get("X-Forwarded-Proto", "").strip().lower() == "https"
+
     def token(self):
+        name = "__Host-oneclickarr" if self.locked() else "oneclickarr"
         for piece in self.headers.get("Cookie", "").split(";"):
             key, _, value = piece.strip().partition("=")
-            if key == "oneclickarr":
+            if key == name:
                 return value
         return ""
 
+    def cookie(self, token):
+        name, more = ("__Host-oneclickarr", "; Secure") if self.locked() else ("oneclickarr", "")
+        return "Set-Cookie", f"{name}={token}; Path=/; Max-Age={STAY if token else 0}; HttpOnly; SameSite=Strict{more}"
+
+    def me(self):
+        """Who asks, by the cookie and the key that only this page has."""
+        return self.server.keeper.who(self.token(), self.headers.get("X-OneClickarr-Key", "")[:100])
+
+    def reader(self):
+        """Who follows a link to look at something. A link can't send a key along, so there is a weaker one in it."""
+        return self.server.keeper.who(self.token(), pass_=(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("pass") or [""])[0][:100])
+
+    def turned_away(self):
+        if not stranger(self.client_address[0], self.headers) or self.server.keeper.from_outside():
+            return False
+        self.close_connection = True
+        self.reply(403, STRANGERS.encode(), "text/plain; charset=utf-8", [("Cache-Control", "no-store")]) if self.command != "POST" else self.reply(403, {"error": STRANGERS})
+        return True
+
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
+        if self.turned_away():
+            return None
         if path in ("/healthz", "/.oneclickarr/healthz"):  # the second one is asked on the name of an app, see static/secure.js
             return self.reply(200, {"ok": True}, extra=[("Cross-Origin-Resource-Policy", "cross-origin")])  # /trust asks for it with the lock
         if path == "/api/session":
             keeper = self.server.keeper
-            me = keeper.who(self.token())
+            me = self.me()
             known = keeper.admins().get("people", {})
             return self.reply(200, {"in": me is not None, "me": {"id": me, "name": known[me]["name"], "show": known[me]["show"]} if me else None, "several": bool(known), "new": not keeper.saved.get("hash"), "version": VERSION}, extra=[("Cache-Control", "no-store")])
         if path == "/api/glance":  # another OneClickarr of the same person, with the code from Settings
@@ -257,7 +293,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         if path == "/files/get":
             return self.file()
         if path == "/picture":  # behind the page, see look.py. Its address changes with it, so the browser can keep it
-            got = helper({"op": "picture"}) if self.server.keeper.knows(self.token()) else {}
+            got = helper({"op": "picture"}) if self.reader() is not None else {}
             body = base64.b64decode(got.get("picture") or "")
             if not body:
                 return self.reply(404, {"error": "There is no picture."})
@@ -288,11 +324,11 @@ class Page(http.server.BaseHTTPRequestHandler):
 
     def open_app(self, app):
         to = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("to") or [""])[0]
-        if not self.server.keeper.knows(self.token()):
+        me = self.reader()
+        if me is None:
             return self.lead("/")
         if self.headers.get("Sec-Fetch-Site") not in (None, "same-origin", "none"):
             return self.reply(403, {"error": "Open OneClickarr itself to do this."})
-        me = self.server.keeper.who(self.token())
         got = helper({"op": "enter", "app": app, "to": to, "host": self.called(), "person": me or None})
         return self.lead(got["to"], got.get("cookies") or ()) if got.get("ok") else self.reply(503 if got.get("away") else 409, got)
 
@@ -307,11 +343,12 @@ class Page(http.server.BaseHTTPRequestHandler):
 
     def file(self):
         """A file of the person, to look at or to download."""
-        if not self.server.keeper.knows(self.token()):
+        me = self.reader()
+        if me is None:
             return self.reply(401, {"error": "Sign in first."})
         if self.headers.get("Sec-Fetch-Site") not in (None, "same-origin", "none"):
             return self.reply(403, {"error": "Open OneClickarr itself to do this."})
-        if self.server.keeper.who(self.token()) and names_computer(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)):
+        if me and names_computer(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)):
             return self.reply(403, {"error": ONLY_OWNER})
         link = _Files()
         try:
@@ -354,10 +391,12 @@ class Page(http.server.BaseHTTPRequestHandler):
             link.close()
 
     def do_POST(self):
+        if self.turned_away():
+            return None
         size, upload = self.headers.get("Content-Length", ""), self.path.startswith("/api/upload?")
-        if upload and size.isdigit() and int(size) <= PIECE and self.headers.get("X-OneClickarr") == "1" and self.server.keeper.knows(self.token()):
+        if upload and size.isdigit() and int(size) <= PIECE and self.headers.get("X-OneClickarr") == "1" and self.me() is not None:
             return self.pass_on("/upload?" + self.path.split("?", 1)[1], _Some(self.rfile, int(size)), int(size))
-        if self.path == "/api/picture" and size.isdigit() and int(size) <= PICTURE and self.headers.get("X-OneClickarr") == "1" and self.server.keeper.knows(self.token()):
+        if self.path == "/api/picture" and size.isdigit() and int(size) <= PICTURE and self.headers.get("X-OneClickarr") == "1" and self.me() is not None:
             got = helper({"op": "picture", "set": base64.b64encode(self.rfile.read(int(size))).decode()})
             return self.reply(200 if got.get("ok") else 503 if got.get("away") else 409, got, extra=[("Cache-Control", "no-store")])
         if not size.isdigit() or int(size) > 150_000:
@@ -380,14 +419,15 @@ class Page(http.server.BaseHTTPRequestHandler):
             if wrong:
                 several = path == "/api/login" and wrong == "Wrong password." and keeper.admins().get("people")
                 return self.reply(403, {"error": "This name and password don't belong together." if several and ask.get("name") else "Wrong password. Admins type their name too." if several else wrong})
-            return self.reply(200, {"ok": True}, extra=[("Set-Cookie", f"oneclickarr={keeper.open_session(person)}; Path=/; Max-Age={STAY}; HttpOnly; SameSite=Strict")])
-        me = keeper.who(self.token())
+            token, key, pass_ = keeper.open_session(person)
+            return self.reply(200, {"ok": True, "key": key, "pass": pass_}, extra=[self.cookie(token), ("Cache-Control", "no-store")])
+        me = self.me()
         if me is None:
             return self.reply(401, {"error": "Sign in first."})
         ask.pop("by", None)
         if path == "/api/logout":
             keeper.end_session(self.token())
-            return self.reply(200, {"ok": True}, extra=[("Set-Cookie", "oneclickarr=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")])
+            return self.reply(200, {"ok": True}, extra=[self.cookie("")])
         if path == "/api/password" and me:  # an admin has one password, here and in the apps
             wrong = keeper.check(str(ask.get("old", "")), who, me)
             if wrong:

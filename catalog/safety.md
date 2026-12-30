@@ -17,6 +17,22 @@ Some steps can't be taken back. For these, OneClickarr shows what will happen, a
 - [wiping disks and making a RAID](#/guides/storage/make-a-raid-or-wipe-disks)
 - making somebody an [admin](#/guides/people/admins)
 - showing the key of your backups
+## What is open, and to whom
+
+- **At home:** this page and the pages of your apps, each behind its own password. The App store says so when an app has none.
+- **From the internet: nothing.** OneClickarr opens no door in your router. If one is open by mistake, this page still turns away everybody who comes from outside.
+- **Away from home** you use [Tailscale](#/app/tailscale). It lets in only the devices that you added.
+- **Helpers without a password,** such as FlareSolverr and Unbound, only answer your other apps.
+- **Your apps don't see your sign-in.** Another app on this server can't use it to open OneClickarr.
+
+Please don't open ports in your router for the apps. Many of them were made for use at home, and people on the internet look for open ones all day.
+## A server that you rent
+
+It stands on the internet itself, without a router in front of it, and Docker opens the ports of apps past firewalls such as `ufw`. The installer stops there and tells you. Set the firewall of your provider so that only SSH gets in, then install with `--anyway`.
+
+1. On your own computer, type `ssh -L 8484:localhost:8484 you@your-server` with the names of your server.
+2. Leave that window open, and open `http://localhost:8484`.
+3. Install Tailscale as the first app. After that you don't need the line any more.
 ## Something went wrong
 
 - **Fix it.** It is behind the three dots of every app, and in the search. When something is wrong, the button shows by itself. It starts with the small things, such as folders, rights, the VPN and the links to other apps. If that does not help, it goes back to the version from before, or to the last good copy of the settings. Only at the very end does it build the app anew, and it keeps a copy of everything first. Your movies and other files are never touched.

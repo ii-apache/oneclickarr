@@ -56,10 +56,17 @@ export function morph(old, next) {
 export const logo = (item, big) => h("div", { class: `logo${big ? " big" : ""}`, style: { background: item.color } }, icon(item.icon));
 
 export const known = { mark: "" };  // up to where the page knows what the server knows, see live.js
+// The cookie alone opens nothing, because a browser also sends it to the other apps on this computer. What is kept here only this page can read. See open_session in page.py
+let mine = {};
+try { mine = JSON.parse(localStorage.getItem("oneclickarr-key")) || {}; } catch { /* then it lasts until the page is closed */ }
+export const keep = (got) => { mine = got ? { key: got.key, pass: got.pass } : {}; try { if (got) localStorage.setItem("oneclickarr-key", JSON.stringify(mine)); else localStorage.removeItem("oneclickarr-key"); } catch { /* the same */ } };
+export const signed = (more = {}) => ({ "X-OneClickarr": "1", ...(mine.key ? { "X-OneClickarr-Key": mine.key } : {}), ...more });
+export const passed = (address) => `${address}${address.includes("?") ? "&" : "?"}pass=${encodeURIComponent(mine.pass || "")}`;
+addEventListener("storage", (e) => { if (e.key === "oneclickarr-key") try { mine = JSON.parse(e.newValue) || {}; } catch { mine = {}; } });  // signed in again in another tab
 export async function send(path, body, signal) {
   let answer;
   try {
-    answer = await fetch(path, { method: body ? "POST" : "GET", headers: body ? { "Content-Type": "application/json", "X-OneClickarr": "1" } : {}, body: body && JSON.stringify(body), signal });
+    answer = await fetch(path, { method: body ? "POST" : "GET", headers: signed(body ? { "Content-Type": "application/json" } : {}), body: body && JSON.stringify(body), signal });
   } catch {
     throw new Error("OneClickarr does not answer. Check your connection to the server.");
   }

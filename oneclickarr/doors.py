@@ -1,6 +1,7 @@
 """A web server that answers with and without a lock on the same port, so nobody has to know which one to type."""
 import contextlib
 import http.server
+import ipaddress
 import logging
 import os
 import socket
@@ -8,6 +9,18 @@ import ssl
 import sys
 
 log = logging.getLogger("oneclickarr")
+
+
+def stranger(address, headers):
+    """Does this come from the internet? At home and through Tailscale everybody has an address that only counts there. A page in between, such as Nginx Proxy Manager, tells who asked it."""
+    told = [x.strip().strip('"') for name in ("X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP") for line in headers.get_all(name) or [] for x in line.split(",")]
+    for one in [address, *told]:
+        with contextlib.suppress(ValueError):
+            at = ipaddress.ip_address(one.split("%")[0].strip("[]"))
+            at = getattr(at, "ipv4_mapped", None) or at
+            if at.is_global:
+                return True
+    return False
 
 
 class Keys:

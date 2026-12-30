@@ -7,6 +7,7 @@ set -euo pipefail
 REPO="ii-apache/oneclickarr"
 
 main() {  # all of it is read before anything happens, so a download that breaks off does nothing
+  umask 022  # nobody but root may change the program, whatever this computer usually does
   LINE="curl -fsSL https://raw.githubusercontent.com/$REPO/main/get.sh | sudo bash"
   stop() { printf '\n%s\n' "$*" >&2; exit 1; }
   [ "$(uname -s)" = Linux ] || stop "This line is for Linux. The one for your computer is at https://github.com/$REPO#install"

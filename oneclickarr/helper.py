@@ -290,6 +290,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
             self.state = safe.read(self.file)
         except FileNotFoundError:
             self.state = {"settings": None, "login": None, "apps": {}}
+        self.close_config()
         self.know_mine()
         self.jobs, self.wake = [], threading.Condition(self.lock)
         self.numbers, self.health, self.usage, self.samples, self.machine, self.vpn_ip = {}, {}, {}, {}, {}, None
@@ -329,7 +330,7 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
 
     def common(self):
         s, login = self.state["settings"], self.state["login"]
-        return {"dns_at": self.dns_at(), "folder": HOME, "data": s["data"], "places": s.get("places", {}), "timezone": s["timezone"], "uid": s["uid"], "gid": s["gid"], "host": s["host"], "listen": s.get("listen", ""),
+        return {"dns_at": self.dns_at(), "alone": not any(own.get("there") for own in self.state["apps"].values()), "folder": HOME, "data": s["data"], "places": s.get("places", {}), "timezone": s["timezone"], "uid": s["uid"], "gid": s["gid"], "host": s["host"], "listen": s.get("listen", ""),
                 "graphics": self.graphics(), "selinux": engine.labelled(), "seal": self.seal_on(), "network": self.on_network(), "drives": self.drives(), "volumes": self.volumes(), "ipv4_only": "" if os.path.exists(f"{HOST}/proc/1/net/if_inet6") else "true", "login.user": login["user"], "login.password": login["password"], "login.email": login.get("email") or f"{login['user']}@example.com"}
 
     @staticmethod
@@ -1019,9 +1020,10 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
 
     # ---- Jobs: one after the other ----
 
-    def queue(self, title, work, apps=(), other=None, quiet=False, plan=None, stack="", soon=False):
-        """quiet: routine work, which does not go in the history when it goes well. soon: before everything that still waits."""
-        if self.state.get("look_only"):
+    def queue(self, title, work, apps=(), other=None, quiet=False, plan=None, stack="", soon=False, itself=False):
+        """quiet: routine work, which does not go in the history when it goes well. soon: before everything that still waits.
+        itself: only changes OneClickarr, so it may also be done while OneClickarr only looks."""
+        if self.state.get("look_only") and not itself:
             raise No(OFF)
         with self.lock:
             job = {"id": secrets.token_hex(5), "title": title, "apps": list(apps), "other": other, "state": "waiting", "steps": [], "started": int(time.time()), "work": work, "quiet": quiet, "who": getattr(self.acting, "who", None)}
@@ -1772,6 +1774,12 @@ class Desk(Aftercare, Already, Storage, Backup, Power, People, Bring, Care, Keep
 
     def in_folder(self, folder, script):
         return engine.command(["run", "--rm", "--network", "none", "--user", "0", "--entrypoint", "sh", *self.mount(folder), IMAGE, "-c", f"cd /x && {script}"])
+
+    def close_config(self):
+        """The settings of the apps hold their keys and passwords. Other accounts on this computer can't look in, only the owner's."""
+        with contextlib.suppress(OSError):  # some drives know no rights
+            os.chown(f"{HOME}/config", -1, int((self.state["settings"] or {}).get("gid") or os.environ.get("OWNER_GID") or 0))
+            os.chmod(f"{HOME}/config", 0o750)
 
     def move_in(self):
         """Settings of older versions that are kept in another place now."""

@@ -671,6 +671,25 @@ class LookOnly(unittest.TestCase):
         for ask_ in ({"op": "install"}, {"op": "fix"}, {"op": "care", "what": "set"}, {"op": "history", "what": "undo"}, {"op": "backup", "what": "run"}, {"op": "other", "what": "restart"}, {"op": "people", "what": "add"}, {"op": "bring"}, {"op": "unheard of"}):
             self.assertFalse(more.allowed(ask_), ask_)
 
+    def test_it_may_update_itself_and_change_its_own_page(self):
+        self.assertTrue(more.allowed({"op": "self", "what": "update"}))
+        for part in more.OWN_PAGE:
+            self.assertIn(part, care.CARE)
+            self.assertFalse(hasattr(helper.Desk, f"use_{part}"), part)  # nothing outside of this page changes with it
+            self.assertTrue(more.allowed({"op": "care", "what": "set", "part": part}))
+        for part in ("names", "dns", "patches", "family", "own_vpn", "updates"):
+            self.assertFalse(more.allowed({"op": "care", "what": "set", "part": part}))
+
+    def test_an_update_that_was_cut_off_ends_too(self):
+        desk = helper.Desk.__new__(helper.Desk)
+        for state, to, said in (("running", more.VERSION, None), ("exited", more.VERSION, "good"), ("exited", "99.0.0", "bad")):
+            with self.subTest(state=state, to=to), tempfile.TemporaryDirectory() as home, mock.patch.object(more, "HOME", home), mock.patch.object(more.engine, "inspect", return_value={"State": {"Status": state}}):
+                os.makedirs(f"{home}/update")
+                desk.state = {"self_said": {"to": to}}
+                desk.cut_off()
+                at = f"{home}/update/result"
+                self.assertEqual(open(at, encoding="utf-8").read().split("\n")[0] if os.path.exists(at) else None, said)
+
     def test_versions(self):
         self.assertTrue(more.newer("0.10.0", "0.9.9"))
         self.assertFalse(more.newer("0.8.0", "0.8.0"))
@@ -1810,7 +1829,7 @@ class HomeKey(unittest.TestCase):
         common = {"folder": "/opt/x", "data": "/srv/media", "places": {}, "timezone": "UTC", "uid": 1, "gid": 1, "host": "h", "graphics": [], "seal": True, "drives": [], "ipv4_only": "", "login.user": "u", "login.password": "p", "login.email": "e@example.com"}
         one = {"port": 8222, "options": {"signups": True}, "secrets": {}, "locked": True}
         text = catalog.compose(apps, {"vaultwarden": one, "proxy": {"port": 8181, "options": {}, "secrets": {}, "without": [443]}}, common, set())
-        self.assertIn('"8222:28222"', text)
+        self.assertIn('"0.0.0.0:8222:28222"', text)
         self.assertNotIn("8222:80", text)
         self.assertIn("80:80/tcp", text)
         self.assertNotIn("443:443", text)

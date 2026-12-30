@@ -92,6 +92,9 @@ class Mine:
             raise No("Type a name of at most 40 signs.")
         if d["risks"] and not ask_.get("agree"):
             raise No("Read what this app may do, and tick the box if that is fine with you.")
+        for to in (ask_.get("folders") or {}).values() if isinstance(ask_.get("folders"), dict) else ():
+            if str(to).startswith("/"):
+                self.usable(to)  # not the folders of the system, and not OneClickarr's own
         app = anyapp.placed(d["app"], d["folders"], ask_.get("folders") if isinstance(ask_.get("folders"), dict) else {})
         app["name"], a = name, d["id"]
         if a in self.names_taken():
@@ -336,8 +339,8 @@ def risky(d):
 
 
 def deep(key):
-    """Could this app take over the whole computer?"""
-    return any(r["key"] in ("privileged", "deep", "docker", "look") for r in risky(drafts.get(str(key), {})))
+    """Could this app take over the whole computer? A device can be the disk itself, and the network of the computer has doors that are only meant for the computer."""
+    return any(r["key"] in ("privileged", "deep", "docker", "look", "device", "network") for r in risky(drafts.get(str(key), {})))
 
 
 def worth_keeping(paths, kept):

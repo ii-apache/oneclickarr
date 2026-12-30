@@ -15,8 +15,8 @@ import socketserver
 import threading
 import time
 
-from . import engine, safe, serve, trust
-from .doors import Keys, Server
+from . import catalog, engine, safe, serve, trust
+from .doors import Keys, Server, stranger
 from .drives import No
 from .net import Refused, ask
 
@@ -68,7 +68,7 @@ class Family:
         s = self.state["settings"]
         return {"image": os.environ.get("ONECLICKARR_IMAGE", "oneclickarr:local"), "container_name": "oneclickarr-family", "restart": "unless-stopped", "pull_policy": "never", "command": ["python3", "-m", "oneclickarr.family"], "user": "10001:10001", "read_only": True,
                 "cap_drop": ["ALL"], "security_opt": ["no-new-privileges:true"], "mem_limit": "128m", "pids_limit": 64, "labels": {"oneclickarr.app": "family/family", "com.centurylinklabs.watchtower.enable": "false"}, "networks": ["family"],
-                "ports": [f"{s['listen'] + ':' if s.get('listen') else ''}{self.care('family')['port']}:8485"], "volumes": [{"type": "volume", "source": "oneclickarr-family", "target": "/family"}]}
+                "ports": [f"{s.get('listen') or catalog.EVERYWHERE}:{self.care('family')['port']}:8485"], "volumes": [{"type": "volume", "source": "oneclickarr-family", "target": "/family"}]}
 
     def op_family(self, ask_):
         """For the owner: the link of a person, a new one, and putting away reports."""
@@ -165,7 +165,9 @@ class _Talk(socketserver.StreamRequestHandler):
     def handle(self):
         try:
             ask_ = json.loads(self.rfile.readline(4000))
-            if ask_.get("op") == "look":
+            if ask_.get("stranger") and not self.server.desk.care("strangers")["on"]:
+                answer = {"error": "This page only opens at home and through Tailscale."}
+            elif ask_.get("op") == "look":
                 answer = self.server.desk.family_look(ask_)[1] or {"error": "This link does not work any more. Ask for a new one."}
             elif ask_.get("op") == "report":
                 answer = self.server.desk.family_report(ask_)
@@ -246,7 +248,7 @@ class Page(http.server.BaseHTTPRequestHandler):
             return self.reply(403, {"error": "Open the page itself to do this."})
         try:
             ask = json.loads(raw)
-            question = {"op": self.path[1:], **{k: str(ask.get(k, ""))[:400] for k in ("key", "app", "text", "look")}, "host": self.headers.get("Host", "")[:300]}
+            question = {"op": self.path[1:], **{k: str(ask.get(k, ""))[:400] for k in ("key", "app", "text", "look")}, "host": self.headers.get("Host", "")[:300], "stranger": stranger(self.client_address[0], self.headers)}
         except (ValueError, AttributeError):
             return self.reply(400, {"error": "This request can't be read."})
         got = helper(question)

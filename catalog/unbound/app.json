@@ -7,6 +7,7 @@
   "port": 5335,
   "inside": 53,
   "no_page": true,
+  "inward": true,
   "download": "about 20 MB",
   "website": "https://nlnetlabs.nl/projects/unbound/",
   "signin": "none",

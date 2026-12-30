@@ -149,7 +149,10 @@ The installer shows the setup code again, and you choose a new password.
 ## Safety
 
 - **Keep it at home.** Do not open port 8484 or the ports of your apps to the internet. To reach your server from elsewhere, install Tailscale from the App store.
-- Docker opens the ports of your apps past the `ufw` firewall. On a home network your router keeps strangers out. On a rented server you need the provider's firewall in front of it.
+- Docker opens the ports of your apps past the `ufw` firewall. On a home network your router keeps strangers out. On a rented server you need the provider's firewall in front of it, so the installer stops there and explains what to do first.
+- The page and the page for your family turn away everybody who comes from the internet, until the owner allows it in the settings.
+- Apps only open on the kind of address that your router protects (IPv4). Helpers without a password, such as FlareSolverr, are not open to your home network at all.
+- Other apps on the same computer can't use your sign-in, because the page sends a key along that only it has.
 - OneClickarr has two parts. The page you see has no access to Docker. A second part does, and takes only a short list of requests from the page. It has no port of its own. Still, someone with the OneClickarr password can install and remove apps, so pick a good one.
 - The login for your apps is kept in a file that only the administrator of the computer can read, because new apps need it. Do not use a password you use elsewhere.
 - The page for your family is off until you switch it on. It has a port and a container of its own, can't reach Docker, and knows only what it shows.

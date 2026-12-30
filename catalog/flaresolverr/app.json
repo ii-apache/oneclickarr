@@ -10,6 +10,7 @@
   "website": "https://github.com/FlareSolverr/FlareSolverr",
   "signin": "none",
   "no_page": true,
+  "inward": true,
   "answers": "/health",
   "does": [
     "Adds itself to Prowlarr"

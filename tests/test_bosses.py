@@ -102,12 +102,13 @@ class TheirPage(unittest.TestCase):
 
     def test_out_with_the_rights(self):
         owner, anna = self.keeper.open_session(), self.keeper.open_session("a1")
-        self.assertEqual((self.keeper.who(owner), self.keeper.who(anna), self.keeper.who("x"), self.keeper.who("")), ("", "a1", None, None))
-        self.assertEqual(page.Keeper().who(anna), "a1")  # also after a restart
+        who = lambda s, k=None: k.who(s[0], s[1]) if k else self.keeper.who(s[0], s[1])  # noqa: E731
+        self.assertEqual((who(owner), who(anna), self.keeper.who("x", "x"), self.keeper.who("")), ("", "a1", None, None))
+        self.assertEqual(who(anna, page.Keeper()), "a1")  # also after a restart
         self.tell({"a1": "another-lamp-4711"})
-        self.assertEqual((self.keeper.who(owner), self.keeper.who(anna)), ("", None))
+        self.assertEqual((who(owner), who(anna)), ("", None))
         again = self.keeper.open_session("a1")
         self.tell({})
-        self.assertIsNone(self.keeper.who(again))
+        self.assertIsNone(who(again))
         os.unlink(self.list)
-        self.assertEqual((self.keeper.who(owner), self.keeper.who(again)), ("", None))
+        self.assertEqual((who(owner), who(again)), ("", None))

@@ -25,13 +25,17 @@ IMAGE = os.environ.get("ONECLICKARR_IMAGE", "oneclickarr:local")
 RELEASES = os.environ.get("ONECLICKARR_RELEASES", "https://api.github.com/repos")
 NAMES = f"{HOME}/names"
 # What may be asked while OneClickarr only looks. "what" words that change something are left out.
-LOOKING = {"state": None, "beat": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look", "settings"), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look",), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",)}
+LOOKING = {"state": None, "beat": None, "enter": None, "arrive": None, "able": None, "fits": None, "tour": None, "look": None, "picture": None, "files": None, "catalog": None, "plugins": None, "logs": None, "browse": None, "drives": None, "board": None, "check": None, "look_only": None, "glance": None, "already": ("look", "settings"), "computers": None, "setup": None, "space": None, "other": ("about", "logs", "show", "backup"), "history": (None, "list"), "backup": ("find", "sizes", "copies", "apps", "inside"), "people": (), "self": ("look", "update"), "bell": ("seen", "clear", "back", "gone"), "patches": ("look",)}
+# Settings that only change this page, not the computer or an app
+OWN_PAGE = {"live", "bell", "fits", "widgets", "whole", "self", "history", "shown", "strangers"}
 OFF = "Look only is switched on, so OneClickarr changes nothing on this computer. Switch it off in Settings first."
 
 
 def allowed(ask_):
     """May this be done while OneClickarr only looks?"""
     op = ask_.get("op")
+    if op == "care" and ask_.get("what") == "set":
+        return ask_.get("part") in OWN_PAGE
     return op in LOOKING and (LOOKING[op] is None or ask_.get("what") in LOOKING[op])
 
 
@@ -480,7 +484,7 @@ class More(proxy.Proxy):
             raise No(self.way_to_update())
         if self.active() or self.saving:
             raise No("OneClickarr is busy just now. Try it again when that is done.")
-        return {"job": self.queue(f"Updating OneClickarr to {new['version']}", lambda job: self.do_self(job, new))}
+        return {"job": self.queue(f"Updating OneClickarr to {new['version']}", lambda job: self.do_self(job, new), itself=True)}
 
     def do_self(self, job, new):
         """The new version is put in place by a container of its own, because this one goes away while it happens."""
@@ -563,10 +567,24 @@ class More(proxy.Proxy):
             end = time.time() + 1500
             while time.time() < end and os.path.exists(f"{HOME}/update"):
                 time.sleep(3)
+                self.cut_off()
                 if os.path.exists(f"{HOME}/update/result"):
                     self.after_self()
         if os.path.exists(f"{HOME}/update"):
             threading.Thread(target=wait, daemon=True).start()
+
+    def cut_off(self):
+        """The computer was switched off in the middle of an update, so nobody writes down any more how it went."""
+        if os.path.exists(f"{HOME}/update/result"):
+            return
+        try:
+            if engine.inspect("oneclickarr-update")["State"]["Status"] != "exited" or os.path.exists(f"{HOME}/update/result"):
+                return
+        except engine.EngineError:
+            return
+        good = (self.state.get("self_said") or {}).get("to") == VERSION
+        with contextlib.suppress(OSError), open(f"{HOME}/update/result", "w", encoding="utf-8") as f:
+            f.write("good\n" if good else "bad\nThe update was cut off.\n")
 
     def more_view(self):
         return {"locks": sorted(self.state.get("locks", {}).get("mine", {})) if self.proxy_mine() else [], "computers": self.computers_view(), "self": self.self_view(), "names": self.state.get("names", {}).get("told", {}) if self.care("names")["on"] else {}, "doors": self.doors(), "named": self.more_named(), "alarms": [d["path"] for d in self.machine.get("disks", []) if low(d["free"], d["size"])]}

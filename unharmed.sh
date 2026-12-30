@@ -3,6 +3,11 @@
 # Everything here only reads. Nothing of it leaves the computer.
 OURS='^oneclickarr([-_| ]|$)'
 
+outdoors() {  # an address that the whole internet can reach, when this computer has one itself instead of its router
+  ip -4 -o addr show scope global 2>/dev/null | awk '$2 !~ /^(docker|br-|veth|virbr|wg|tun|tap|tailscale|zt|nordlynx|proton|mullvad)/ {sub("/.*", "", $4); print $4}' |
+    grep -vE '^(0|10|127|22[4-9]|2[3-5][0-9])\.|^172\.(1[6-9]|2[0-9]|3[01])\.|^192\.168\.|^169\.254\.|^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|^198\.1[89]\.|^192\.0\.0\.' | head -1 || true
+}
+
 page() {  # what an address on this computer answers: a number such as 200, or 000 for nothing
   local at="$1" got=""
   if command -v curl >/dev/null; then
@@ -20,6 +25,7 @@ remember() {  # writes one small list for each kind of thing into the folder $1
   if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
     docker ps -a --format '{{.Names}}|{{.State}}|{{.Status}}' | grep -vE "$OURS" | sort > "$to/ps" || true
     while IFS='|' read -r name at rest; do
+      if [ "$(docker inspect -f '{{.HostConfig.AutoRemove}}' "$name" 2>/dev/null || echo true)" = true ]; then continue; fi  # made for one task, it goes away by itself when that is done
       case "$rest" in *"(unhealthy)"*) at=unhealthy ;; esac
       printf '%s|%s|%s\n' "$name" "$at" "$(docker inspect -f '{{.State.StartedAt}}' "$name" 2>/dev/null || true)"
     done < "$to/ps" > "$to/containers"

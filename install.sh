@@ -10,6 +10,7 @@ set -euo pipefail
 # Never "| grep -q" here: it stops reading early, the program before it breaks off, and pipefail makes a "no" out of the "yes"
 cd "$(dirname "$(readlink -f "$0")")"
 . ./unharmed.sh
+umask 022  # nobody but root may change what is put here
 
 say() { printf '%s\n' "$*"; }
 stop() { printf '\n%s\n' "$*" >&2; exit 1; }
@@ -86,6 +87,9 @@ look_around() {  # Reads only. Nothing is installed, started or written.
     else good "Port $port is free for the page."; fi
     if busy 53; then look "Port 53: used by $(used 53 | grep . || echo another program). Only AdGuard Home and Unbound need it. Everything else works."; else good "Port 53 is free, for AdGuard Home."; fi
     if busy 80; then look "Port 80: used by $(used 80 | grep . || echo another program). Only easy addresses and Nginx Proxy Manager need it. Everything else works."; fi
+  fi
+  if [ -n "$(outdoors)" ]; then
+    wrong "Internet: this computer stands on the internet itself ($(outdoors) is an address of its own), like a rented server does. No router protects it, and Docker opens the ports of your apps past a firewall such as ufw, so strangers could reach them. Set up the firewall of your provider first, so that only SSH gets in. Then go on with --anyway, and reach the page through Tailscale, or from your own computer with:  ssh -L $port:localhost:$port you@this-server"
   fi
   if command -v ufw >/dev/null && ufw status 2>/dev/null | grep '^Status: active' >/dev/null; then look "Firewall: ufw is on. OneClickarr does not change it. Docker opens the ports of containers past ufw."; fi
   if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then look "Firewall: firewalld is on. OneClickarr does not change it."; fi
@@ -242,7 +246,7 @@ fi
 NETS="$(from_env ONECLICKARR_NETS)"
 if [ -n "$FRESH" ]; then NETS=$(own_nets); fi
 
-mkdir -p "$FOLDER/page"
+mkdir -p "$FOLDER/page" "$FOLDER/config"
 chown 10001:10001 "$FOLDER/page"; chmod 700 "$FOLDER/page"
 # Drives that are connected later show up too, where the system allows it
 MOUNT=ro

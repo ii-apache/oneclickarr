@@ -1,7 +1,7 @@
 // The Files page: where everything is kept, the file explorer, and connecting a NAS or another disk.
 import { diskRows, goAlone, goneWord, newDisk, takeOut, useAgain } from "/disks.js";
 import { againButton, lacks } from "/able.js";
-import { ask, h, icon, logo, menuButton, pressed, send, size, sure, toast } from "/ui.js";
+import { ask, h, icon, logo, menuButton, passed, pressed, send, signed, size, sure, toast } from "/ui.js";
 import { folderField } from "/fields.js";
 import { desk, jobs, refresh, start } from "/app.js";
 
@@ -148,7 +148,7 @@ function overview() {
   const tile = (key, k, kind) => {
     const own = desk.state.apps, users = kind ? Object.keys(own).filter((a) => desk.catalog.apps[a].holds?.includes(key)) : [], app = k.keeper && desk.catalog.apps[k.keeper], place = desk.state.settings.places[key];
     return h("div", { class: "card app" }, h("div", { class: "top" }, logo(k), h("div", { class: "tight grow" }, h("h3", {}, h("a", { class: "over", href: key === "cloud" ? "#/app/nextcloud" : link(k.at) }, k.name)), h("p", { class: "dim small" }, place ? spoken(place) : users.length ? users.slice(0, 3).map((a) => desk.catalog.apps[a].name).join(", ") + (users.length > 3 ? ` and ${users.length - 3} more` : "") : app ? app.name : kind ? "No app uses this yet" : k.how)),
-      kind && h("button", { class: "icon above", "aria-label": `Another place for ${k.name}`, title: "Keep it somewhere else", onclick: () => movePlace(key) }, icon("arrow-right-left"))));
+      kind && !desk.me && h("button", { class: "icon above", "aria-label": `Another place for ${k.name}`, title: "Keep it somewhere else", onclick: () => movePlace(key) }, icon("arrow-right-left"))));
   };
   const tell = (work) => async () => { try { await work(); } catch (e) { toast(e.message); } };
   const diskMenu = (d, forget) => [
@@ -202,7 +202,7 @@ const moveCard = (j) => (j.state === "running" || j.state === "failed" ? h("div"
 // ---- The explorer ----
 const PICTURE = /\.(jpe?g|png|gif|webp|avif)$/i, FILM = /\.(mp4|m4v|webm|mkv|mov|avi|ts)$/i, SOUND = /\.(mp3|m4a|m4b|flac|ogg|opus|wav)$/i, TEXT = /\.(txt|srt|nfo|log)$/i, BOOK = /\.(epub|pdf|mobi|azw3|cbz|cbr)$/i, PACKED = /\.(zip|rar|7z|tar|gz)$/i;
 const looks = (i) => (i.folder ? "folder" : PICTURE.test(i.name) ? "image" : FILM.test(i.name) ? "film" : SOUND.test(i.name) ? "music" : BOOK.test(i.name) ? "book-open" : PACKED.test(i.name) ? "archive" : TEXT.test(i.name) ? "file-text" : "file");
-const address = (path, show) => `/files/get?path=${encodeURIComponent(path)}${show ? "&show=1" : ""}`;
+const address = (path, show) => passed(`/files/get?path=${encodeURIComponent(path)}${show ? "&show=1" : ""}`);
 
 function nameDialog(title, value, word, work) {
   const box = h("input", { type: "text", value, required: true, maxlength: 200, "aria-label": "Name" }), spot = h("div", {}), go = h("button", { class: "main" }, word);
@@ -260,7 +260,7 @@ async function sendAll(changed) {
     try {
       for (let from = 0; from === 0 || from < u.file.size; from += piece) {
         const ask_ = new URLSearchParams({ path: u.path, name: u.file.name, id, start: from, size: u.file.size });
-        const got = await fetch(`/api/upload?${ask_}`, { method: "POST", headers: { "X-OneClickarr": "1", "Content-Type": "application/octet-stream" }, body: u.file.slice(from, from + piece) });
+        const got = await fetch(`/api/upload?${ask_}`, { method: "POST", headers: signed({ "Content-Type": "application/octet-stream" }), body: u.file.slice(from, from + piece) });
         const said = await got.json().catch(() => ({}));
         if (!got.ok) throw new Error(said.error || "The upload was cut off.");
         u.done = Math.min(from + piece, u.file.size);

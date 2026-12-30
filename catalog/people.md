@@ -50,6 +50,7 @@ Ratings come from the internet and are sometimes wrong. Sign in once as the chil
 An admin helps you look after the server. Press **Make admin** next to their name, and type your OneClickarr password. They then open the same page as you, with their own name and password, and manage every app.
 
 - **You stay the owner.** An admin can't remove you, see or change your login, or decide who is an admin.
+- **The computer itself stays yours.** An admin can't choose folders of this computer, open this page to the internet, or add an app that could control the whole computer.
 - **Inside the apps** an admin could still delete your account. OneClickarr looks every 15 minutes, puts your account and your rights back, and tells you. In an app where your account was deleted, your own lists start new, such as what you watched.
 - **A changed password** may have been you, so OneClickarr asks first. Open the settings of the app and press **Give me my login back**.
 - **Portainer** stays yours alone, and so do new apps that control the whole computer. With those, somebody could take over everything.
