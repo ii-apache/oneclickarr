@@ -15,7 +15,7 @@ With ` -s -- --check` at the end it only looks whether OneClickarr fits, and cha
 Docker, the program that runs the apps, is added when it is missing. A Docker you have already is used and left as it is.
 ## A NAS
 1. Install Docker from the app center of your NAS. It can be called Docker, Container Manager or Container Station.
-2. Make a project there, and paste the text from [this file](https://github.com/ii-apache/oneclickarr/blob/main/nas/docker-compose.yml).
+2. Make a project there with the name **oneclickarr-setup**, and paste the text from [this file](https://github.com/ii-apache/oneclickarr/blob/main/nas/docker-compose.yml).
 3. Start it, and look at the log of **oneclickarr-setup**. It says the address of the page and your setup code.
 That container stops when its work is done. The other two stay.
 **For your media**, make a shared folder on the page of the NAS first and pick it in the first setup. Then you see your movies in the file app of the NAS too.

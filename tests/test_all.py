@@ -1268,6 +1268,20 @@ class Getting(unittest.TestCase):
             self.assertEqual(found, {REPO}, file)
 
 
+class NasText(unittest.TestCase):
+    def test_nothing_that_a_docker_app_refuses(self):
+        """The Docker app of UGREEN says "Invalid configuration file" to a project that has the whole disk among its folders"""
+        text = text_of("nas", "docker-compose.yml")
+        plain = [line.strip() for line in text.splitlines() if not line.strip().startswith("#")]
+        self.assertEqual([line for line in plain if line.startswith("- ")], ["- /var/run/docker.sock:/var/run/docker.sock"])
+        self.assertTrue(text.isascii())
+        for word in ("name:", "pull_policy:", "network_mode:", "security_opt:"):
+            self.assertFalse(any(line.startswith(word) for line in plain), word)
+        run = json.loads(next(line for line in plain if line.startswith("command:")).partition(":")[2])
+        self.assertEqual((run[:2], run[-3:]), (["docker", "run"], ["python3", "-m", "oneclickarr.begin"]))
+        self.assertIn("/:/host", run)
+
+
 class Sources(unittest.TestCase):
     """What apt says when a source of programs does not work."""
 

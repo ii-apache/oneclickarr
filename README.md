@@ -53,7 +53,7 @@ curl -fsSL https://github.com/ii-apache/oneclickarr/releases/latest/download/One
 
 1. Install Docker from the app center of your NAS. It can be called Docker, Container Manager or Container Station.
 2. Make a new project there: on UGREEN under **Docker, Project, Create**, on Synology under **Container Manager, Project, Create**, on Unraid under **Compose Manager, Add New Stack**, on TrueNAS under **Apps, Discover, Install via YAML**.
-3. Paste all the lines of [this file](nas/docker-compose.yml) and start it.
+3. Call it `oneclickarr-setup`, paste all the lines of [this file](nas/docker-compose.yml) and start it.
 4. Open the log of `oneclickarr-setup`. It shows the address and your setup code.
 
 ### By hand

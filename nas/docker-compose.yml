@@ -4,22 +4,20 @@
 #   UGREEN (UGOS)   Docker, Project, Create          Synology   Container Manager, Project, Create
 #   QNAP            Container Station, Applications  Unraid     Compose Manager, Add New Stack
 #   TrueNAS         Apps, Discover, Install via YAML
-# Then look at the log of oneclickarr-setup. It says the address of the page and your setup code.
+# Call the project oneclickarr-setup. Then look at the log of oneclickarr-setup. It says the address of the page and your setup code.
 # That container stops when it is done. The ones called oneclickarr and oneclickarr-helper stay.
-name: oneclickarr-setup
 services:
   setup:
     image: ghcr.io/ii-apache/oneclickarr:latest
-    pull_policy: always
     container_name: oneclickarr-setup
-    command: ["python3", "-m", "oneclickarr.begin"]
-    restart: "no"
-    network_mode: host
-    security_opt: ["label=disable"]
     environment:
-      FOLDER: ""     # empty: the usual place on your NAS. On TrueNAS write yours, such as /mnt/tank/oneclickarr
-      PORT: ""       # empty: 8484
-      DO: ""         # check: only looks whether it fits. remove: takes OneClickarr away, your files stay
+      # Empty: the usual place on your NAS. On TrueNAS write yours, such as /mnt/tank/oneclickarr
+      FOLDER: ""
+      # Empty: 8484
+      PORT: ""
+      # check: only looks whether it fits. remove: takes OneClickarr away, your files stay
+      DO: ""
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - /:/host
+    # Some of these Docker apps refuse a project that sees the folders of the whole NAS. So this one only starts the part that needs them, once
+    command: ["docker", "run", "--rm", "--pull", "always", "--name", "oneclickarr-begin", "--network", "host", "--security-opt", "label=disable", "-e", "FOLDER", "-e", "PORT", "-e", "DO", "-v", "/var/run/docker.sock:/var/run/docker.sock", "-v", "/:/host", "ghcr.io/ii-apache/oneclickarr:latest", "python3", "-m", "oneclickarr.begin"]
