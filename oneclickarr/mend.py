@@ -314,7 +314,7 @@ class Mend:
             busy = [f"{self.apps[a]['name']} (port {self.apps[a]['port']}, used by {taken[self.apps[a]['port']]})" for a in self.apps if self.apps[a].get("port") in taken and a not in self.state["apps"]]
             add("Ports", "look" if busy else "good", f"The usual port is taken for {', '.join(busy[:6])}{' and others' if len(busy) > 6 else ''}. OneClickarr picks another one by itself when you install them." if busy else "The usual port of every app in the App store is free.")
             if 53 in taken and "adguard" not in self.state["apps"]:
-                add("Answering names (port 53)", "look", f"This is done by {taken[53]} already. AdGuard Home and Unbound can't be installed next to it. Everything else can.")
+                add("Answering names (port 53)", "look", f"This port is used by {taken[53]}. AdGuard Home and Unbound can't be installed next to it. Everything else can. The guide to encrypted DNS says what to do.")
         fire = [n for n, path, text in (("ufw", "/etc/ufw/ufw.conf", "ENABLED=yes"), ("firewalld", "/run/firewalld.pid", ""), ("firewalld", "/run/firewalld/firewalld.pid", "")) if os.path.exists(HOST + path) and text.lower() in drives._read(HOST + path).lower()]
         if fire:
             add("Firewall", "look", f"{' and '.join(dict.fromkeys(fire))} is on. OneClickarr does not touch it. Docker opens the ports of its containers past ufw, so apps can be reached from everywhere this computer can be reached from.")

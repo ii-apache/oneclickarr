@@ -76,6 +76,7 @@ Switch **Encrypted DNS** off in [Settings, Network](#/settings/network/dns). AdG
 - **Only one device is counted.** Your router asks for everybody. It works, but AdGuard Home can't tell your devices apart. Set the DNS in the DHCP part of the router instead.
 - **No internet on any device.** This computer has to be on. To get going at once, set the DNS in your router back to automatic.
 - **Port 53 is taken.** Another program answers these questions already, such as Pi-hole or dnsmasq. Pi-hole needs an extra program for this. Switch it off if you want to use AdGuard Home.
+- **Port 53 is taken on a NAS of UGREEN.** Its system has a small program for names, dnsmasq. Normally it only answers the NAS itself, and AdGuard Home fits next to it. Update OneClickarr when it is older than 0.9.19, because that one did not know this. Don't switch dnsmasq off: virtual machines and the remote access of UGREEN use it.
 ## Is it really encrypted?
 
 - Settings shows a green mark. OneClickarr looks every few minutes whether all the servers in AdGuard Home are encrypted ones, and asks for a website to see that an answer comes.

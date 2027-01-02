@@ -4,7 +4,9 @@ The web page has no access to Docker. It sends one of the requests in OPS over a
 only ever builds containers from the catalog. A name, port, folder or option that does not fit is refused.
 """
 import contextlib
+import glob
 import hashlib
+import ipaddress
 import json
 import logging
 import os
@@ -349,18 +351,38 @@ class Desk(Aftercare, Calm, Already, Storage, Backup, Power, People, Bring, Care
     def dns_at():
         """The addresses to take questions for names on. Empty means all of them.
 
-        Most Linux computers answer their own questions on port 53 of an address that only they can see (127.0.0.53).
-        That is no trouble as long as nobody asks for port 53 on every address at once.
+        Most Linux computers answer their own questions on port 53 of an address that only they can see (127.0.0.53). A NAS of UGREEN does it on
+        ::1 too, and programs for virtual machines do it in a network of their own. That is no trouble as long as nobody asks for port 53 on every address at once.
         """
-        dots = lambda text: ".".join(str(b) for b in reversed(bytes.fromhex(text)))  # noqa: E731
-        try:
-            inside = False
-            for name in ("udp", "tcp"):
+        own = Desk.own_addresses()
+        return own if Desk.heard_53(("udp", "tcp", "udp6", "tcp6")) - {"", *own} else []
+
+    @staticmethod
+    def heard_53(kinds=("tcp", "tcp6")):
+        """Every address on which something answers on port 53. "" stands for all of them at once."""
+        out = set()
+        for name in kinds:
+            with contextlib.suppress(OSError, ValueError, IndexError):
                 with open(f"{HOST}/proc/1/net/{name}", encoding="ascii") as f:
-                    inside = inside or any(line.split()[1].endswith(":0035") and dots(line.split()[1][:8]).startswith("127.") for line in list(f)[1:])
-            return Desk.own_addresses() if inside else []
-        except (OSError, ValueError, IndexError):
-            return []
+                    for line in list(f)[1:]:
+                        at, _, port = line.split()[1].rpartition(":")
+                        if port == "0035" and (name.startswith("udp") or line.split()[3] == "0A"):
+                            raw = b"".join(bytes.fromhex(at[i:i + 8])[::-1] for i in range(0, len(at), 8))
+                            one = ipaddress.ip_address(raw)
+                            one = getattr(one, "ipv4_mapped", None) or one
+                            out.add("" if one.is_unspecified else str(one))
+        return out
+
+    @staticmethod
+    def who_53():
+        """The program that answers on port 53, as far as its name can be told: one of those that usually do"""
+        found = set()
+        for at in glob.glob(f"{HOST}/proc/[0-9]*/comm"):
+            with contextlib.suppress(OSError):
+                with open(at, encoding="utf-8", errors="replace") as f:
+                    found.add(f.read().strip())
+        known = sorted(found & {"dnsmasq", "named", "unbound", "pihole-FTL", "AdGuardHome", "coredns", "connmand", "systemd-resolve", "pdns_server", "dnsdist"})
+        return f"another program on this computer, probably {known[0]}" if len(known) == 1 else "another program on this computer"
 
     @staticmethod
     def home_addresses():
@@ -441,6 +463,8 @@ class Desk(Aftercare, Calm, Already, Storage, Backup, Power, People, Bring, Care
         for c in engine.containers():
             who = mine.get(c["Id"])
             for p in c.get("Ports") or []:
+                if p.get("PublicPort") == 53 and str(p.get("IP") or "").startswith("127.") and self.dns_at():
+                    continue
                 if p.get("PublicPort"):
                     # what goes through the VPN is published by the VPN container
                     app = next((a for a, own in self.state["apps"].items() if own["port"] == p["PublicPort"]), who) if who in ("vpn", "tunnel") else who
@@ -453,10 +477,13 @@ class Desk(Aftercare, Calm, Already, Storage, Backup, Power, People, Bring, Care
                     for line in list(f)[1:]:
                         piece = line.split()
                         port = int(piece[1].rsplit(":", 1)[1], 16)
-                        if port == 53 and piece[1].endswith("7F:0035") and self.dns_at():
-                            continue  # only the computer itself, see dns_at
+                        if port == 53:
+                            continue  # see below
                         if piece[3] == "0A" and port not in published:
                             out.setdefault(port, "another program on this computer")
+        answers = self.heard_53()
+        if 53 not in published and answers and ("" in answers or not self.dns_at() or answers & set(self.own_addresses())):  # otherwise only the computer itself asks there, see dns_at
+            out.setdefault(53, self.who_53())
         for a, own in self.state["apps"].items():  # stopped apps keep their port
             if a not in but and own.get("port"):
                 out.setdefault(own["port"], self.apps[a]["name"])
